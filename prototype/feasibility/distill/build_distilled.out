@@ -1,0 +1,3 @@
+font: kanji=2039 reading glyphs=4834 total glyphs=8383 rules compiled=8450 lookups=7 (any-kanji rules=1728) skipped=276 GSUB bytes=177228 file bytes=1560820 build=13.3s
+heldout.jsonl: kanji=14316 font==rule table 1.0000 font==teacher 0.9473 shaping 19.0 us/kanji (incl. Python overhead)
+heldout.jsonl whole line: kanji=11679 font==rule table 1.0000 font==teacher 0.9798

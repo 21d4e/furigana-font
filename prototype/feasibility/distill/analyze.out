@@ -1,0 +1,10 @@
+ceiling for kanji-only context (oracle on test): 0.9673
+rules learned with kana context, used where only kanji are visible: 0.9492
+  in a kanji run: 34056 kanji, kanji-only student wrong on 0.025 (0.17 of all errors)
+  in a kanji run, kana follows: 25750 kanji, kanji-only student wrong on 0.033 (0.17 of all errors)
+  single kanji, kana follows: 37472 kanji, kanji-only student wrong on 0.083 (0.64 of all errors)
+  single kanji: 537 kanji, kanji-only student wrong on 0.179 (0.02 of all errors)
+train=10000: han rules=1411 acc=0.9074 | any rules=1773 acc=0.9271
+train=30000: han rules=2783 acc=0.9334 | any rules=3683 acc=0.9576
+train=60000: han rules=4095 acc=0.9423 | any rules=5652 acc=0.9691
+train=130000: han rules=6260 acc=0.9500 | any rules=8963 acc=0.9788
