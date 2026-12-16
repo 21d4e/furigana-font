@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:fit;src:url(build/proto-fit.ttf)}
+@font-face{font-family:widen;src:url(build/proto-widen.ttf)}
+body{margin:24px;font-size:40px;line-height:1.9;background:#fff;color:#111}
+h2{font:600 18px sans-serif;margin:18px 0 0;color:#06c}
+.fit{font-family:fit}.widen{font-family:widen}
+</style>
+<h2>A: fit（字幅は変えず、かなを横に縮める）</h2>
+<div class="fit">山の上に大きな木が立っている。<br>学校で先生と大人が水を見た。<br>手を上げる。山に上る。川を下る。<br>百円玉が六本。七月七日は七夕。力、車、男、女。</div>
+<h2>B: widen（かなは縮めず、字幅を広げる）</h2>
+<div class="widen">山の上に大きな木が立っている。<br>学校で先生と大人が水を見た。<br>手を上げる。山に上る。川を下る。<br>百円玉が六本。七月七日は七夕。力、車、男、女。</div>
+<h2>IVS で読みを選ぶ（上 + U+E01E0〜E01E6。先頭はルビなし）</h2>
+<div class="fit">上&#xE01E0; 上&#xE01E1; 上&#xE01E2; 上&#xE01E3; 上&#xE01E4; 上&#xE01E5; 上&#xE01E6;</div>
