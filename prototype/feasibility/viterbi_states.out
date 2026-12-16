@@ -1,0 +1,10 @@
+sentences=1000 char boundaries=20268 clean=9542 distinct frontiers: exact costs=2194 ranking only=1089 id set only=926 single-survivor=5456 glyphs needed: exact=3073 id set only=2076
+sentences=2000 char boundaries=46295 clean=21883 distinct frontiers: exact costs=4383 ranking only=1812 id set only=1445 single-survivor=12419 glyphs needed: exact=5937 id set only=3578
+sentences=5000 char boundaries=115366 clean=55016 distinct frontiers: exact costs=9188 ranking only=3106 id set only=2283 single-survivor=30872 glyphs needed: exact=11683 id set only=5800
+sentences=10000 char boundaries=196144 clean=95561 distinct frontiers: exact costs=12239 ranking only=3658 id set only=2598 single-survivor=54678 glyphs needed: exact=15095 id set only=6649
+sentences=20000 char boundaries=361959 clean=179482 distinct frontiers: exact costs=16489 ranking only=4422 id set only=3028 single-survivor=107167 glyphs needed: exact=19762 id set only=7612
+sentences=50000 char boundaries=850545 clean=439419 distinct frontiers: exact costs=25849 ranking only=5719 id set only=3710 single-survivor=270042 glyphs needed: exact=29995 id set only=9260
+sentences=100000 char boundaries=1702811 clean=873973 distinct frontiers: exact costs=39564 ranking only=7366 id set only=4510 single-survivor=528441 glyphs needed: exact=44931 id set only=11161
+exact frontiers seen only once: 23539 (59%)
+frontier size histogram (surviving right ids): {1: 528441, 2: 182872, 3: 108273, 4: 36930, 5: 14026, 6: 2248, 7: 496, 8: 563, 9: 88, 10: 20, 11: 16}
+chars between single-survivor boundaries, cumulative share: {1: 0.382, 2: 0.64, 3: 0.761, 4: 0.831, 5: 0.89, 6: 0.928, 7: 0.953, 8: 0.97, 9: 0.981, 10: 0.988, 11: 0.992, 12: 0.995, 13: 0.997, 14: 0.998, 15: 0.999, 16: 0.999, 17: 1.0, 18: 1.0, 19: 1.0, 20: 1.0, 21: 1.0, 22: 1.0, 23: 1.0, 24: 1.0, 25: 1.0, 26: 1.0, 27: 1.0, 28: 1.0, 30: 1.0}
