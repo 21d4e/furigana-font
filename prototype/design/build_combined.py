@@ -8,6 +8,8 @@ usage: build_combined.py base.ttf out.ttf min_gain test.jsonl train.jsonl [more_
 
 import itertools
 import json
+import os
+import unicodedata
 import sys
 import time
 from collections import defaultdict
@@ -20,7 +22,10 @@ from fontTools.ttLib import TTFont
 sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/feasibility/distill")
 from distill import ANY, index, is_han, learn, load, predict
 from kana import canon
-from tape_vm import B_ALL, B_DIGIT, COUNTERS, DIGITS, F_COUNTER, F_DIGIT, back, back0, cls, fsym, fwd, group, nm, read_counter, read_digit, run
+if os.environ.get("NUMBER_TABLE"):  # the machine whose counters were learned (number_machine.py); otherwise the four hand-written ones
+    from number_machine import B_ALL, B_DIGIT, COUNTERS, DIGITS, F_COUNTER, F_DIGIT, back, back0, cls, fsym, fwd, group, nm, read_counter, read_digit, run
+else:
+    from tape_vm import B_ALL, B_DIGIT, COUNTERS, DIGITS, F_COUNTER, F_DIGIT, back, back0, cls, fsym, fwd, group, nm, read_counter, read_digit, run
 
 args = sys.argv[1:]
 probe = "--probe" in args  # give every reading glyph its own advance, so a page can tell readings from widths
@@ -218,7 +223,6 @@ build = time.time() - t0
 f2 = TTFont(out_path)
 f2.flavor = "woff2"
 f2.save(out_path + ".woff2")
-import os  # noqa: E402
 
 print(f"font: {len(inv)} kanji, {len(names)} reading glyphs, {len(cells)} cells, {len(f2.getGlyphOrder())} glyphs; word rules {len(specific) + len(star)} "
       f"({len(star)} any-kanji) in {nlookups} lookups, skipped {skipped}; GSUB {len(f2.reader['GSUB']) if False else len(TTFont(out_path).reader['GSUB'])} bytes, "
@@ -285,6 +289,25 @@ for text, labels in test:
                 agree[whole][0] += said(got[i]) == labels[i]
 print(f"font == model (whole line): {same}/{total} characters in {len(test)} sentences")
 print(f"font == Mecari on kanji: whole line {agree[True][0] / agree[True][1]:.1%}, Chromium runs {agree[False][0] / agree[False][1]:.1%} ({agree[True][1]} kanji)")
+for whole in (True, False):  # numbers: the teacher's reading of a run of digits, and of the kanji after it
+    num = num_ok = kan = kan_ok = 0
+    for n, line in enumerate(open(test_path, encoding="utf-8")):
+        if n < 130000 or n >= 150000:
+            continue
+        toks = json.loads(line)["s"]
+        text = "".join(b for b, _ in toks)
+        if not any(c in DIGITS for c in text) or any(ord(c) not in cmap for c in text):
+            continue
+        got, pos = [said(g) for g in shown(text, whole)], 0
+        for i, (b, r) in enumerate(toks):
+            if b.isascii() and b.isdigit():
+                num += 1
+                num_ok += "".join(got[pos : pos + len(b)]) == unicodedata.normalize("NFKC", r).replace(" ", "")
+                if i + 1 < len(toks) and len(toks[i + 1][0]) == 1 and toks[i + 1][0] in inv:
+                    kan += 1
+                    kan_ok += got[pos + len(b)] == toks[i + 1][1]
+            pos += len(b)
+    print(f"numbers like Mecari ({'whole line' if whole else 'Chromium runs'}): {num_ok / num:.1%} of {num}; kanji after a number {kan_ok / kan:.1%} of {kan}")
 if stations:
     gold = defaultdict(set)
     for name, reading, *_ in json.load(open(stations)):
