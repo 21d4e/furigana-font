@@ -68,7 +68,9 @@ def keys(text, i, tier):
             yield t, (left, right)
 
 
-def learn(data, tier, min_gain):
+def learn(data, tier, min_gain, guard=None):
+    """guard = (support, purity): also keep a one-neighbour rule that gains nothing in training when it is that sure and the
+    kanji has another reading, so that it outranks the any-kanji rules in text the training did not have (design/word_track.py)"""
     occ = defaultdict(list)  # kanji -> [(label, {template: key})]
     for text, labels in data:
         for i, lab in enumerate(labels):
@@ -91,7 +93,9 @@ def learn(data, tier, min_gain):
                     continue
                 best, hits = Counter(items[j][0] for j in idxs).most_common(1)[0]
                 gain = hits - sum(pred[j] == items[j][0] for j in idxs)
-                if gain >= min_gain:
+                kind, l, r = TEMPLATES[t]
+                sure = guard and kind == "s" and l + r == 1 and gain >= 0 and hits >= guard[0] and hits >= guard[1] * len(idxs)
+                if gain >= min_gain or (sure and any(m[3] != best for m in mine)):
                     mine.append((t, key[0], key[1], best))
                     for j in idxs:
                         pred[j] = best

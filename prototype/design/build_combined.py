@@ -35,7 +35,8 @@ args = [a for a in args if a != "--stations"]
 base_path, out_path, min_gain, test_path, *train_paths = args
 train = load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in load(p)]
 t0 = time.time()
-rules = learn(train, "any", int(min_gain))
+guard = tuple(map(float, os.environ["GUARD"].split(","))) if os.environ.get("GUARD") else None  # support,purity (word_track.py)
+rules = learn(train, "any", int(min_gain), guard)
 print(f"learned {sum(len(v) - 1 for v in rules.values())} rules for {len(rules)} kanji from {len(train)} sentences in {time.time() - t0:.0f}s")
 
 font = TTFont(base_path)
@@ -276,6 +277,7 @@ said = lambda g: names.get(g, digit_ruby.get(g, ""))  # noqa: E731
 test = [(t, lab) for t, lab in load(test_path, 20000, 130000) if all(ord(c) in cmap for c in t)]
 same = total = 0
 agree = {True: [0, 0], False: [0, 0]}
+long_run = [0, 0]
 for text, labels in test:
     want = model(text)
     for whole in (True, False):
@@ -287,8 +289,12 @@ for text, labels in test:
             if labels[i] is not None and c in inv:
                 agree[whole][1] += 1
                 agree[whole][0] += said(got[i]) == labels[i]
+                if whole and sum(1 for _ in itertools.takewhile(is_han, text[i::-1])) + sum(1 for _ in itertools.takewhile(is_han, text[i + 1 :])) >= 3:
+                    long_run[1] += 1
+                    long_run[0] += said(got[i]) == labels[i]
 print(f"font == model (whole line): {same}/{total} characters in {len(test)} sentences")
 print(f"font == Mecari on kanji: whole line {agree[True][0] / agree[True][1]:.1%}, Chromium runs {agree[False][0] / agree[False][1]:.1%} ({agree[True][1]} kanji)")
+print(f"font == Mecari on kanji in runs of 3 or more (whole line): {long_run[0] / long_run[1]:.2%} of {long_run[1]}, {long_run[1] - long_run[0]} wrong")
 for whole in (True, False):  # numbers: the teacher's reading of a run of digits, and of the kanji after it
     num = num_ok = kan = kan_ok = 0
     for n, line in enumerate(open(test_path, encoding="utf-8")):
