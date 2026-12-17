@@ -1,0 +1,15 @@
+whole line, all numbers
+  plain number, kanji by kanji-only rules: number 68.6% of 1126, kanji after it 58.9% of 875
+  memorised number, kanji by rules that see the digits: number 95.9% of 1126, kanji after it 96.3% of 875
+  tape: machine + learned table: number 98.4% of 1126, kanji after it 97.8% of 875
+whole line, number + next character not in training
+  plain number, kanji by kanji-only rules: number 82.4% of 125, kanji after it 84.9% of 73
+  memorised number, kanji by rules that see the digits: number 68.0% of 125, kanji after it 91.8% of 73
+  tape: machine + learned table: number 89.6% of 125, kanji after it 90.4% of 73
+Chromium runs, all numbers
+  plain number, kanji by kanji-only rules: number 68.6% of 1126, kanji after it 58.9% of 875
+  tape: machine + learned table: number 77.8% of 1126, kanji after it 73.4% of 875
+Chromium runs, number + next character not in training
+  plain number, kanji by kanji-only rules: number 82.4% of 125, kanji after it 84.9% of 73
+  tape: machine + learned table: number 72.8% of 125, kanji after it 86.3% of 73
+table: 1175 exact-value entries, 1054 last-unit entries; numbers before kana in test: 70.7%
