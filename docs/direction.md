@@ -9,6 +9,7 @@
 | [feasibility-2-wasm-shaper.md](feasibility-2-wasm-shaper.md) | Wasm でモデルを動かせるか（実演まで。配布には使えない） |
 | [feasibility-3-distill.md](feasibility-3-distill.md) | 先生の読みを規則表に写す蒸留（採用） |
 | [design-stateful.md](design-stateful.md) | 状態を持つ機械の作りと、ブラウザごとの測定 |
+| [gsub-constraints.md](gsub-constraints.md) | ビルドで当たった GSUB の制約と、lint にするときの検査の案 |
 
 ## 決まっていること
 
