@@ -1,0 +1,12 @@
+4238 station names; sentences: tatoeba 130000, station names 16470, place names 384998
+data | min gain | context | rules | kanji | stations 'X駅に着いた。' | stations 'Xまで歩く。' | Tatoeba held-out (agreement with Mecari)
+tatoeba | 2 | kana visible | 8963 | 2778 | 15.5% | 15.8% | 97.9% | 14s
+tatoeba | 2 | kanji only | 6260 | 2778 | 15.5% | 15.8% | 95.0% | 11s
++ stations | 2 | kana visible | 14414 | 2997 | 84.0% | 82.2% | 97.9% | 15s
++ stations | 2 | kanji only | 11441 | 2997 | 83.5% | 82.3% | 94.9% | 13s
++ stations | 1 | kana visible | 26646 | 2997 | 91.6% | 85.0% | 98.2% | 17s
++ stations | 1 | kanji only | 18738 | 2997 | 91.1% | 86.3% | 95.3% | 13s
++ stations + places | 2 | kana visible | 79615 | 3945 | 87.8% | 86.0% | 97.8% | 51s
++ stations + places | 2 | kanji only | 71831 | 3945 | 87.4% | 86.6% | 94.6% | 43s
++ stations + places | 1 | kana visible | 117834 | 3945 | 93.8% | 85.7% | 98.1% | 59s
++ stations + places | 1 | kanji only | 81406 | 3945 | 93.5% | 87.3% | 95.0% | 44s
