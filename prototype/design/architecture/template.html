@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ルビフォントの構成図</title>
+<meta name="claude:search" content="日本語のふりがなフォントの構成を図にしたページ。PC でモデルを作ってフォントに変換する流れと、フォントの中で読みが決まる手順を、2 つの図と表で示す。OpenType GSUB、蒸留、状態機械、アーキテクチャ図。">
+<style>
+:root {
+  /* layout: one reading column; each figure is followed by the table that names its parts */
+  --bg: #f6f7f4; --panel: #ffffff; --ink: #1b2420; --muted: #5d6b64; --line: #d5dbd6; --accent: #0f6b5c; --tint: #dff1ec;
+  --body: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121815; --panel: #1a221e; --ink: #e6ece8; --muted: #9aa8a0; --line: #2f3a34; --accent: #5cc7b2; --tint: #1f3a34; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #121815; --panel: #1a221e; --ink: #e6ece8; --muted: #9aa8a0; --line: #2f3a34; --accent: #5cc7b2; --tint: #1f3a34; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.75 var(--body); }
+main { max-width: 800px; margin: 0 auto; padding: 28px 16px 56px; display: flex; flex-direction: column; gap: 28px; }
+h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1.15rem; margin: 0; }
+p { margin: 0; max-width: 40em; }
+.muted { color: var(--muted); font-size: .92rem; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+figure { margin: 0; overflow-x: auto; }
+svg { display: block; width: 100%; min-width: 620px; height: auto; color: var(--ink); font-family: var(--body); }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>ルビフォントの構成図</h1>
+  <p class="muted">読みを決めるモデルは PC で作り、規則に変換してフォントに入れます。フォントは、どのアプリでもそのまま読みを表示します。数字は試作（Sawarabi Mincho がベース）で測った値です。</p>
+</header>
+
+<section>
+  <h2>1. PC でモデルを作り、フォントにする</h2>
+  <figure>
+    <svg viewBox="0 0 720 696" role="img" aria-label="文と辞書の名前に先生が読みを付け、そこから学習した語の規則表と、関数で書いた機械を、コンパイラがフォントに変換する。できたフォントは 3 つの方法で確かめる。">%F1%</svg>
+    <figcaption>材料は上の 3 つ。色の付いたコンパイラが、学習した規則と手で書いた機械の両方を、同じフォントの規則に変換します。下の 3 つは確かめ方です。</figcaption>
+  </figure>
+  <div class="scroll"><table>
+    <thead><tr><th>部品</th><th>役</th><th>試作のファイル</th></tr></thead>
+    <tbody>
+      <tr><td>先生</td><td>文の漢字 1 字ごとに読みを付ける。辞書の名前も、文の形にして読ませる</td><td><code>feasibility/distill/teacher.js</code></td></tr>
+      <tr><td>学習</td><td>前後の字で読みが決まる規則を、効果の大きい順に選ぶ</td><td><code>feasibility/distill/distill.py</code></td></tr>
+      <tr><td>関数で書いた機械</td><td>数と助数詞の読み。状態の移り方を Python の関数で書く</td><td><code>design/tape_vm.py</code></td></tr>
+      <tr><td>コンパイラ</td><td>規則と関数を GSUB にし、読みのグリフとマスのグリフを作る</td><td><code>design/build_combined.py</code></td></tr>
+      <tr><td>確かめ</td><td>HarfBuzz での一致、実物のブラウザでの採点、正解データでの採点</td><td><code>design/check_combined.html</code> ほか</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>2. フォントの中で読みが決まる手順</h2>
+  <figure>
+    <svg viewBox="0 0 720 632" role="img" aria-label="山3本という文字列が、フォントの中で 5 つの手順を通る。字のうしろに見えないマスを挿し、右から左、左から右にマスを書き換え、そのマスを見て 3 を さん、本を ぼん にする。最後に語の規則が残りの漢字の読みを決める。">%F2%</svg>
+    <figcaption>「山3本」の例。実線の箱が見える字、破線の箱が見えないマスです。色の付いた箱が、その手順で書き換わるところです。「本」が「ぼん」になるのは、左から運ばれた「直前 = 3」（直前に読んだ数は 3）という状態を見るからです。</figcaption>
+  </figure>
+  <div class="scroll"><table>
+    <thead><tr><th>手順</th><th>GSUB での実現</th><th>規則の数</th></tr></thead>
+    <tbody>
+      <tr><td>1. 展開</td><td>多重置換。マスは幅 0 で、GDEF でマークに分類する</td><td class="n">字ごとに 1</td></tr>
+      <tr><td>2. 右から左へ</td><td>逆順の文脈置換。字を飛ばし、マスだけを見る</td><td class="n">230</td></tr>
+      <tr><td>3. 左から右へ</td><td>文脈置換。直前のマスは書き換え済みなので、それが状態になる</td><td class="n">759</td></tr>
+      <tr><td>4. 数の読みを出す</td><td>文脈置換。字のすぐうしろの自分のマスを見る</td><td class="n">91</td></tr>
+      <tr><td>5. 語の規則</td><td>文脈置換。マスを飛ばし、前後の字を見る</td><td class="n">24,861</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>3. モデルの 3 つの層</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>層</th><th>決めるもの</th><th>作り方</th><th>状態</th><th>いまの状況</th></tr></thead>
+    <tbody>
+      <tr><td>語の規則</td><td>前後数字で決まる読み（学校、一人、相内駅）</td><td>先生の読みから学習</td><td>使わない</td><td>フォントで動作</td></tr>
+      <tr><td>関数で書いた機械</td><td>数、助数詞（12345本、1人）</td><td>関数で書く</td><td>使う</td><td>本・円・年・人 がフォントで動作</td></tr>
+      <tr><td>学習した状態</td><td>語の切れ目など、離れた字に運ぶ情報</td><td>未定</td><td>使う</td><td>未着手</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">3 つの層は同じマスの列の上で順に動きます。関数で書いた機械に、学習した表（日、時、分、歳などの助数詞）を載せるのが次の作業です。</p>
+</section>
+
+<section>
+  <h2>4. ブラウザが見せる範囲</h2>
+  <p class="muted">フォントの規則は、ブラウザが一度に渡すまとまりの中でしか働きません。同じフォントでも、見える範囲で結果が変わります。</p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Chromium 158</th><th>Safari 27.2</th></tr></thead>
+    <tbody>
+      <tr><td>漢字と仮名</td><td>別々に渡す</td><td>1 行まるごと渡す</td></tr>
+      <tr><td>仮名のあとの数字と、うしろの漢字</td><td>切れる</td><td>つながる</td></tr>
+      <tr><td>働く規則</td><td>漢字だけを見る規則</td><td>仮名も見る規則</td></tr>
+      <tr><td>先生（Mecari）との一致</td><td class="n">95.7%</td><td class="n">98.4%</td></tr>
+      <tr><td>「、3人」「山に上る」の表示</td><td>さん・ひと、あ</td><td>さん・にん、あが</td></tr>
+    </tbody>
+  </table></div>
+</section>
+</main>
+</body>
+</html>
