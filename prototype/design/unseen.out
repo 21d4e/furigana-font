@@ -1,0 +1,17 @@
+297499 texts to learn from, 17350 held-out words, 20000 test sentences
+table: 86321 rules (0 of the new kind)
+  held-out words:  5558 of 50102 kanji wrong (11.09%), 74.0% of 17350 texts all right
+  test sentences:  1027 of 97815 kanji wrong (1.05%), 95.5% of 20000 texts all right
+chain: 83882 rules (1451 of the new kind)
+  held-out words:  5559 of 50102 kanji wrong (11.10%), 74.5% of 17350 texts all right
+  test sentences:  1030 of 97815 kanji wrong (1.05%), 95.6% of 20000 texts all right
+class: 84988 rules (15777 of the new kind)
+  held-out words:  5314 of 50102 kanji wrong (10.61%), 75.3% of 17350 texts all right
+  test sentences:  1095 of 97815 kanji wrong (1.12%), 95.3% of 20000 texts all right
+ 2363  on/kun choice: 御金[金] きん≠かね, 旗魚[魚] うお≠き, 塵入れ[入] いり≠い, 其奴[其] その≠そ, 其奴[奴] やっこ≠いつ, 其の他[他] ほか≠た
+ 1645  another reading of the same type: 馬酔木[馬] ば≠あ, 馬酔木[酔] すい≠し, 御蔭[御] お≠み, 御金[御] お≠み, 御兄ちゃん[御] み≠お, 御使い[使] つかい≠つか
+  692  voicing only (rendaku: か/が, は/ば/ぱ): 炬燵布団[布] ふ≠ぶ, 塵箱[箱] はこ≠ばこ, 遺伝法[法] ぽう≠ほう, 一版[版] ばん≠ぱん, 一本立ち[立] だ≠た, 引込み思案[思] し≠じ
+  343  the right reading is in no rule of this kanji: 狼狽える[狼] ろう≠う, 狼狽える[狽] ばい≠ろた, 御手洗[洗] せん≠らし, 牛津[牛] ぎゅう≠おっくすふぉー, 牛津[津] しん≠ど, 洋盃[洋] よう≠こ
+  128  doubling only (がく/がっ): 圧殺[圧] あつ≠あっ, 一剋[一] いっ≠いち, 一宿[一] いっ≠いち, 一洗[一] いっ≠いち, 一版[一] いち≠いっ, 越冬[越] えつ≠えっ
+   97  kanji never seen: 一疋[疋] None≠ぴき, 堙滅[堙] None≠いん, 娵入り[娵] None≠よめ, 割り鏨[鏨] None≠たがね, 饋還[饋] None≠くい, 甦生[甦] None≠こう
+   46  a reading that spans kanji (jukujikun) on one side: 遺漏[漏] ~≠ろう, 七五調[七] しめ/3≠しち, 七五調[五] ~≠ご, 重詞[重] じゅう≠あつのり/2, 重詞[詞] し≠~, 仁王門[仁] にん≠にほう/2

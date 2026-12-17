@@ -62,7 +62,9 @@ if SEGMENT:
         train = views(wdata, True)
     in_font = set(map(chr, TTFont(base_path).getBestCmap()))
     words = Counter(t[a:b] for t, _, st in wdata if st for a, b in zip(sorted(st), sorted(st)[1:] + [len(t)]))
+    lex_min = int(os.environ.get("LEX_MIN", 1))  # keep only the words the teacher cut out this often (fewer words to look up)
     cost, unknown = sg.costs(words, in_font)
+    cost = {w: c for w, c in cost.items() if len(w) == 1 or words[w] >= lex_min}
     ORDER = [("raw", *t) for t in wt.TEMPLATES[:3]] + [("cut", *t) for t in wt.SEG] + [("raw", *t) for t in wt.TEMPLATES[3:]]
     wmodel, _ = wt.learn(train, {id(t): sg.segment(t, cost, unknown) for t, _ in train}, ORDER, int(min_gain), guard)
     rules = {k: [(-1, "", "", d)] + [(t, left, right, r) for (t, (left, right)), r in table.items()] for k, (d, table) in wmodel.items()}
@@ -282,26 +284,26 @@ if SEGMENT:
     g1 = lambda c: cmap[ord(c)] if c not in inv else f"{u(c)}.def"  # noqa: E731
     NG = 16
     fea.append(f"@CH_ALL = {cls({g1(chr(cp)) for cp in cmap})};")
+    for h in range(NG):
+        fea.append(f"@H{h} = {cls(sorted({g1(chr(cp)) for cp in cmap if cp % NG == h}))};")
     for n in (2, 3):  # write the cost of each listed word on a cell of its last character
         for c in lv[n - 1]:
             fea.append(f"lookup SET{n}_{c} useExtension {{ sub tX{n}.n by tX{n}.w{c}; }} SET{n}_{c};")
-        # Three steps, so that a character does not try every word that ends with it: the lookup in the feature sorts by the
-        # word's first character into NG groups, that group's lookup sorts into NG again, and the last one holds the words.
+            fea.append(f"lookup GO{n}_{c} useExtension {{ lookupflag UseMarkFilteringSet @X{n}; sub {f"@CH_ALL' @X{n}' " * (n - 1)}@CH_ALL' tX{n}.n' lookup SET{n}_{c}; }} GO{n}_{c};")
+        # Looking a word up is the dearest step, so it is done on the characters alone (the cells are skipped by their glyph
+        # class, which costs the shaper nothing to check). The lookup in the feature sorts by the groups of the word's first
+        # two characters; the lookup it calls is sorted by the first character itself and holds the words. Only the last
+        # step, for a word that fits, looks at cells. A rule takes only the word's first character as its input and the
+        # rest as what follows: the shaper moves on past a rule's input, and the next word may start inside this one.
         groups = defaultdict(list)
         for w, c in cost.items():
             if len(w) == n:
-                groups[ord(w[0]) % NG, ord(w[0]) // NG % NG].append(f"  sub {f' @X{n} '.join(g1(ch) for ch in w[:-1])} @X{n} {g1(w[-1])}' tX{n}.n' lookup SET{n}_{c};")
+                groups[ord(w[0]) % NG, ord(w[1]) % NG].append(f"  sub {g1(w[0])}' lookup GO{n}_{c} " + " ".join(g1(ch) for ch in w[1:]) + ";")
         seg_stats[f"words of {n}"] = sum(map(len, groups.values()))
-        ctx = f"{f'@X{n} @CH_ALL ' * (n - 2)}@X{n} @CH_ALL'"
-        mid = defaultdict(list)
-        for (a1, a2), lines in sorted(groups.items()):
-            fea.append(f"lookup LEX{n}_{a1}_{a2} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(sorted(lines)) + f"\n}} LEX{n}_{a1}_{a2};")
-            mid[a1].append((cls({ln.split()[1] for ln in lines}), f"LEX{n}_{a1}_{a2}"))
-        top = []
-        for a1, parts in sorted(mid.items()):
-            fea.append(f"lookup LEX{n}_{a1} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(f"  sub {firsts} {ctx} lookup {name};" for firsts, name in parts) + f"\n}} LEX{n}_{a1};")
-            top.append(f"  sub {cls({g for firsts, _ in parts for g in firsts.strip('[]').split()})} {ctx} lookup LEX{n}_{a1};")
-        seg_lookups.append(f"  lookup LEX{n} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(top) + f"\n  }} LEX{n};")
+        for (a, b2), lines in sorted(groups.items()):
+            fea.append(f"lookup LEX{n}_{a}_{b2} useExtension {{ lookupflag IgnoreMarks;\n" + "\n".join(sorted(lines)) + f"\n}} LEX{n}_{a}_{b2};")
+        top = [f"  sub @H{a}' lookup LEX{n}_{a}_{b2} @H{b2};" for a, b2 in sorted(groups)]
+        seg_lookups.append(f"  lookup LEX{n} useExtension {{ lookupflag IgnoreMarks;\n" + "\n".join(top) + f"\n  }} LEX{n};")
     fea += [line for pre, _ in seg_fea for line in pre]
     seg_lookups += [body for _, body in seg_fea]
     seg_stats.update(cells=len(x_all), **{p.name: p.stats for p in seg_passes})
@@ -311,12 +313,15 @@ fea.append("feature rclt {\n  lookup EXPAND;")
 fea += seg_lookups
 fea += [body for _, body in num_fea]
 fea.append("  lookup OUT useExtension { lookupflag 0;\n" + "\n".join(out_rules) + "\n  } OUT;")
+CHUNK = 500  # rules per subtable: a class-based subtable must stay under 64 KB
+# One lookup per priority tier, cut into subtables: the first subtable that fits wins, as the first lookup did when every
+# chunk was a lookup of its own, but the shaper now walks the text 3 times, not once per chunk.
 nlookups = 0
-CHUNK = 500  # rules per lookup: a lookup packs into one class-based table only while that table stays under 64 KB
 for grp, flag in ((specific, "IgnoreMarks"), (cut_rules, "UseMarkFilteringSet @X_CUT"), (star, "IgnoreMarks")):  # high priority first
-    for at in range(0, len(grp), CHUNK):
+    if grp:
         nlookups += 1
-        fea.append(f"  lookup READINGS{nlookups} useExtension {{ lookupflag {flag};\n" + "\n".join(grp[at : at + CHUNK]) + f"\n  }} READINGS{nlookups};")
+        parts = ["\n".join(grp[at : at + CHUNK]) for at in range(0, len(grp), CHUNK)]
+        fea.append(f"  lookup READINGS{nlookups} useExtension {{ lookupflag {flag};\n" + "\n  subtable;\n".join(parts) + f"\n  }} READINGS{nlookups};")
 fea.append("} rclt;")
 open(out_path + ".fea", "w").write("\n".join(fea))
 font.tables.pop("GSUB", None)
