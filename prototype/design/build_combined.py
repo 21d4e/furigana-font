@@ -29,6 +29,20 @@ if os.environ.get("NUMBER_TABLE"):  # the machine whose counters were learned (n
 else:
     from tape_vm import B_ALL, B_DIGIT, COUNTERS, DIGITS, F_COUNTER, F_DIGIT, back, back0, cls, fsym, fwd, group, nm, read_counter, read_digit, run
 
+# fontTools picks whichever table format compiles smaller, and one table per rule (format 3) can be smaller than one class-based
+# table (format 2). But the font has room for only about 6,000 tables, so prefer few tables over few bytes.
+from fontTools.otlLib.builder import ChainContextualBuilder  # noqa: E402
+
+_size = ChainContextualBuilder.getCompiledSize_
+ChainContextualBuilder.getCompiledSize_ = lambda self, subtables: _size(self, subtables) + (10**9 if len(subtables) > 8 else 0)
+
+# feaLib merges two consecutive rules with the same context and lookups into one rule with a wider input class. That class
+# then overlaps the single-glyph inputs of other rules, and the whole lookup falls back to one table per rule. Keep rules apart.
+from fontTools.feaLib.builder import Builder  # noqa: E402
+from fontTools.otlLib.builder import ChainContextualRule  # noqa: E402
+
+Builder._add_contextual_rule = staticmethod(lambda chain, prefix, glyphs, suffix, lookups: chain.rules.append(ChainContextualRule(prefix, glyphs, suffix, lookups)))
+
 args = sys.argv[1:]
 probe = "--probe" in args  # give every reading glyph its own advance, so a page can tell readings from widths
 args = [x for x in args if x != "--probe"]
@@ -41,6 +55,10 @@ SEGMENT = bool(os.environ.get("SEGMENT"))  # cut the text into words on the tape
 if SEGMENT:
     wdata = wt.load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in wt.load(p)]
     train = [(t, lab) for t, lab, _ in wdata]
+    if os.environ.get("BOTH_VIEWS"):  # learn from each sentence as a whole line and as the runs Chromium hands over (chromium_view.py)
+        from chromium_view import views
+
+        train = views(wdata, True)
     in_font = set(map(chr, TTFont(base_path).getBestCmap()))
     words = Counter(t[a:b] for t, _, st in wdata if st for a, b in zip(sorted(st), sorted(st)[1:] + [len(t)]))
     cost, unknown = sg.costs(words, in_font)
@@ -251,14 +269,28 @@ if SEGMENT:
     d1 = lambda d: "[" + " ".join(f"tX1.d{num(d)}.k{k}" for k in (1, 2, 3)) + "]"  # noqa: E731
     fea.append(f"@X_ALL = {cls(x_all)};\n@X3 = {cls(x3)};\n@X2 = {cls(x2)};\n@X_END = {cls(x_end)};\n@X_CUT = [tX.E0 tX.E1 tX.E2];")
     g1 = lambda c: cmap[ord(c)] if c not in inv else f"{u(c)}.def"  # noqa: E731
+    NG = 16
+    fea.append(f"@CH_ALL = {cls({g1(chr(cp)) for cp in cmap})};")
     for n in (2, 3):  # write the cost of each listed word on a cell of its last character
         for c in lv[n - 1]:
             fea.append(f"lookup SET{n}_{c} useExtension {{ sub tX{n}.n by tX{n}.w{c}; }} SET{n}_{c};")
-        lines = [f"  sub {f' @X{n} '.join(g1(ch) for ch in w[:-1])} @X{n} {g1(w[-1])}' tX{n}.n' lookup SET{n}_{c};" for w, c in cost.items() if len(w) == n]
-        lines.sort(key=lambda line: line.split("'")[0].split()[-1])
-        seg_stats[f"words of {n}"] = len(lines)
-        for at in range(0, len(lines), 1500):
-            seg_lookups.append(f"  lookup LEX{n}_{at // 1500} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(lines[at : at + 1500]) + f"\n  }} LEX{n}_{at // 1500};")
+        # Three steps, so that a character does not try every word that ends with it: the lookup in the feature sorts by the
+        # word's first character into NG groups, that group's lookup sorts into NG again, and the last one holds the words.
+        groups = defaultdict(list)
+        for w, c in cost.items():
+            if len(w) == n:
+                groups[ord(w[0]) % NG, ord(w[0]) // NG % NG].append(f"  sub {f' @X{n} '.join(g1(ch) for ch in w[:-1])} @X{n} {g1(w[-1])}' tX{n}.n' lookup SET{n}_{c};")
+        seg_stats[f"words of {n}"] = sum(map(len, groups.values()))
+        ctx = f"{f'@X{n} @CH_ALL ' * (n - 2)}@X{n} @CH_ALL'"
+        mid = defaultdict(list)
+        for (a1, a2), lines in sorted(groups.items()):
+            fea.append(f"lookup LEX{n}_{a1}_{a2} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(sorted(lines)) + f"\n}} LEX{n}_{a1}_{a2};")
+            mid[a1].append((cls({ln.split()[1] for ln in lines}), f"LEX{n}_{a1}_{a2}"))
+        top = []
+        for a1, parts in sorted(mid.items()):
+            fea.append(f"lookup LEX{n}_{a1} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(f"  sub {firsts} {ctx} lookup {name};" for firsts, name in parts) + f"\n}} LEX{n}_{a1};")
+            top.append(f"  sub {cls({g for firsts, _ in parts for g in firsts.strip('[]').split()})} {ctx} lookup LEX{n}_{a1};")
+        seg_lookups.append(f"  lookup LEX{n} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(top) + f"\n  }} LEX{n};")
     for v in Bv:
         fea.append(f"lookup TO3_{num(v)} useExtension {{ sub {cls(x3[1 : 1 + len(lv[2])])} by tX3.b{num(v)}; }} TO3_{num(v)};")
     for v in Av:

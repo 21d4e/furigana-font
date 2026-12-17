@@ -1,0 +1,4 @@
+no cuts, trained on whole lines: 90595 rules; whole line: 1209 wrong (98.76% right of 97815); Chromium runs: 4095 wrong (95.81% right of 97815)
+no cuts, trained on both views: 101337 rules; whole line: 1174 wrong (98.80% right of 97815); Chromium runs: 4016 wrong (95.89% right of 97815)
+cuts, trained on whole lines: 91194 rules; whole line: 1005 wrong (98.97% right of 97815); Chromium runs: 5045 wrong (94.84% right of 97815)
+cuts, trained on both views: 107717 rules; whole line: 1027 wrong (98.95% right of 97815); Chromium runs: 4001 wrong (95.91% right of 97815)
