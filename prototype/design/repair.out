@@ -1,0 +1,19 @@
+2551 repair rules: {'own': 2536, 'double': 7, 'undouble': 7, 'half': 1}
+  double of つ, after ^, before s: gain 117
+  double of く, after ^, before k: gain 91
+  half, after ん, before $: gain 91
+  undouble, after *, before $: gain 76
+  double of つ, after ^, before k: gain 53
+  double of つ, after ^, before t: gain 52
+  undouble, after -, before $: gain 47
+  double of つ, after ^, before h: gain 41
+  double of ち, after ^, before s: gain 18
+  undouble, after ん, before $: gain 10
+  undouble, after く, before $: gain 9
+  undouble, after つ, before $: gain 4
+table: 86321 rules
+held-out words: pass 1 5558 wrong (11.09%) -> pass 2 5257 wrong (10.49%); fixed 624, broke 323, of 50102 kanji
+test sentences: pass 1 1027 wrong (1.05%) -> pass 2 1061 wrong (1.08%); fixed 51, broke 85, of 97815 kanji
+generic repairs only (15 rules):
+  held-out words: pass 1 5558 wrong (11.09%) -> pass 2 5513 wrong (11.00%); fixed 115, broke 70, of 50102 kanji
+  test sentences: pass 1 1027 wrong (1.05%) -> pass 2 1028 wrong (1.05%); fixed 0, broke 1, of 97815 kanji

@@ -1,0 +1,6 @@
+91194 rules; 96420 words, 407705 pairs of words; 97815 kanji in 20000 test sentences
+kanji inside a word seen in training: 99.3% (in a word with more than one reading: 24.8%); inside a pair seen in training: 85.2%
+table: 1005 wrong (1.03%)
+word: 3210 wrong (3.28%)
+word + before: 1341 wrong (1.37%)
+word + both: 1559 wrong (1.59%)

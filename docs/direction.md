@@ -10,6 +10,7 @@
 | [feasibility-3-distill.md](feasibility-3-distill.md) | 先生の読みを規則表に写す蒸留（採用） |
 | [design-stateful.md](design-stateful.md) | 状態を持つ機械の作りと、ブラウザごとの測定 |
 | [gsub-constraints.md](gsub-constraints.md) | ビルドで当たった GSUB の制約と、lint にするときの検査の案 |
+| [models-considered.md](models-considered.md) | 読みを選ぶモデルの候補（測ったもの、既存の IME や解析器の仕組み、試す順） |
 
 ## 決まっていること
 
