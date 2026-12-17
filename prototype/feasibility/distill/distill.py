@@ -32,7 +32,7 @@ def load(path, limit=None, skip=0):
         if limit is not None and len(out) >= limit:
             break
         text, labels = [], []
-        for base, reading in json.loads(line)["s"]:
+        for base, reading, *_ in json.loads(line)["s"]:
             for k, ch in enumerate(base):
                 text.append(ch)
                 if not is_han(ch):

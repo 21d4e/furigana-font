@@ -1,0 +1,16 @@
+as before: 19497 rules; wrong in runs of 1 / 2 / 3+: 560 (1.47%) / 655 (1.50%) / 521 (3.24%); all 1736 (1.77%)
+guard: 26633 rules; wrong in runs of 1 / 2 / 3+: 553 (1.45%) / 624 (1.43%) / 455 (2.83%); all 1632 (1.67%)
+dictionary words: 78718 rules; wrong in runs of 1 / 2 / 3+: 503 (1.32%) / 387 (0.88%) / 380 (2.37%); all 1270 (1.30%)
+guard + dictionary words: 90595 rules; wrong in runs of 1 / 2 / 3+: 499 (1.31%) / 379 (0.87%) / 331 (2.06%); all 1209 (1.24%)
+cuts from list train: 19893 rules; wrong in runs of 1 / 2 / 3+: 560 (1.47%) / 669 (1.53%) / 460 (2.86%); all 1689 (1.73%)
+cuts from list train + guard + dictionary words: 93271 rules; wrong in runs of 1 / 2 / 3+: 499 (1.31%) / 382 (0.87%) / 315 (1.96%); all 1196 (1.22%)
+cuts from list dict: 19734 rules; wrong in runs of 1 / 2 / 3+: 558 (1.47%) / 675 (1.54%) / 447 (2.78%); all 1680 (1.72%)
+cuts from list dict + guard + dictionary words: 93500 rules; wrong in runs of 1 / 2 / 3+: 499 (1.31%) / 375 (0.86%) / 300 (1.87%); all 1174 (1.20%)
+cuts from list both: 19860 rules; wrong in runs of 1 / 2 / 3+: 558 (1.47%) / 669 (1.53%) / 451 (2.81%); all 1678 (1.72%)
+cuts from list both + guard + dictionary words: 93569 rules; wrong in runs of 1 / 2 / 3+: 498 (1.31%) / 375 (0.86%) / 303 (1.89%); all 1176 (1.20%)
+cuts from teacher: 15658 rules; wrong in runs of 1 / 2 / 3+: 448 (1.18%) / 534 (1.22%) / 392 (2.44%); all 1374 (1.40%)
+cuts from teacher + guard + dictionary words: 91316 rules; wrong in runs of 1 / 2 / 3+: 412 (1.08%) / 271 (0.62%) / 264 (1.64%); all 947 (0.97%)
+  tagger: 31274 rules, tag right for 97.83% of 97815 kanji
+cuts from tagger: 15661 rules; wrong in runs of 1 / 2 / 3+: 510 (1.34%) / 645 (1.47%) / 533 (3.32%); all 1688 (1.73%)
+  tagger + dictionary words: 125652 rules, tag right for 98.48% of 97815 kanji
+cuts from tagger + guard + dictionary words: 91029 rules; wrong in runs of 1 / 2 / 3+: 470 (1.24%) / 342 (0.78%) / 312 (1.94%); all 1124 (1.15%)

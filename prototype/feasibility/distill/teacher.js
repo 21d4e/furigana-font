@@ -1,5 +1,6 @@
 // Label text with the public Mecari demo (runs in this Chromium, offline after load).
-// usage: node teacher.js sentences.txt out.jsonl   -> one line per sentence: {"t": text, "s": [[base, reading], ...]}
+// usage: node teacher.js sentences.txt out.jsonl   -> one line per sentence: {"t": text, "s": [[base, reading, w], ...]}
+// w = 1 when the piece starts a word of the teacher (one <ruby> element of the demo is one word)
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
@@ -13,18 +14,18 @@ const fs = require('fs');
     const segs = () => {
       const r = [];
       const walk = n => {
-        if (n.nodeType === 3) { r.push([n.textContent, '']); return; }
+        if (n.nodeType === 3) { r.push([n.textContent, '', 1]); return; }
         if (n.tagName === 'RUBY') {
-          let base = '';
+          let base = '', w = 1;
           for (const c of n.childNodes) {
             if (c.nodeType === 3) base += c.textContent;
-            else if (c.tagName === 'RT') { r.push([base, c.textContent]); base = ''; }
+            else if (c.tagName === 'RT') { r.push([base, c.textContent, w]); base = ''; w = 0; }
             else if (c.tagName !== 'RP') base += c.textContent;
           }
-          if (base) r.push([base, '']);
+          if (base) r.push([base, '', w]);
           return;
         }
-        if (n.tagName === 'BR') { r.push(['\n', '']); return; }
+        if (n.tagName === 'BR') { r.push(['\n', '', 1]); return; }
         for (const c of n.childNodes) walk(c);
       };
       for (const c of out.childNodes) walk(c);
@@ -54,7 +55,7 @@ const fs = require('fs');
       while (need > 0 && k < segs.length) {
         const base = segs[k][0].replace(/\s/g, '');
         if (!base) { k++; off = 0; continue; }
-        if (off === 0 && base.length <= need) { mine.push([base, segs[k][1]]); need -= base.length; k++; }
+        if (off === 0 && base.length <= need) { mine.push([base, segs[k][1], segs[k][2]]); need -= base.length; k++; }
         else { need = -1; break; } // a segment straddles two sentences: drop the batch tail
       }
       if (need === 0) { out.write(JSON.stringify({ t: line, s: mine }) + '\n'); done++; } else { failed++; }
