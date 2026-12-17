@@ -23,6 +23,8 @@ from kana import canon
 from tape_vm import B_ALL, B_DIGIT, COUNTERS, DIGITS, F_COUNTER, F_DIGIT, back, back0, cls, fsym, fwd, group, nm, read_counter, read_digit, run
 
 args = sys.argv[1:]
+probe = "--probe" in args  # give every reading glyph its own advance, so a page can tell readings from widths
+args = [x for x in args if x != "--probe"]
 stations = args.pop(args.index("--stations") + 1) if "--stations" in args else None
 args = [a for a in args if a != "--stations"]
 base_path, out_path, min_gain, test_path, *train_paths = args
@@ -162,6 +164,15 @@ for ch in COUNTERS:
         lk = single(f"{u(ch)}.def", f"{u(ch)}.keep" if i == 0 else f"{u(ch)}.r{i}")
         out_rules.append(f"  sub {u(ch)}.def' lookup {lk} {cls(nm('F', f) for f in fs)};")
 fea += rd
+if probe:
+    for k, rs in inv.items():
+        for i in range(1, len(rs)):
+            hmtx[f"{u(k)}.r{i}"] = (EM + i, 0)
+        if f"{u(k)}.keep" in names:
+            hmtx[f"{u(k)}.keep"] = (EM + 500, 0)
+    for n, g in enumerate(digit_ruby):
+        hmtx[g] = (-(-hmtx[g][0] // 100) * 100 + n, 0)
+    assert not {hmtx[g][0] for g in digit_ruby} & {hmtx[cmap[ord(d)]][0] for d in DIGITS}
 
 # ---- word rules (layout as in feasibility/distill/build_distilled.py), skipping the cells
 han_in_font = [c for c in map(chr, cmap) if is_han(c)]
@@ -292,3 +303,17 @@ for label, feats in (("rules on", {}), ("rules off", {"rclt": False})):
         buf.guess_segment_properties()
         hb.shape(hbfont, buf, feats)
     print(f"HarfBuzz {label}: {1e6 * (time.perf_counter() - t0) / sum(map(len, lines)):.2f} us/char")
+
+if probe:  # data for the browser page: what each test line should show when the whole line is visible, and with Chromium's runs
+    END = "の"  # the page appends it: Safari misreports the width of the last character of a line
+    extra = ["相内駅で降りた。厚岸駅に着いた。", "12345本の木と、3人の学生。", "山3本、川1本。今日は2026年です。", "東京の大人は一人で上手に生きる。", "手を上げる。山に上る。下りる。"]
+    extra += [t for t, _ in load(train_paths[-1], 400)][::2] if len(train_paths) > 1 else []
+    texts = extra + [t for t, _ in test[:600]]
+    keep = lambda t, got: [kana(said(g)) if c in inv or c in DIGITS else None for c, g in zip(t, got)]  # noqa: E731
+    tests = [[t, keep(t, shown(t + END, True)), keep(t, shown(t + END, False))] for t in texts]
+    used = {c for t in texts for c in t if c in inv}
+    data = {"end": END, "tests": tests, "samples": len(extra[:5]), "lines": [t for t, _ in test[:2000]],
+            "kanji": {c: {str(i): kana(r) for i, r in enumerate(inv[c])} | ({"500": kana(inv[c][0])} if f"{u(c)}.keep" in names else {}) for c in used},
+            "digits": {str(hmtx[g][0]): r for g, r in digit_ruby.items()}}
+    json.dump(data, open(out_path + ".page.json", "w"), ensure_ascii=False)
+    print("page data:", len(tests), "test lines,", os.path.getsize(out_path + ".page.json"), "bytes")
