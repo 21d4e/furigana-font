@@ -1,0 +1,5 @@
+every 16: 18594 texts, 9819 rules; held-out words 10650 of 50102 (21.26%); test sentences 4889 of 97815 (5.00%)
+every 8: 37188 texts, 17462 rules; held-out words 9063 of 50102 (18.09%); test sentences 3365 of 97815 (3.44%)
+every 4: 74375 texts, 30274 rules; held-out words 7542 of 50102 (15.05%); test sentences 2218 of 97815 (2.27%)
+every 2: 148750 texts, 51780 rules; held-out words 6453 of 50102 (12.88%); test sentences 1442 of 97815 (1.47%)
+every 1: 297499 texts, 86321 rules; held-out words 5558 of 50102 (11.09%); test sentences 1027 of 97815 (1.05%)

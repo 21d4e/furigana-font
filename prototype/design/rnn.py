@@ -28,6 +28,9 @@ entries = wt.load(dict_path)
 held = [e for e in entries if zlib.crc32(e[0].encode()) % 10 == 0 and e[0] not in seen]
 held_set = {e[0] for e in held}
 train = [(t, lab) for t, lab, _ in sents + [e for e in entries if e[0] not in held_set]]
+import os  # noqa: E402
+
+train = train[:: int(os.environ.get("EVERY", 1))]  # learn from every n-th text only: for the curve of errors against the amount of text
 test = [(t, lab) for t, lab, _ in wt.load(test_path, 20000, 130000)]
 unseen = [(t, lab) for t, lab, _ in held]
 

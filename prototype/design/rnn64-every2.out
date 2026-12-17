@@ -1,0 +1,10 @@
+hidden 64 each way: 998368 numbers (49920 in the recurrent part), 148750 texts, 3168 readings
+epoch 1 (78s): held-out words 9401 of 50102 kanji wrong (18.76%); test sentences 6113 of 97815 kanji wrong (6.25%)
+epoch 2 (75s): held-out words 8225 of 50102 kanji wrong (16.42%); test sentences 4084 of 97815 kanji wrong (4.18%)
+epoch 3 (77s): held-out words 7624 of 50102 kanji wrong (15.22%); test sentences 3109 of 97815 kanji wrong (3.18%)
+epoch 4 (76s): held-out words 7299 of 50102 kanji wrong (14.57%); test sentences 2669 of 97815 kanji wrong (2.73%)
+epoch 5 (73s): held-out words 7144 of 50102 kanji wrong (14.26%); test sentences 2484 of 97815 kanji wrong (2.54%)
+epoch 6 (82s): held-out words 6932 of 50102 kanji wrong (13.84%); test sentences 2445 of 97815 kanji wrong (2.50%)
+epoch 7 (81s): held-out words 6863 of 50102 kanji wrong (13.70%); test sentences 2295 of 97815 kanji wrong (2.35%)
+epoch 8 (71s): held-out words 6900 of 50102 kanji wrong (13.77%); test sentences 2307 of 97815 kanji wrong (2.36%)
+epoch 9 (85s): held-out words 6838 of 50102 kanji wrong (13.65%); test sentences 2360 of 97815 kanji wrong (2.41%)
