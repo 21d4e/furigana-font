@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ルビフォントの動作検査</title>
+<meta name="claude:search" content="ブラウザが日本語の文をどこで区切ってフォントに渡すか、状態を持つフォントの規則が動くかを、開いた端末で自動的に測る検査ページ。結果は一致か不一致かの表で出て、ボタンでテキストとしてコピーできる。OpenType GSUB、ルビ、ふりがなフォントの互換性テスト。">
+<style>
+:root {
+  /* layout: one reading column; verdict first, then two result tables, then the copy box */
+  --bg: #f6f7f4; --panel: #ffffff; --ink: #1b2420; --muted: #5d6b64; --line: #d5dbd6;
+  --accent: #0f6b5c; --ok: #1f7a3d; --bad: #b3341f; --warn: #8a6100;
+  --body: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121815; --panel: #1a221e; --ink: #e6ece8; --muted: #9aa8a0; --line: #2f3a34;
+  --accent: #5cc7b2; --ok: #6ccf8a; --bad: #ff8a73; --warn: #e2b34d; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121815; --panel: #1a221e; --ink: #e6ece8; --muted: #9aa8a0; --line: #2f3a34;
+  --accent: #5cc7b2; --ok: #6ccf8a; --bad: #ff8a73; --warn: #e2b34d; color-scheme: dark; }
+@font-face { font-family: probe; src: url(data:font/ttf;base64,%PROBE%); }
+@font-face { font-family: probeplain; src: url(data:font/ttf;base64,%PLAIN%); }
+@font-face { font-family: tape; src: url(data:font/ttf;base64,%TAPE%); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 var(--body); }
+main { max-width: 760px; margin: 0 auto; padding: 28px 16px 56px; display: flex; flex-direction: column; gap: 28px; }
+h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+h2 { font-size: 1.1rem; margin: 0 0 4px; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: .9rem; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.verdict { border: 1px solid var(--line); border-left: 6px solid var(--muted); border-radius: 8px; padding: 12px 14px; background: var(--panel); }
+.verdict b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.verdict.ok { border-left-color: var(--ok); } .verdict.bad { border-left-color: var(--bad); } .verdict.warn { border-left-color: var(--warn); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; }
+.pill { display: inline-block; padding: 0 8px; border-radius: 99px; font-size: .8rem; border: 1px solid currentColor; }
+.pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); }
+.sample { font: 40px/2.1 tape; white-space: pre; }
+.probe { font: 30px/1.8 probe; white-space: pre; }
+.said { font-size: .85rem; color: var(--muted); margin-top: -6px; }
+textarea { width: 100%; height: 220px; font: 12px/1.5 var(--mono); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+button { font: inherit; font-weight: 600; color: var(--panel); background: var(--accent); border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; align-self: flex-start; }
+button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#bench { position: absolute; left: -99999px; top: 0; white-space: pre; font-size: 100px; line-height: 1; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>ルビフォントの動作検査</h1>
+  <p class="muted">このページを開いた端末で 2 つのことを測ります。結果はいちばん下からコピーできます。測定はこの端末の中だけで行われ、どこにも送られません。</p>
+</header>
+
+<div class="verdicts">
+  <div class="verdict" id="v-run"><span class="muted">文の区切り方</span><b>測定中</b><span class="muted" id="v-run-note"></span></div>
+  <div class="verdict" id="v-tape"><span class="muted">状態を持つ規則</span><b>測定中</b><span class="muted" id="v-tape-note"></span></div>
+</div>
+
+<section>
+  <h2>1. 文の区切り方</h2>
+  <p class="muted">ブラウザは文をいくつかのまとまりに分けてフォントに渡します。フォントの規則は、まとまりの境目（|）を越えられません。右の列は Chromium での結果です。</p>
+  <div class="scroll"><table id="t-run"><thead><tr><th>この端末</th><th>Chromium</th><th></th></tr></thead><tbody></tbody></table></div>
+  <p class="muted">下の表示では、整形のときに隣の字が見えた側に下線が付きます。下線が続いているところがひとまとまりです。</p>
+  <div class="scroll"><div class="probe" id="probe-view"></div></div>
+</section>
+
+<section>
+  <h2>2. 状態を持つ規則</h2>
+  <p class="muted">数字に読みを振るフォントです。字のうしろに見えないマスを挿し、そこに状態を持って左右に運びます。HarfBuzz で出した幅と、この端末での幅を 306 個の文字列で比べます。</p>
+  <div class="scroll" id="tape-view"></div>
+</section>
+
+<section>
+  <h2>結果をコピー</h2>
+  <p class="muted">この内容を Claude との会話に貼ってください。ブラウザの種類（User-Agent）が含まれます。</p>
+  <textarea id="report" readonly aria-label="検査結果"></textarea>
+  <button id="copy" type="button">結果をコピーする</button>
+  <p class="muted" id="copied" role="status"></p>
+</section>
+
+<p class="muted">検査用フォントは Sawarabi Mincho（SIL Open Font License 1.1）の一部の字に、検査用の規則を足したものです。</p>
+</main>
+<div id="bench" aria-hidden="true"></div>
+<script>
+const LINES = %LINES%;
+const EXPECT = %EXPECT%;
+const bench = document.getElementById('bench');
+const $ = (id) => document.getElementById(id);
+
+function charWidths(text, family) {
+  const d = document.createElement('div');
+  d.style.fontFamily = family; d.textContent = text; bench.appendChild(d);
+  const node = d.firstChild, range = document.createRange(), out = [];
+  let o = 0;
+  for (const c of [...text]) { range.setStart(node, o); range.setEnd(node, o + c.length); out.push(range.getBoundingClientRect().width); o += c.length; }
+  bench.removeChild(d);
+  return out;
+}
+function boundaries(text) {
+  const a = charWidths(text, 'probe'), b = charWidths(text, 'probeplain'), chars = [...text];
+  const code = a.map((w, i) => Math.round((w - b[i]) / 5));   // 1: saw its left neighbour, 2: saw its right neighbour
+  let s = '';
+  chars.forEach((c, i) => { s += c; if (i < chars.length - 1) s += (code[i] & 2) && (code[i + 1] & 1) ? '' : ((code[i] & 2) || (code[i + 1] & 1) ? ' ? ' : ' | '); });
+  return s;
+}
+function setVerdict(id, cls, big, note) { const v = $(id); v.className = 'verdict ' + cls; v.querySelector('b').textContent = big; $(id + '-note').textContent = note; }
+
+async function main() {
+  const report = ['UA: ' + navigator.userAgent];
+  try { await Promise.all(['probe', 'probeplain', 'tape'].map((f) => document.fonts.load('100px ' + f, '山3本'))); } catch (e) { report.push('font load error: ' + e); }
+  // 1. run boundaries
+  const body = $('t-run').querySelector('tbody'); let same = 0; const n = Object.keys(LINES).length;
+  const control = boundaries('山川');
+  report.push('', '[1] 区切り（この端末 / Chromium）', 'control 山川: ' + control);
+  for (const [text, chromium] of Object.entries(LINES)) {
+    const got = boundaries(text), ok = got === chromium; same += ok;
+    const tr = document.createElement('tr');
+    for (const t of [got, chromium]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
+    const td = document.createElement('td'), pill = document.createElement('span');
+    pill.className = 'pill ' + (ok ? 'ok' : 'bad'); pill.textContent = ok ? '同じ' : '違う'; td.appendChild(pill); tr.appendChild(td); body.appendChild(tr);
+    report.push((ok ? 'same ' : 'DIFF ') + got + (ok ? '' : '   (Chromium: ' + chromium + ')'));
+    const line = document.createElement('div'); line.textContent = text; $('probe-view').appendChild(line);
+  }
+  if (control !== '山川') setVerdict('v-run', 'bad', '測れません', '検査フォントの規則がこの端末で動いていません。');
+  else if (same === n) setVerdict('v-run', 'ok', n + ' / ' + n + ' 行が同じ', 'Chromium と同じ区切り方です。');
+  else setVerdict('v-run', 'warn', same + ' / ' + n + ' 行が同じ', 'Chromium と違う区切り方があります。下の表を見てください。');
+  // 2. tape machine
+  let match = 0; const bad = [];
+  for (const [text, adv] of EXPECT) {
+    const d = document.createElement('span'); d.style.fontFamily = 'tape'; d.textContent = text; bench.appendChild(d);
+    const w = d.getBoundingClientRect().width; bench.removeChild(d);
+    if (Math.abs(w - adv / 10) <= 0.06) match++; else bad.push(text + ' got ' + w.toFixed(2) + ' want ' + (adv / 10).toFixed(2));
+  }
+  for (const [text, , said] of EXPECT.slice(0, 6)) {
+    const s = document.createElement('div'); s.className = 'sample'; s.textContent = text; $('tape-view').appendChild(s);
+    const p = document.createElement('p'); p.className = 'said'; p.textContent = '正しい読み：' + said; $('tape-view').appendChild(p);
+  }
+  report.push('', '[2] 状態を持つ規則: ' + match + ' / ' + EXPECT.length, ...bad.slice(0, 12));
+  if (match === EXPECT.length) setVerdict('v-tape', 'ok', match + ' / ' + EXPECT.length + ' が一致', '状態を持つ規則がこの端末で動いています。');
+  else setVerdict('v-tape', 'bad', match + ' / ' + EXPECT.length + ' が一致', '期待と違う表示があります。下の見本と読みを比べてください。');
+  $('report').value = report.join('\n');
+}
+$('copy').addEventListener('click', async () => {
+  const t = $('report');
+  try { await navigator.clipboard.writeText(t.value); $('copied').textContent = 'コピーしました。'; }
+  catch (e) { t.focus(); t.select(); $('copied').textContent = '自動でコピーできませんでした。選択された文字を手でコピーしてください。'; }
+});
+main();
+</script>
+</body>
+</html>
