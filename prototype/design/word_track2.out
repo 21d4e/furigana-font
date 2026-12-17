@@ -1,0 +1,9 @@
+cuts from back dict: 19856 rules; wrong in runs of 1 / 2 / 3+: 558 (1.47%) / 674 (1.54%) / 465 (2.89%); all 1697 (1.73%); boundaries as the teacher's for 11.70% of kanji
+cuts from back dict + guard + dictionary words: 93577 rules; wrong in runs of 1 / 2 / 3+: 499 (1.31%) / 376 (0.86%) / 302 (1.88%); all 1177 (1.20%); boundaries as the teacher's for 11.70% of kanji
+cuts from unigram: 15835 rules; wrong in runs of 1 / 2 / 3+: 495 (1.30%) / 578 (1.32%) / 432 (2.69%); all 1505 (1.54%); boundaries as the teacher's for 97.25% of kanji
+cuts from unigram + guard + dictionary words: 87018 rules; wrong in runs of 1 / 2 / 3+: 465 (1.22%) / 295 (0.67%) / 291 (1.81%); all 1051 (1.07%); boundaries as the teacher's for 97.25% of kanji
+cuts from unigram+dict: 15875 rules; wrong in runs of 1 / 2 / 3+: 478 (1.26%) / 551 (1.26%) / 406 (2.53%); all 1435 (1.47%); boundaries as the teacher's for 98.55% of kanji
+cuts from unigram+dict + guard + dictionary words: 91745 rules; wrong in runs of 1 / 2 / 3+: 462 (1.22%) / 283 (0.65%) / 270 (1.68%); all 1015 (1.04%); boundaries as the teacher's for 98.55% of kanji
+guard + dictionary words, rules that gain 2+: 36379 rules; wrong in runs of 1 / 2 / 3+: 541 (1.42%) / 497 (1.14%) / 356 (2.22%); all 1394 (1.43%)
+guard + dictionary words, rules that gain 3+: 26574 rules; wrong in runs of 1 / 2 / 3+: 609 (1.60%) / 632 (1.44%) / 399 (2.48%); all 1640 (1.68%)
+guard + dictionary words, rules that gain 5+: 20456 rules; wrong in runs of 1 / 2 / 3+: 740 (1.95%) / 877 (2.01%) / 494 (3.07%); all 2111 (2.16%)

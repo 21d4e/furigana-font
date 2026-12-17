@@ -1,0 +1,17 @@
+96420 words; by length: 1: 4677, 2: 57621, 3: 17259, 4: 11357, 5: 4057, 6: 1120, 7: 217, 8: 69
+words up to 3 characters, cost step 1 (12 levels): boundaries as the teacher's 97.21% of kanji; 735 states, 632 word-cost patterns, 40456 transitions; test needs an unseen transition at 0.18% of characters
+words up to 3 characters, cost step 2 (7 levels): boundaries as the teacher's 97.19% of kanji; 222 states, 178 word-cost patterns, 9057 transitions; test needs an unseen transition at 0.03% of characters
+words up to 3 characters, cost step 3 (5 levels): boundaries as the teacher's 97.04% of kanji; 135 states, 114 word-cost patterns, 4518 transitions; test needs an unseen transition at 0.01% of characters
+words up to 3 characters, cost step 5 (3 levels): boundaries as the teacher's 95.60% of kanji; 43 states, 39 word-cost patterns, 904 transitions; test needs an unseen transition at 0.00% of characters
+words up to 4 characters, cost step 1 (12 levels): boundaries as the teacher's 98.40% of kanji; 14624 states, 1459 word-cost patterns, 222507 transitions; test needs an unseen transition at 2.75% of characters
+words up to 4 characters, cost step 2 (7 levels): boundaries as the teacher's 98.39% of kanji; 3135 states, 465 word-cost patterns, 56673 transitions; test needs an unseen transition at 0.49% of characters
+words up to 4 characters, cost step 3 (5 levels): boundaries as the teacher's 98.26% of kanji; 1517 states, 316 word-cost patterns, 27265 transitions; test needs an unseen transition at 0.21% of characters
+words up to 4 characters, cost step 5 (3 levels): boundaries as the teacher's 96.78% of kanji; 339 states, 112 word-cost patterns, 6126 transitions; test needs an unseen transition at 0.03% of characters
+words up to 5 characters, cost step 1 (12 levels): boundaries as the teacher's 98.56% of kanji; 106968 states, 2056 word-cost patterns, 598467 transitions; test needs an unseen transition at 12.40% of characters
+words up to 5 characters, cost step 2 (7 levels): boundaries as the teacher's 98.54% of kanji; 21640 states, 716 word-cost patterns, 180999 transitions; test needs an unseen transition at 2.71% of characters
+words up to 5 characters, cost step 3 (5 levels): boundaries as the teacher's 98.41% of kanji; 9721 states, 509 word-cost patterns, 87214 transitions; test needs an unseen transition at 1.12% of characters
+words up to 5 characters, cost step 5 (3 levels): boundaries as the teacher's 96.92% of kanji; 1984 states, 204 word-cost patterns, 21766 transitions; test needs an unseen transition at 0.17% of characters
+words up to 6 characters, cost step 1 (12 levels): boundaries as the teacher's 98.56% of kanji; 391678 states, 2384 word-cost patterns, 1056220 transitions; test needs an unseen transition at 29.59% of characters
+words up to 6 characters, cost step 2 (7 levels): boundaries as the teacher's 98.55% of kanji; 87972 states, 899 word-cost patterns, 409806 transitions; test needs an unseen transition at 8.60% of characters
+words up to 6 characters, cost step 3 (5 levels): boundaries as the teacher's 98.42% of kanji; 37612 states, 664 word-cost patterns, 207178 transitions; test needs an unseen transition at 3.73% of characters
+words up to 6 characters, cost step 5 (3 levels): boundaries as the teacher's 96.93% of kanji; 8436 states, 290 word-cost patterns, 54999 transitions; test needs an unseen transition at 0.72% of characters

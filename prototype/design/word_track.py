@@ -11,6 +11,7 @@ usage: word_track.py labelled_with_words.jsonl dictionary_words.jsonl     learn 
 """
 
 import json
+import math
 import sys
 from collections import Counter, defaultdict
 
@@ -138,6 +139,39 @@ def load(path, limit=None, skip=0):
     return out
 
 
+def unigram_cuts(text, cost, unknown):
+    """Word starts of the cheapest way to cut the whole text into listed words (each has a cost; any single character may stand alone)."""
+    n = len(text)
+    best, back = [0.0] + [1e18] * n, [0] * (n + 1)
+    for i in range(n):
+        if best[i] + unknown < best[i + 1]:
+            best[i + 1], back[i + 1] = best[i] + unknown, i
+        for j in range(i + 1, min(n, i + 8) + 1):
+            c = cost.get(text[i:j])
+            if c is not None and best[i] + c < best[j]:
+                best[j], back[j] = best[i] + c, i
+    out, j = set(), n
+    while j > 0:
+        j = back[j]
+        out.add(j)
+    return out
+
+
+def back_cuts(text, words):
+    """As cuts(), matching from the end of each kanji run."""
+    out = set()
+    for a, b in runs(text):
+        j = b
+        while j > a:
+            n = next((n for n in range(min(4, j - a), 1, -1) if text[j - n : j] in words), 0)
+            if n:
+                out |= {j - n, j} - {a, b}
+                j -= n
+            else:
+                j -= 1
+    return out
+
+
 def tags(text, starts):
     """per kanji: does a word start here, does one end here"""
     return [("B" if i in starts or i == 0 else "I") + ("E" if i + 1 in starts or i + 1 == len(text) else "I") if is_han(c) else None for i, c in enumerate(text)]
@@ -166,6 +200,25 @@ if __name__ == "__main__":
             return lambda text, starts: starts
         if source.startswith("list"):
             return lambda text, starts: cuts(text, lists[source[5:]])
+        if source.startswith("back"):
+            return lambda text, starts: back_cuts(text, lists[source[5:]])
+        if source.startswith("tape"):  # the cheapest cut as a tape can compute it (viterbi_states.py): "tape K step"
+            from viterbi_states import segment
+
+            K, step = map(int, source.split()[1:])
+            words = Counter(t[a:b] for t, _, st in train + dic for a, b in zip(sorted(st), sorted(st)[1:] + [len(t)]))
+            total = sum(words.values())
+            cost = {w: max(1, round(-math.log(c / total) / step)) for w, c in words.items() if len(w) <= K}
+            unknown = round(-math.log(0.1 / total) / step)
+            memo = {}
+            return lambda text, starts: memo.get(text) or memo.setdefault(text, segment(text, cost, unknown, K)[0])
+        if source.startswith("unigram"):  # "unigram" = words of the teacher in the training text; "unigram+dict" adds dictionary words, each counted once
+            words = Counter(t[a:b] for t, _, st in train + (dic if "dict" in source else []) for a, b in zip(sorted(st), sorted(st)[1:] + [len(t)]))
+            total = sum(words.values())
+            cost = {w: -math.log(c / total) for w, c in words.items() if len(w) <= 8}
+            unknown = -math.log(0.1 / total)
+            memo = {}
+            return lambda text, starts: memo.get(text) or memo.setdefault(text, unigram_cuts(text, cost, unknown))
         if more not in tagger:  # learn the tagger; its guard keeps sure one-neighbour tags too
             data = [(t, tags(t, s), set()) for t, _, s in train + (dic if more else [])]
             tagger[more] = learn_from(data, raw, G)
@@ -178,24 +231,30 @@ if __name__ == "__main__":
             print(f"  tagger{' + dictionary words' if more else ''}: {tagger[more][1]} rules, tag right for {right / total:.2%} of {total} kanji", flush=True)
         return lambda text, starts: from_tags([predict(tagger[more][0], text, i, set(), raw) if is_han(c) else None for i, c in enumerate(text)])
 
-    def learn_from(data, order, guard):
-        return learn([(t, lab) for t, lab, _ in data], {id(t): c for t, _, c in data}, order, guard=guard)
+    def learn_from(data, order, guard, gain=1):
+        return learn([(t, lab) for t, lab, _ in data], {id(t): c for t, _, c in data}, order, gain, guard)
 
-    grid = [("as before", None, False, None), ("guard", None, False, G), ("dictionary words", None, True, None), ("guard + dictionary words", None, True, G)]
-    for src in ("list train", "list dict", "list both", "teacher", "tagger"):
-        grid += [(f"cuts from {src}", src, False, None), (f"cuts from {src} + guard + dictionary words", src, True, G)]
-    for label, source, more, guard in grid:
+    grid = [("as before", None, False, None, 1), ("guard", None, False, G, 1), ("dictionary words", None, True, None, 1), ("guard + dictionary words", None, True, G, 1)]
+    for src in ("list train", "list dict", "list both", "teacher", "tagger", "back dict", "unigram", "unigram+dict", "tape 4 3", "tape 3 2"):
+        grid += [(f"cuts from {src}", src, False, None, 1), (f"cuts from {src} + guard + dictionary words", src, True, G, 1)]
+    grid += [(f"guard + dictionary words, rules that gain {g}+", None, True, G, g) for g in (2, 3, 5)]
+    grid = [g for g in grid if len(sys.argv) < 4 or any(k in g[0] for k in sys.argv[3:])]
+    for label, source, more, guard, gain in grid:
         fn = cut_fn(source, more)
         order = raw if source is None else mixed
         data = [(t, lab, fn(t, s)) for t, lab, s in train + (dic if more else [])]
-        model, count = learn_from(data, order, guard)
-        tot, bad = Counter(), Counter()
+        model, count = learn_from(data, order, guard, gain)
+        tot, bad, same = Counter(), Counter(), [0, 0]
         for text, labels, starts in test:
             cut = fn(text, starts)
+            for mine, want in zip(tags(text, cut), tags(text, starts)):
+                if want and source:
+                    same[1] += 1
+                    same[0] += mine == want
             for a, b in runs(text):
                 for i in range(a, b):
                     if labels[i] is not None:
                         tot[min(b - a, 3)] += 1
                         bad[min(b - a, 3)] += predict(model, text, i, cut, order) != labels[i]
         print(f"{label}: {count} rules; wrong in runs of 1 / 2 / 3+: " + " / ".join(f"{bad[k]} ({bad[k] / tot[k]:.2%})" for k in (1, 2, 3))
-              + f"; all {sum(bad.values())} ({sum(bad.values()) / sum(tot.values()):.2%})", flush=True)
+              + f"; all {sum(bad.values())} ({sum(bad.values()) / sum(tot.values()):.2%})" + (f"; boundaries as the teacher's for {same[0] / same[1]:.2%} of kanji" if source else ""), flush=True)
