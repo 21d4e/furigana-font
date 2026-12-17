@@ -1,0 +1,7 @@
+1154849 kanji to learn from, 97815 to test on; 906001 contexts seen twice or more, up to 16 readings a kanji
+pull 0 (348s): 867115 contexts, 1083 wrong; rounded to -7..7: 610786 contexts (2630269 scores), 1184 wrong (1.21%)
+pull 0.0003 (312s): 847381 contexts, 1092 wrong; rounded to -7..7: 586522 contexts (2486676 scores), 1123 wrong (1.15%)
+pull 0.001 (301s): 824434 contexts, 1070 wrong; rounded to -7..7: 537360 contexts (2189902 scores), 1140 wrong (1.17%)
+pull 0.03 (324s): 640248 contexts, 1132 wrong; rounded to -7..7: 382016 contexts (1016181 scores), 1176 wrong (1.20%)
+pull 0.1 (341s): 469205 contexts, 1573 wrong; rounded to -7..7: 227693 contexts (611161 scores), 1869 wrong (1.91%)
+pull 0.3 (329s): 250410 contexts, 3311 wrong; rounded to -7..7: 100127 contexts (271919 scores), 4820 wrong (4.93%)
