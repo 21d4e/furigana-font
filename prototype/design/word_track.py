@@ -129,8 +129,8 @@ def load(path, limit=None, skip=0):
         if limit is not None and len(out) >= limit:
             break
         text, labels, starts = [], [], set()
-        for base, reading, w in json.loads(line)["s"]:
-            if w:
+        for base, reading, *w in json.loads(line)["s"]:  # files labelled before the teacher script wrote word starts have none
+            if w and w[0]:
                 starts.add(len(text))
             for k, ch in enumerate(base):
                 text.append(ch)
