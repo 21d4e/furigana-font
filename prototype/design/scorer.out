@@ -1,0 +1,14 @@
+1154849 kanji to learn from, 97815 to test on
+rule table, gain >= 1: 91194 rules, 1005 wrong (1.03%)
+rule table, gain >= 2: 39217 rules, 1189 wrong (1.22%)
+rule table, gain >= 3: 29782 rules, 1436 wrong (1.47%)
+rule table, gain >= 5: 23381 rules, 1923 wrong (1.97%)
+scores before rounding: 563068 contexts, 1467 wrong
+scores rounded to -3..3, kept from 1: 412027 contexts, 1770 wrong (1.81%)
+scores rounded to -3..3, kept from 2: 66532 contexts, 11783 wrong (12.05%)
+scores rounded to -7..7, kept from 1: 528284 contexts, 994 wrong (1.02%)
+scores rounded to -7..7, kept from 2: 335885 contexts, 2163 wrong (2.21%)
+scores rounded to -15..15, kept from 1: 549729 contexts, 944 wrong (0.97%)
+scores rounded to -15..15, kept from 2: 494490 contexts, 996 wrong (1.02%)
+scores rounded to -31..31, kept from 1: 555388 contexts, 936 wrong (0.96%)
+scores rounded to -31..31, kept from 2: 543280 contexts, 936 wrong (0.96%)
