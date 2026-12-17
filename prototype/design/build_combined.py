@@ -22,6 +22,7 @@ from fontTools.ttLib import TTFont
 sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/feasibility/distill")
 from distill import ANY, index, is_han, learn, load, predict
 import segmenter as sg
+from machine import Read, Remap, Reverse, Step, Sweep, Track
 import word_track as wt
 from kana import canon
 if os.environ.get("NUMBER_TABLE"):  # the machine whose counters were learned (number_machine.py); otherwise the four hand-written ones
@@ -130,7 +131,7 @@ for t in font["cmap"].tables:
 first = lambda c: f"{u(c)}.def" if c in inv else cmap[ord(c)]  # noqa: E731
 cells = [nm("B", s) for s in B_ALL] + [nm("F", s) for s in F_DIGIT + F_COUNTER] + sorted({fsym(c) for c in DIGITS + COUNTERS + "x"})
 num = lambda v: str(v).replace("-", "m")  # noqa: E731
-x_all = x_end = []
+x_all = []
 if SEGMENT:
     # three cells per character, in this order: X3, X2 (cost of the 3- and 2-character word ending here), X1 (cost of the character alone).
     # The left-to-right pass turns them into: X3 = cost of the best cut ending with that 3-character word, X2 = the cheaper of
@@ -140,12 +141,38 @@ if SEGMENT:
     D = sorted({st[0] for st in sg.closure(list(itertools.product(lv[0], [None] + lv[1], [None] + lv[2]))) if st[0] < sg.INF})
     Bv = sorted({d + e + c for d in D for e in D for c in lv[2]})
     Av = sorted({d + c for d in D for c in lv[1]} | set(Bv))
-    D1 = sorted(set(D) | {-v for v in Av} | {-c for c in lv[0]})
-    x3 = ["tX3.n"] + [f"tX3.w{c}" for c in lv[2]] + [f"tX3.b{num(v)}" for v in Bv]
-    x2 = ["tX2.n"] + [f"tX2.w{c}" for c in lv[1]] + [f"tX2.a{num(v)}.k{k}" for v in Av for k in (2, 3)]
-    x1 = [f"tX1.w{c}" for c in lv[0]] + [f"tX1.d{num(d)}.k{k}" for d in D1 for k in (1, 2, 3)]
-    x_end = [f"tX.{a}{r}" for a in "EIZ" for r in (0, 1, 2)] + ["tX.k1", "tX.k2", "tX.k3"]  # E = a word ends here, Z = the text ends here, I = inside
-    x_all = x3 + x2 + x1 + x_end
+    X3 = Track("X3", lambda v: "tX3.n" if v == "n" else f"tX3.{v[0]}{num(v[1])}").add(["n"] + [("w", c) for c in lv[2]])
+    X2 = Track("X2", lambda v: "tX2.n" if v == "n" else f"tX2.w{v[1]}" if v[0] == "w" else f"tX2.a{num(v[1])}.k{v[2]}").add(["n"] + [("w", c) for c in lv[1]])
+    X1 = Track("X1", lambda v: f"tX1.w{v[1]}" if v[0] == "w" else f"tX1.d{num(v[1])}.k{v[2]}" if v[0] == "d" else f"tX.{v[0]}{v[1]}").add([("w", c) for c in lv[0]])
+    dD = [("d", d, k) for d in D for k in (1, 2, 3)]
+
+    def best2(own, d, x3):  # the cheaper of the 3-character word and the 2-character word (the shorter on a tie)
+        if own == "n":
+            return ("a", x3[1], 3) if x3 != "n" else None
+        return ("a", x3[1], 3) if x3 != "n" and x3[1] < d[1] + own[1] else ("a", d[1] + own[1], 2)
+
+    def best1(own, x2):  # the cheaper of that and the character alone: (best cut before this character minus best cut here, length of the last word)
+        return ("d", -x2[1], x2[2]) if x2 != "n" and x2[1] < own[1] else ("d", -own[1], 1)
+
+    def cut(own, nxt):  # E = a word ends here, I = inside a word, Z = the text ends here; the number counts down to the word's first character
+        if nxt is None:
+            return ("Z", own[1] - 1)
+        return ("I", nxt[1] - 1) if nxt[1] else ("E", own[1] - 1)
+
+    seg_passes = [
+        Sweep("XDP", [X3, X2, X1], [
+            Step(X3, [("w", c) for c in lv[2]], [Read(X1, 2, dD), Read(X1, 1, dD)], lambda own, a, b: ("b", a[1] + b[1] + own[1])),  # best cut two characters back + this word
+            Step(X2, ["n"] + [("w", c) for c in lv[1]], [Read(X1, 1, dD), Read(X3, 0, ["n"] + [("b", v) for v in Bv])], best2),
+            Step(X1, [("w", c) for c in lv[0]], [Read(X2, 0, ["n"] + [("a", v, k) for v in Av for k in (2, 3)])], best1),
+        ]),
+    ]  # fmt: skip
+    seg_fea = [seg_passes[0].fea()]
+    seg_passes.append(Remap("XLEN", X1, [v for v in X1.values if v[0] == "d"], lambda v: ("k", v[2])))
+    seg_fea.append(seg_passes[-1].fea())
+    seg_passes.append(Reverse("XCUT", Step(X1, [("k", k) for k in (1, 2, 3)], [Read(X1, 1, [(a, r) for a in "EIZ" for r in (0, 1, 2)], optional=True)], cut)))
+    seg_fea.append(seg_passes[-1].fea())
+    x3, x2 = X3.glyphs(), X2.glyphs()
+    x_all = x3 + x2 + X1.glyphs()
     cells += x_all
 for c in cells:
     add(c, TTGlyphPen(None).glyph(), 0)
@@ -167,36 +194,23 @@ for cp in sorted(cmap):
     x = f" tX3.n tX2.n tX1.w{cost.get(chr(cp), unknown)}" if SEGMENT else ""
     fea.append(f"  sub {first(chr(cp))} by {first(chr(cp))} {fsym(chr(cp))} {nm('B', back0(chr(cp)))}{x};")
 fea.append("} EXPAND;")
-back_rules = []
-for ch, start in (("0", back0("0")), ("1", back0("1"))):
-    for target, nxts in group((n, back(ch, n)) for n in B_ALL).items():
-        if target != start:
-            back_rules.append(f"  rsub {nm('B', start)}' {cls(nm('B', n) for n in nxts)} by {nm('B', target)};")
-b_class = group((b, "OV" if b == "OV" else b[0]) for b in B_DIGIT + ["OV"])
-to, fwd_rules, fwd_defaults = set(), [], []
-ball = cls(nm("B", b) for b in B_ALL)
-# One subtable per input cell, and previous states grouped by what they lead to for that cell: each subtable then
-# compiles to one class-based table (a rule of its own per state set would be a table of its own, and the font has room for about 6,000)
+SYM = lambda c: ("sym", fsym(c))  # noqa: E731  what a cell of the F track holds before the machine speaks
+Bt = Track("B", lambda v: nm("B", v)).add(B_ALL)
+Ft = Track("F", lambda v: v[1] if isinstance(v, tuple) and v[0] == "sym" else nm("F", v)).add([SYM(c) for c in DIGITS + COUNTERS + "x"] + F_DIGIT + F_COUNTER)
 by_sym = {}
 for ch in DIGITS + COUNTERS:
-    by_sym.setdefault(fsym(ch), ch)
-for sym, ch in by_sym.items():
-    cases = [(cls(nm("B", b) for b in bs), bs[0]) for bs in b_class.values()] if ch in DIGITS else [("", None)]
-    for prevs in group((p, tuple(fwd(p, ch, rep) for _, rep in cases)) for p in F_DIGIT).values():
-        for look, rep in cases:
-            target = fwd(prevs[0], ch, rep)
-            if ch not in DIGITS or target != fwd(None, ch, rep):
-                fwd_rules.append(f"  sub {cls(nm('F', p) for p in prevs)} {ball} {sym}' lookup TO_{nm('F', target)} {look};")
-                to.add(target)
-    if ch in DIGITS:
-        for look, rep in cases:
-            fwd_rules.append(f"  sub {sym}' lookup TO_{nm('F', fwd(None, ch, rep))} {look};")
-            to.add(fwd(None, ch, rep))
-    fwd_rules.append("  subtable;")
-fwd_rules.pop()
-syms = cls(fsym(c) for c in DIGITS + COUNTERS)
-for t in sorted(to, key=str):
-    fea.append(f"lookup TO_{nm('F', t)} useExtension {{ sub {syms} by {nm('F', t)}; }} TO_{nm('F', t)};")
+    by_sym.setdefault(SYM(ch), ch)
+f_digit = set(F_DIGIT)
+spoken = lambda prev: prev if prev in f_digit else None  # noqa: E731  the state of the digit before, if there is one
+num_passes = [
+    Reverse("BACK", Step(Bt, [back0("0"), back0("1")], [Read(Bt, 1, B_ALL)], lambda own, nxt: (lambda t: None if t == own else t)(back("0" if own == back0("0") else "1", nxt)))),
+    Sweep("FWD", [Ft, Bt], [
+        Step(Ft, [s for s, c in by_sym.items() if c in DIGITS], [Read(Ft, 1, Ft.values[:], optional=True), Read(Bt, 0, B_DIGIT + ["OV"])], lambda own, prev, b: fwd(spoken(prev), by_sym[own], b)),
+        Step(Ft, [s for s, c in by_sym.items() if c in COUNTERS], [Read(Ft, 1, F_DIGIT)], lambda own, prev: fwd(prev, by_sym[own], None)),
+    ]),
+]  # fmt: skip
+num_fea = [p.fea() for p in num_passes]
+fea += [line for pre, _ in num_fea for line in pre]
 out_rules, rd = [], []
 
 
@@ -262,12 +276,9 @@ for k in inv:
 n_star = sum(map(len, star_groups.values()))
 for (t, left, right, i), ks in sorted(star_groups.items(), key=lambda kv: -kv[0][0]):
     star.append(f"  sub {' '.join(['@HAN_ALL'] * len(left))} {cls(ks)}' lookup R{i} {' '.join(['@HAN_ALL'] * len(right))};")
-fea.append(f"@TAPE_B = {cls(nm('B', s) for s in B_ALL)};")
-fea.append(f"@TAPE_FB = {cls([nm('B', s) for s in B_ALL] + [nm('F', s) for s in F_DIGIT + F_COUNTER] + sorted({fsym(c) for c in DIGITS + COUNTERS + 'x'}))};")
 seg_lookups, seg_stats = [], {}
 if SEGMENT:
-    d1 = lambda d: "[" + " ".join(f"tX1.d{num(d)}.k{k}" for k in (1, 2, 3)) + "]"  # noqa: E731
-    fea.append(f"@X_ALL = {cls(x_all)};\n@X3 = {cls(x3)};\n@X2 = {cls(x2)};\n@X_END = {cls(x_end)};\n@X_CUT = [tX.E0 tX.E1 tX.E2];")
+    fea.append(f"@X_ALL = {cls(x_all)};\n@X3 = {cls(x3)};\n@X2 = {cls(x2)};\n@X_CUT = [tX.E0 tX.E1 tX.E2];")
     g1 = lambda c: cmap[ord(c)] if c not in inv else f"{u(c)}.def"  # noqa: E731
     NG = 16
     fea.append(f"@CH_ALL = {cls({g1(chr(cp)) for cp in cmap})};")
@@ -291,49 +302,14 @@ if SEGMENT:
             fea.append(f"lookup LEX{n}_{a1} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(f"  sub {firsts} {ctx} lookup {name};" for firsts, name in parts) + f"\n}} LEX{n}_{a1};")
             top.append(f"  sub {cls({g for firsts, _ in parts for g in firsts.strip('[]').split()})} {ctx} lookup LEX{n}_{a1};")
         seg_lookups.append(f"  lookup LEX{n} useExtension {{ lookupflag UseMarkFilteringSet @X{n};\n" + "\n".join(top) + f"\n  }} LEX{n};")
-    for v in Bv:
-        fea.append(f"lookup TO3_{num(v)} useExtension {{ sub {cls(x3[1 : 1 + len(lv[2])])} by tX3.b{num(v)}; }} TO3_{num(v)};")
-    for v in Av:
-        for k in (2, 3):
-            fea.append(f"lookup TO2_{num(v)}_{k} useExtension {{ sub {cls(x2[: 1 + len(lv[1])])} by tX2.a{num(v)}.k{k}; }} TO2_{num(v)}_{k};")
-    for d in D1:
-        for k in (1, 2, 3):
-            fea.append(f"lookup TO1_{num(d)}_{k} useExtension {{ sub {cls(x1[: len(lv[0])])} by tX1.d{num(d)}.k{k}; }} TO1_{num(d)}_{k};")
-    # rules that compile to class-based tables: no group may name
-    # a glyph both alone and inside a wider class, so "anything" is spelled out
-    r3, r2, r1 = [], [], []
-    for c in lv[2]:  # X3: best cut two characters back + this word
-        r3 += [f"  sub {d1(d)} @X3 @X2 {d1(e)} tX3.w{c}' lookup TO3_{num(d + e + c)};" for d in D for e in D]
-    for v in Bv:  # X2: the cheaper of the 3-character word and the 2-character word (the shorter on a tie)
-        r2.append(f"  sub tX3.b{num(v)} tX2.n' lookup TO2_{num(v)}_3;")
-    for c in lv[1]:
-        for d in D:
-            r2 += [f"  sub {d1(d)} tX3.b{num(v)} tX2.w{c}' lookup TO2_{num(v)}_3;" for v in Bv if v < d + c]
-            r2 += [f"  sub {d1(d)} {x} tX2.w{c}' lookup TO2_{num(d + c)}_2;" for x in ["tX3.n"] + [f"tX3.b{num(v)}" for v in Bv if v >= d + c]]
-    for c in lv[0]:  # X1: the cheaper of that and the character alone
-        r1 += [f"  sub tX2.a{num(v)}.k{k} tX1.w{c}' lookup TO1_{num(-v)}_{k};" for v in Av if v < c for k in (2, 3)]
-        r1 += [f"  sub {x} tX1.w{c}' lookup TO1_{num(-c)}_1;" for x in ["tX2.n"] + [f"tX2.a{num(v)}.k{k}" for v in Av if v >= c for k in (2, 3)]]
-    dp, late = [], []
-    for line in r3 + r2 + r1:  # one subtable per input cell: a class-based subtable holds about 3,500 rules at most (64 KB)
-        key = line.split("' lookup")[0].split()[-1]
-        if dp and key != dp[-1].split("' lookup")[0].split()[-1]:
-            dp.append("  subtable;")
-        dp.append(line)
-    seg_stats.update(cells=len(x_all), rules=len(dp) + len(late))
-    seg_lookups.append("  lookup XDP useExtension { lookupflag IgnoreBaseGlyphs UseMarkFilteringSet @X_ALL;\n" + "\n".join(dp + late) + "\n  } XDP;")
-    seg_lookups.append("  lookup XLEN useExtension { lookupflag 0; " + " ".join(f"sub {cls(f'tX1.d{num(d)}.k{k}' for d in D1)} by tX.k{k};" for k in (1, 2, 3)) + " } XLEN;")
-    seg_lookups.append("""  lookup XCUT useExtension { lookupflag IgnoreBaseGlyphs UseMarkFilteringSet @X_END;
-    rsub [tX.k1 tX.k2 tX.k3]' [tX.E1 tX.I1 tX.Z1] by [tX.I0 tX.I0 tX.I0];
-    rsub [tX.k1 tX.k2 tX.k3]' [tX.E2 tX.I2 tX.Z2] by [tX.I1 tX.I1 tX.I1];
-    rsub [tX.k1 tX.k2 tX.k3]' [tX.E0 tX.I0 tX.Z0] by [tX.E0 tX.E1 tX.E2];
-    rsub [tX.k1 tX.k2 tX.k3]' by [tX.Z0 tX.Z1 tX.Z2];
-  } XCUT;""")
+    fea += [line for pre, _ in seg_fea for line in pre]
+    seg_lookups += [body for _, body in seg_fea]
+    seg_stats.update(cells=len(x_all), **{p.name: p.stats for p in seg_passes})
 everything = base_glyphs + list(names) + list(digit_ruby)
 fea.append(f"table GDEF {{ GlyphClassDef {cls(everything)}, , {cls(cells)}, ; }} GDEF;")
 fea.append("feature rclt {\n  lookup EXPAND;")
 fea += seg_lookups
-fea.append("  lookup BACK useExtension { lookupflag IgnoreBaseGlyphs UseMarkFilteringSet @TAPE_B;\n" + "\n".join(back_rules) + "\n  } BACK;")
-fea.append("  lookup FWD useExtension { lookupflag IgnoreBaseGlyphs UseMarkFilteringSet @TAPE_FB;\n" + "\n".join(fwd_rules + fwd_defaults) + "\n  } FWD;")
+fea += [body for _, body in num_fea]
 fea.append("  lookup OUT useExtension { lookupflag 0;\n" + "\n".join(out_rules) + "\n  } OUT;")
 nlookups = 0
 CHUNK = 500  # rules per lookup: a lookup packs into one class-based table only while that table stays under 64 KB
