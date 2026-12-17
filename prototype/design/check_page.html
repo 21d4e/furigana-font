@@ -63,7 +63,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent);
 
 <section>
   <h2>1. 文の区切り方</h2>
-  <p class="muted">ブラウザは文をいくつかのまとまりに分けてフォントに渡します。フォントの規則は、まとまりの境目（|）を越えられません。右の列は Chromium での結果です。</p>
+  <p class="muted">ブラウザは文をいくつかのまとまりに分けてフォントに渡します。フォントの規則は、まとまりの境目（|）を越えられません。右の列は Chromium での結果です。「&gt;」「&lt;」は片方からだけ隣が見えた場所です。</p>
   <div class="scroll"><table id="t-run"><thead><tr><th>この端末</th><th>Chromium</th><th></th></tr></thead><tbody></tbody></table></div>
   <p class="muted">下の表示では、整形のときに隣の字が見えた側に下線が付きます。下線が続いているところがひとまとまりです。</p>
   <div class="scroll"><div class="probe" id="probe-view"></div></div>
@@ -71,7 +71,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent);
 
 <section>
   <h2>2. 状態を持つ規則</h2>
-  <p class="muted">数字に読みを振るフォントです。字のうしろに見えないマスを挿し、そこに状態を持って左右に運びます。HarfBuzz で出した幅と、この端末での幅を 306 個の文字列で比べます。</p>
+  <p class="muted">数字に読みを振るフォントです。字のうしろに見えないマスを挿し、そこに状態を持って左右に運びます。HarfBuzz で出した読みと、この端末での読みを 486 個の文字列で比べます（読みごとに幅を変えてあり、幅から読みを判定します）。</p>
   <div class="scroll" id="tape-view"></div>
 </section>
 
@@ -105,8 +105,16 @@ function boundaries(text) {
   const a = charWidths(text, 'probe'), b = charWidths(text, 'probeplain'), chars = [...text];
   const code = a.map((w, i) => Math.round((w - b[i]) / 5));   // 1: saw its left neighbour, 2: saw its right neighbour
   let s = '';
-  chars.forEach((c, i) => { s += c; if (i < chars.length - 1) s += (code[i] & 2) && (code[i + 1] & 1) ? '' : ((code[i] & 2) || (code[i + 1] & 1) ? ' ? ' : ' | '); });
-  return s;
+  chars.forEach((c, i) => { s += c; if (i < chars.length - 1) s += (code[i] & 2) && (code[i + 1] & 1) ? '' : ((code[i] & 2) ? ' > ' : (code[i + 1] & 1) ? ' < ' : ' | '); });
+  return [s, code.join('')];
+}
+function readings(text) {
+  const d = document.createElement('div'); d.style.cssText = 'font-family:tape;font-size:1000px';
+  d.textContent = text; bench.appendChild(d);
+  const node = d.firstChild, range = document.createRange(), out = []; let o = 0;
+  for (const c of [...text]) { range.setStart(node, o); range.setEnd(node, o + c.length); out.push(EXPECT.advances[Math.round(range.getBoundingClientRect().width)] || ''); o += c.length; }
+  bench.removeChild(d);
+  return out;
 }
 function setVerdict(id, cls, big, note) { const v = $(id); v.className = 'verdict ' + cls; v.querySelector('b').textContent = big; $(id + '-note').textContent = note; }
 
@@ -115,34 +123,36 @@ async function main() {
   try { await Promise.all(['probe', 'probeplain', 'tape'].map((f) => document.fonts.load('100px ' + f, '山3本'))); } catch (e) { report.push('font load error: ' + e); }
   // 1. run boundaries
   const body = $('t-run').querySelector('tbody'); let same = 0; const n = Object.keys(LINES).length;
-  const control = boundaries('山川');
-  report.push('', '[1] 区切り（この端末 / Chromium）', 'control 山川: ' + control);
+  report.push('', '[1] 区切り（この端末 / 字ごとの符号 1=左が見えた 2=右が見えた 3=両方）');
+  let control = '';
   for (const [text, chromium] of Object.entries(LINES)) {
-    const got = boundaries(text), ok = got === chromium; same += ok;
+    const [got, code] = boundaries(text), ok = got === chromium; same += ok;
+    if (text === '山川') control = got;
     const tr = document.createElement('tr');
     for (const t of [got, chromium]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
     const td = document.createElement('td'), pill = document.createElement('span');
     pill.className = 'pill ' + (ok ? 'ok' : 'bad'); pill.textContent = ok ? '同じ' : '違う'; td.appendChild(pill); tr.appendChild(td); body.appendChild(tr);
-    report.push((ok ? 'same ' : 'DIFF ') + got + (ok ? '' : '   (Chromium: ' + chromium + ')'));
+    report.push((ok ? 'same ' : 'DIFF ') + got + '   [' + code + ']');
     const line = document.createElement('div'); line.textContent = text; $('probe-view').appendChild(line);
   }
-  if (control !== '山川') setVerdict('v-run', 'bad', '測れません', '検査フォントの規則がこの端末で動いていません。');
+  if (control.includes('|')) setVerdict('v-run', 'bad', '測れません', '検査フォントの規則がこの端末で動いていません。');
   else if (same === n) setVerdict('v-run', 'ok', n + ' / ' + n + ' 行が同じ', 'Chromium と同じ区切り方です。');
   else setVerdict('v-run', 'warn', same + ' / ' + n + ' 行が同じ', 'Chromium と違う区切り方があります。下の表を見てください。');
-  // 2. tape machine
-  let match = 0; const bad = [];
-  for (const [text, adv] of EXPECT) {
-    const d = document.createElement('span'); d.style.fontFamily = 'tape'; d.textContent = text; bench.appendChild(d);
-    const w = d.getBoundingClientRect().width; bench.removeChild(d);
-    if (Math.abs(w - adv / 10) <= 0.06) match++; else bad.push(text + ' got ' + w.toFixed(2) + ' want ' + (adv / 10).toFixed(2));
+  // 2. tape machine: the advance of every reading glyph is unique, so the width of a character tells its reading
+  let match = 0; const bad = [], T = EXPECT.tests, by = {};
+  for (const [text, want, kind] of T) {
+    const got = readings(text), ok = got.join('|') === want.join('|');
+    by[kind] = by[kind] || [0, 0]; by[kind][1]++;
+    if (ok) { match++; by[kind][0]++; } else bad.push('(' + kind + ') ' + text + '  got ' + got.map((r) => r || '·').join(' ') + '  want ' + want.map((r) => r || '·').join(' '));
   }
-  for (const [text, , said] of EXPECT.slice(0, 6)) {
+  const kinds = Object.entries(by).map(([k, [a, b]]) => k + ' ' + a + '/' + b).join('、');
+  for (const [text, want] of T.slice(0, 6)) {
     const s = document.createElement('div'); s.className = 'sample'; s.textContent = text; $('tape-view').appendChild(s);
-    const p = document.createElement('p'); p.className = 'said'; p.textContent = '正しい読み：' + said; $('tape-view').appendChild(p);
+    const p = document.createElement('p'); p.className = 'said'; p.textContent = '正しい読み：' + want.filter(Boolean).join(' '); $('tape-view').appendChild(p);
   }
-  report.push('', '[2] 状態を持つ規則: ' + match + ' / ' + EXPECT.length, ...bad.slice(0, 12));
-  if (match === EXPECT.length) setVerdict('v-tape', 'ok', match + ' / ' + EXPECT.length + ' が一致', '状態を持つ規則がこの端末で動いています。');
-  else setVerdict('v-tape', 'bad', match + ' / ' + EXPECT.length + ' が一致', '期待と違う表示があります。下の見本と読みを比べてください。');
+  report.push('', '[2] 状態を持つ規則: ' + match + ' / ' + T.length, kinds, ...bad.slice(0, 40));
+  if (match === T.length) setVerdict('v-tape', 'ok', match + ' / ' + T.length + ' が一致', '状態を持つ規則がこの端末で動いています。');
+  else setVerdict('v-tape', 'warn', match + ' / ' + T.length + ' が一致', kinds);
   $('report').value = report.join('\n');
 }
 $('copy').addEventListener('click', async () => {

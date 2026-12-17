@@ -218,6 +218,7 @@ if __name__ == "__main__":
         name = f"{cmap[ord(ch)]}.r{len(ruby_of)}"
         w = hmtx[cmap[ord(ch)]][0]
         adv = max(w, round(len(ruby) * 1000 * K) + 40)
+        adv = -(-adv // 100) * 100 + len(ruby_of)  # unique advance: a page can tell the reading from the width alone
         pen = TTGlyphPen(GS)
         pen.addComponent(cmap[ord(ch)], (1, 0, 0, 1, (adv - w) // 2, 0))
         x0 = (adv - len(ruby) * 1000 * K) / 2
@@ -337,7 +338,11 @@ if __name__ == "__main__":
         bad = [(n, c, "".join(shape(f"{n}{c}")[0]), say(n, c)) for n, c in cases if "".join(shape(f"{n}{c}")[0]) != say(n, c)]
         print(f"font == number by value: {len(cases) - len(bad)}/{len(cases)} numbers", bad[:5])
         samples = ["12345本", "1本と6本と3本、10本。", "100本 1000本 10000本", "2026年 4円 14人 1人 2人 12人", "30000000円 100000000", "0 007 1234567890123"]
-        json.dump([[t, shape(t)[1], " ".join(r for r in shape(t)[0] if r)] for t in samples + [f"{n}{c}" for n, c in rnd.sample(cases, 300)]],
-                  open(out_path + ".expect.json", "w"), ensure_ascii=False)  # fmt: skip
+        picked = rnd.sample(cases, 300)
+        texts = [(t, "見本") for t in samples] + [(f"{n}{c}", "行頭") for n, c in picked]
+        texts += [(f"{a}{n}{c}{z}", k) for n, c in picked[:60] for a, z, k in (("山", "", "漢字のあと"), ("の", "。", "仮名のあと"), ("山、", "と", "漢字と読点のあと"))]
+        advances = {hmtx[g][0]: r for g, r in ruby_of.items()}
+        assert len(advances) == len(ruby_of) and not set(advances) & {hmtx[g][0] for g in base_glyphs}
+        json.dump({"advances": advances, "tests": [[t, shape(t)[0], k] for t, k in texts]}, open(out_path + ".expect.json", "w"), ensure_ascii=False)
         for t in samples:
             print(" ", t, "->", " ".join(r or "·" for r in shape(t)[0]))
