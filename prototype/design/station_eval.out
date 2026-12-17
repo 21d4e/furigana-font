@@ -1,0 +1,8 @@
+4256 station names, 4238 with kanji
+Mecari, name alone: 92.2%
+Mecari, in 'X駅に着いた。': 96.2%
+rule table distilled from 130k sentences: 15.5%
+JMnedict has the name: 98.3% | has the right reading: 97.4% | right reading listed first: 61.9%
+Mecari (in sentence) or JMnedict has it: 99.8%
+Mecari wrong on 159; JMnedict has the right reading for 150 of them
+names with several readings in JMnedict: 1831 (43.2%); median candidates 3
