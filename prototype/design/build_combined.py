@@ -1,0 +1,294 @@
+"""Throwaway: one font with the distilled word rules and the number machine on the same tape.
+
+Order inside rclt: EXPAND (cells after every character) -> BACK -> FWD -> OUT (digits, and counters after a number)
+-> word rules, which skip the cells (IgnoreMarks) and leave alone what the machine already decided.
+
+usage: build_combined.py base.ttf out.ttf min_gain test.jsonl train.jsonl [more_train.jsonl ...] [--stations stations.json]
+"""
+
+import itertools
+import json
+import sys
+import time
+from collections import defaultdict
+
+import uharfbuzz as hb
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont
+
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/feasibility/distill")
+from distill import ANY, index, is_han, learn, load, predict
+from kana import canon
+from tape_vm import B_ALL, B_DIGIT, COUNTERS, DIGITS, F_COUNTER, F_DIGIT, back, back0, cls, fsym, fwd, group, nm, read_counter, read_digit, run
+
+args = sys.argv[1:]
+stations = args.pop(args.index("--stations") + 1) if "--stations" in args else None
+args = [a for a in args if a != "--stations"]
+base_path, out_path, min_gain, test_path, *train_paths = args
+train = load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in load(p)]
+t0 = time.time()
+rules = learn(train, "any", int(min_gain))
+print(f"learned {sum(len(v) - 1 for v in rules.values())} rules for {len(rules)} kanji from {len(train)} sentences in {time.time() - t0:.0f}s")
+
+font = TTFont(base_path)
+cmap = dict(font.getBestCmap())
+glyf, hmtx, GS = font["glyf"], font["hmtx"], font.getGlyphSet()
+base_glyphs = list(font.getGlyphOrder())
+EM, RUBY, RUBY_Y, ASCENT = 1000, 0.5, 940, 1400
+u = lambda c: f"u{ord(c):04X}"  # noqa: E731
+kana = lambda reading: "" if reading == "~" else reading.split("/")[0]  # noqa: E731
+
+
+def add(name, glyph, adv):
+    glyf[name] = glyph
+    hmtx[name] = (adv, 0)
+    if "vmtx" in font:
+        font["vmtx"][name] = (EM, 0)
+
+
+def make(name, ch, ruby, widen=False):
+    """Base glyph with ruby above. Kanji keep their width and squeeze the kana; digits grow to fit them."""
+    g, n = cmap[ord(ch)], len(ruby)
+    w = hmtx[g][0]
+    k = 0.34 if widen else min(RUBY, w / (max(n, 1) * EM))
+    adv = max(w, round(n * EM * k) + 40) if widen else w
+    pen = TTGlyphPen(GS)
+    pen.addComponent(g, (1, 0, 0, 1, (adv - w) // 2, 0))
+    step = max(k * EM, adv / n) if n > 1 and not widen else k * EM
+    x0 = (adv - (step * (n - 1) + k * EM)) / 2
+    for i, c in enumerate(ruby):
+        pen.addComponent(cmap[ord(c)], (k, 0, 0, RUBY if not widen else k, round(x0 + i * step), RUBY_Y))
+    add(name, pen.glyph(), adv)
+
+
+# ---- reading glyphs
+inv = {}  # kanji -> readings, index 0 = default
+for k in rules:
+    if ord(k) in cmap:
+        inv[k] = []
+        for *_, reading in rules[k]:
+            if reading not in inv[k] and all(ord(c) in cmap for c in kana(reading)):
+                inv[k].append(reading)
+for c in COUNTERS:  # everything the machine can say
+    for r in sorted({read_counter(c, f) for f in F_COUNTER} - {""}):
+        if r not in inv[c]:
+            inv[c].append(r)
+names = {}
+for k, rs in inv.items():
+    for i, r in enumerate(rs):
+        g = f"{u(k)}.def" if i == 0 else f"{u(k)}.r{i}"
+        make(g, k, kana(r))
+        names[g] = r
+    if k in COUNTERS or any(r[3] == rs[0] for r in rules[k][1:]):
+        make(f"{u(k)}.keep", k, kana(rs[0]))  # same look as the default, but later rules leave it alone
+        names[f"{u(k)}.keep"] = rs[0]
+for t in font["cmap"].tables:
+    if t.isUnicode():
+        for k in inv:
+            if ord(k) in t.cmap:
+                t.cmap[ord(k)] = f"{u(k)}.def"
+first = lambda c: f"{u(c)}.def" if c in inv else cmap[ord(c)]  # noqa: E731
+cells = [nm("B", s) for s in B_ALL] + [nm("F", s) for s in F_DIGIT + F_COUNTER] + sorted({fsym(c) for c in DIGITS + COUNTERS + "x"})
+for c in cells:
+    add(c, TTGlyphPen(None).glyph(), 0)
+digit_ruby = {}  # glyph -> ruby
+digit_variants = defaultdict(list)
+
+
+def variants(c):  # every glyph a position may hold
+    if c in digit_variants:
+        return [cmap[ord(c)]] + digit_variants[c]
+    v = [first(c)] + [f"{u(c)}.r{i}" for i in range(1, len(inv.get(c, [])))]
+    return v + ([f"{u(c)}.keep"] if f"{u(c)}.keep" in names else [])
+
+
+# ---- the number machine (same passes as tape_vm.py)
+fea = ["languagesystem DFLT dflt; languagesystem hani dflt; languagesystem kana dflt; languagesystem latn dflt;"]
+fea.append("lookup EXPAND useExtension {")
+for cp in sorted(cmap):
+    fea.append(f"  sub {first(chr(cp))} by {first(chr(cp))} {fsym(chr(cp))} {nm('B', back0(chr(cp)))};")
+fea.append("} EXPAND;")
+back_rules = []
+for ch, start in (("0", back0("0")), ("1", back0("1"))):
+    for target, nxts in group((n, back(ch, n)) for n in B_ALL).items():
+        if target != start:
+            back_rules.append(f"  rsub {nm('B', start)}' {cls(nm('B', n) for n in nxts)} by {nm('B', target)};")
+b_class = group((b, "OV" if b == "OV" else b[0]) for b in B_DIGIT + ["OV"])
+to, fwd_rules, fwd_defaults = set(), [], []
+ball = cls(nm("B", b) for b in B_ALL)
+for (_, bs), ch in itertools.product(b_class.items(), DIGITS):
+    rep, look = bs[0], cls(nm("B", b) for b in bs)
+    default = fwd(None, ch, rep)
+    fwd_defaults.append(f"  sub {fsym(ch)}' lookup TO_{nm('F', default)} {look};")
+    to.add(default)
+    for target, prevs in group((p, fwd(p, ch, rep)) for p in F_DIGIT).items():
+        if target != default:
+            fwd_rules.append(f"  sub {cls(nm('F', p) for p in prevs)} {ball} {fsym(ch)}' lookup TO_{nm('F', target)} {look};")
+            to.add(target)
+for ch in COUNTERS:
+    for target, prevs in group((p, fwd(p, ch, None)) for p in F_DIGIT).items():
+        fwd_rules.append(f"  sub {cls(nm('F', p) for p in prevs)} {ball} {fsym(ch)}' lookup TO_{nm('F', target)};")
+        to.add(target)
+syms = cls(fsym(c) for c in DIGITS + COUNTERS)
+for t in sorted(to, key=str):
+    fea.append(f"lookup TO_{nm('F', t)} {{ sub {syms} by {nm('F', t)}; }} TO_{nm('F', t)};")
+out_rules, rd = [], []
+
+
+def single(src, dst):
+    rd.append(f"lookup RD_{len(rd)} {{ sub {src} by {dst}; }} RD_{len(rd)};")
+    return f"RD_{len(rd) - 1}"
+
+
+for ch in DIGITS:
+    table = defaultdict(lambda: defaultdict(set))
+    for f, b in itertools.product(F_DIGIT, B_DIGIT + ["OV"]):
+        if b == "OV" or b[2] == (ch == "0"):
+            r = read_digit(ch, f, b)
+            if r:
+                table[r][f].add(nm("B", b))
+    for ruby, by_f in sorted(table.items()):
+        g = f"{cmap[ord(ch)]}.r{len(digit_ruby)}"
+        make(g, ch, ruby, widen=True)
+        digit_ruby[g] = ruby
+        digit_variants[ch].append(g)
+        lk = single(cmap[ord(ch)], g)
+        for bset, fs in group((f, frozenset(bs)) for f, bs in by_f.items()).items():
+            out_rules.append(f"  sub {cmap[ord(ch)]}' lookup {lk} {cls(nm('F', f) for f in fs)} {cls(bset)};")
+for ch in COUNTERS:
+    for ruby, fs in sorted(group((f, read_counter(ch, f)) for f in F_COUNTER).items()):
+        i = inv[ch].index(ruby)
+        lk = single(f"{u(ch)}.def", f"{u(ch)}.keep" if i == 0 else f"{u(ch)}.r{i}")
+        out_rules.append(f"  sub {u(ch)}.def' lookup {lk} {cls(nm('F', f) for f in fs)};")
+fea += rd
+
+# ---- word rules (layout as in feasibility/distill/build_distilled.py), skipping the cells
+han_in_font = [c for c in map(chr, cmap) if is_han(c)]
+fea.append("@HAN_ALL = [" + " ".join(g for c in han_in_font for g in variants(c)) + "];")
+for i in range(max(len(rs) for rs in inv.values())):
+    pairs = [(k, f"{u(k)}.keep" if i == 0 else f"{u(k)}.r{i}") for k in inv if i < len(inv[k])]
+    subs = " ".join(f"sub {u(k)}.def by {g};" for k, g in pairs if g in names)
+    fea.append(f"lookup R{i} useExtension {{ {subs} }} R{i};")
+specific, star, skipped = [], [], 0
+for k in inv:
+    for t, left, right, reading in sorted(rules[k][1:], key=lambda r: -r[0]):
+        if reading not in inv[k] or any(c != ANY and ord(c) not in cmap for c in left + right):
+            skipped += 1
+            continue
+        ctx = lambda s: " ".join("@HAN_ALL" if c == ANY else "[" + " ".join(variants(c)) + "]" for c in s)  # noqa: E731
+        line = f"  sub {ctx(left)} {u(k)}.def' lookup R{inv[k].index(reading)} {ctx(right)};"
+        (star if ANY in left + right else specific).append(line)
+
+fea.append(f"@TAPE_B = {cls(nm('B', s) for s in B_ALL)};")
+everything = base_glyphs + list(names) + list(digit_ruby)
+fea.append(f"table GDEF {{ GlyphClassDef {cls(everything)}, , {cls(cells)}, ; }} GDEF;")
+fea.append("feature rclt {\n  lookup EXPAND;")
+fea.append("  lookup BACK useExtension { lookupflag IgnoreBaseGlyphs UseMarkFilteringSet @TAPE_B;\n" + "\n".join(back_rules) + "\n  } BACK;")
+fea.append("  lookup FWD useExtension { lookupflag IgnoreBaseGlyphs;\n" + "\n".join(fwd_rules + fwd_defaults) + "\n  } FWD;")
+fea.append("  lookup OUT useExtension { lookupflag 0;\n" + "\n".join(out_rules) + "\n  } OUT;")
+nlookups = 0
+for grp in (specific, star):
+    for at in range(0, len(grp), 1500):
+        nlookups += 1
+        fea.append(f"  lookup READINGS{nlookups} useExtension {{ lookupflag IgnoreMarks;\n" + "\n".join(grp[at : at + 1500]) + f"\n  }} READINGS{nlookups};")
+fea.append("} rclt;")
+open(out_path + ".fea", "w").write("\n".join(fea))
+font.tables.pop("GSUB", None)
+t0 = time.time()
+addOpenTypeFeaturesFromString(font, "\n".join(fea))
+font["hhea"].ascent = font["OS/2"].sTypoAscender = font["OS/2"].usWinAscent = ASCENT
+for n in font["name"].names:
+    if n.nameID in (1, 3, 4, 6):
+        n.string = "FuriganaCombined"
+font["name"].names = [n for n in font["name"].names if n.nameID != 16]
+font.save(out_path)
+build = time.time() - t0
+f2 = TTFont(out_path)
+f2.flavor = "woff2"
+f2.save(out_path + ".woff2")
+import os  # noqa: E402
+
+print(f"font: {len(inv)} kanji, {len(names)} reading glyphs, {len(cells)} cells, {len(f2.getGlyphOrder())} glyphs; word rules {len(specific) + len(star)} "
+      f"({len(star)} any-kanji) in {nlookups} lookups, skipped {skipped}; GSUB {len(f2.reader['GSUB']) if False else len(TTFont(out_path).reader['GSUB'])} bytes, "
+      f"ttf {os.path.getsize(out_path)} bytes, woff2 {os.path.getsize(out_path + '.woff2')} bytes; compile {build:.0f}s")  # fmt: skip
+json.dump({"names": names, "digits": digit_ruby}, open(out_path + ".names.json", "w"), ensure_ascii=False)
+
+# ---- checks
+hbfont = hb.Font(hb.Face(hb.Blob.from_file_path(out_path)))
+idx = index({k: rules[k] for k in inv})
+
+
+def shape(s, feats=None):
+    buf = hb.Buffer()
+    buf.add_str(s)
+    buf.guess_segment_properties()
+    hb.shape(hbfont, buf, feats or {})
+    out = [None] * len(s)
+    for info in buf.glyph_infos:
+        if out[info.cluster] is None:
+            out[info.cluster] = hbfont.glyph_to_string(info.codepoint)
+    return out
+
+
+def model(text):
+    """What the font should show: the machine where it speaks, the rule table elsewhere."""
+    machine = run(text)
+    return [machine[i] if c in DIGITS else (machine[i] or predict(idx, text, i, "any")) if c in inv else None for i, c in enumerate(text)]
+
+
+def script(c):
+    return "han" if is_han(c) else "kana" if "ぁ" <= c <= "ヿ" else "latin" if c.isalpha() else None
+
+
+def chromium_runs(text):
+    """Runs as measured with the probe: common characters follow the script before them (after them at the start)."""
+    s = [script(c) for c in text]
+    for i in range(len(s)):
+        if s[i] is None and i:
+            s[i] = s[i - 1]
+    nxt = next((x for x in s if x), "han")
+    s = [x or nxt for x in s]
+    cuts = [0] + [i for i in range(1, len(s)) if s[i] != s[i - 1]] + [len(s)]
+    return list(zip(cuts, cuts[1:]))
+
+
+def shown(text, whole):
+    return shape(text) if whole else [g for a, b in chromium_runs(text) for g in shape(text[a:b])]
+
+
+said = lambda g: names.get(g, digit_ruby.get(g, ""))  # noqa: E731
+test = [(t, lab) for t, lab in load(test_path, 20000, 130000) if all(ord(c) in cmap for c in t)]
+same = total = 0
+agree = {True: [0, 0], False: [0, 0]}
+for text, labels in test:
+    want = model(text)
+    for whole in (True, False):
+        got = shown(text, whole)
+        for i, c in enumerate(text):
+            if whole and want[i] is not None:
+                total += 1
+                same += said(got[i]) == want[i]
+            if labels[i] is not None and c in inv:
+                agree[whole][1] += 1
+                agree[whole][0] += said(got[i]) == labels[i]
+print(f"font == model (whole line): {same}/{total} characters in {len(test)} sentences")
+print(f"font == Mecari on kanji: whole line {agree[True][0] / agree[True][1]:.1%}, Chromium runs {agree[False][0] / agree[False][1]:.1%} ({agree[True][1]} kanji)")
+if stations:
+    gold = defaultdict(set)
+    for name, reading, *_ in json.load(open(stations)):
+        if any(is_han(c) for c in name) and all(ord(c) in cmap for c in name):
+            gold[name].add(canon(reading))
+    for whole in (True, False):
+        ok = sum(canon("".join(kana(said(g)) or c for g, c in zip(shown(n + "駅に着いた。", whole), n))) in r for n, r in gold.items())
+        print(f"station names right ({'whole line' if whole else 'Chromium runs'}): {ok / len(gold):.1%} of {len(gold)} names the base font can show")
+lines = [t for t, _ in test[:3000]]
+for label, feats in (("rules on", {}), ("rules off", {"rclt": False})):
+    bufs = []
+    t0 = time.perf_counter()
+    for t in lines:
+        buf = hb.Buffer()
+        buf.add_str(t)
+        buf.guess_segment_properties()
+        hb.shape(hbfont, buf, feats)
+    print(f"HarfBuzz {label}: {1e6 * (time.perf_counter() - t0) / sum(map(len, lines)):.2f} us/char")
