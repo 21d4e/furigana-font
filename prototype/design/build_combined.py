@@ -479,9 +479,12 @@ if probe:  # data for the browser page: what each test line should show when the
     extra += [t for t, _ in load(train_paths[-1], 400)][::2] if len(train_paths) > 1 else []
     texts = extra + [t for t, _ in test[:600]]
     keep = lambda t, got: [kana(said(g)) if c in inv or c in DIGITS else None for c, g in zip(t, got)]  # noqa: E731
-    tests = [[t, keep(t, shown(t + END, True)), keep(t, shown(t + END, False))] for t in texts]
+    # Safari sizes a line by measuring its characters one by one and reports no width past that, so wider probe
+    # glyphs push the last kanji out of the measured box: one more character of room for each character of the line
+    PAD = "。"
+    tests = [[t, keep(t, shown(t + END + PAD * len(t), True)), keep(t, shown(t + END + PAD * len(t), False))] for t in texts]
     used = {c for t in texts for c in t if c in inv}
-    data = {"end": END, "tests": tests, "samples": len(extra[:5]), "lines": [t for t, _ in test[:2000]],
+    data = {"end": END, "pad": PAD, "tests": tests, "samples": len(extra[:5]), "lines": [t for t, _ in test[:2000]],
             "kanji": {c: {str(i): kana(r) for i, r in enumerate(inv[c])} | ({"500": kana(inv[c][0])} if f"{u(c)}.keep" in names else {}) for c in used},
             "digits": {str(hmtx[g][0]): r for g, r in digit_ruby.items()}}
     json.dump(data, open(out_path + ".page.json", "w"), ensure_ascii=False)
