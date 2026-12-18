@@ -26,7 +26,7 @@ def instances(skip, limit):
         if n < skip or n >= skip + limit:
             continue
         s = json.loads(line)["s"]
-        text = "".join(b for b, _ in s)
+        text = "".join(seg[0] for seg in s)
         pos = 0
         for i, (b, r) in enumerate(s):
             nb = unicodedata.normalize("NFKC", b)

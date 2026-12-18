@@ -140,7 +140,7 @@ if __name__ == "__main__":
         for n, line in enumerate(open(path, encoding="utf-8")):
             if n < skip or n >= skip + limit:
                 continue
-            s = json.loads(line)["s"]
+            s = [seg[:2] for seg in json.loads(line)["s"]]  # newer files add a word-start flag
             text, pos = "".join(b for b, _ in s), 0
             for i, (b, r) in enumerate(s):
                 if b.isascii() and b.isdigit() and (len(b) == 1 or b[0] != "0") and len(b) <= MAXP:

@@ -1,0 +1,22 @@
+epoch 1: 3295 training sentences cut differently (11 s)
+epoch 2: 1763 training sentences cut differently (23 s)
+epoch 3: 1256 training sentences cut differently (34 s)
+epoch 4: 982 training sentences cut differently (46 s)
+epoch 5: 800 training sentences cut differently (57 s)
+19336 non-zero weights; by kind: w: 2862, wl: 8368, wr: 7994, t: 112
+tape K=3 step=2 fixed costs: 250 states, 193 cost patterns, 9774 transitions, 20647 words of 2..3
+tape K=3 step=2 Mecari-shaped: 332 states, 437 cost patterns, 18577 transitions, 20647 words of 2..3, 324158 (word, left, right) contexts change the rounded cost
+tape K=3 step=1 fixed costs: 846 states, 610 cost patterns, 36521 transitions, 20647 words of 2..3
+tape K=3 step=1 Mecari-shaped: 1175 states, 1729 cost patterns, 77543 transitions, 20647 words of 2..3, 478127 (word, left, right) contexts change the rounded cost
+tape K=4 step=2 fixed costs: 3909 states, 453 cost patterns, 62122 transitions, 25965 words of 2..4
+tape K=4 step=2 Mecari-shaped: 5348 states, 1009 cost patterns, 98382 transitions, 25965 words of 2..4, 331393 (word, left, right) contexts change the rounded cost
+no cuts: reading rules 17776; wrong in runs of 1 / 2 / 3+: 659 / 751 / 620; all 2030 (2.25%); boundaries as the teacher's for 3.38% of kanji
+teacher's cuts (upper bound): reading rules 14414; wrong in runs of 1 / 2 / 3+: 511 / 596 / 444; all 1551 (1.72%); boundaries as the teacher's for 100.00% of kanji
+cheapest cut, fixed costs, words up to 8 (unrounded): reading rules 14540; wrong in runs of 1 / 2 / 3+: 575 / 651 / 495; all 1721 (1.90%); boundaries as the teacher's for 96.78% of kanji
+Mecari-shaped, words up to 8 (unrounded): reading rules 14436; wrong in runs of 1 / 2 / 3+: 572 / 638 / 489; all 1699 (1.88%); boundaries as the teacher's for 97.38% of kanji
+tape K=3 step=2 fixed costs: reading rules 14641; wrong in runs of 1 / 2 / 3+: 571 / 657 / 492; all 1720 (1.90%); boundaries as the teacher's for 95.68% of kanji
+tape K=3 step=2 Mecari-shaped: reading rules 14590; wrong in runs of 1 / 2 / 3+: 567 / 653 / 499; all 1719 (1.90%); boundaries as the teacher's for 96.18% of kanji
+tape K=3 step=1 fixed costs: reading rules 14645; wrong in runs of 1 / 2 / 3+: 574 / 662 / 505; all 1741 (1.93%); boundaries as the teacher's for 95.59% of kanji
+tape K=3 step=1 Mecari-shaped: reading rules 14577; wrong in runs of 1 / 2 / 3+: 571 / 651 / 502; all 1724 (1.91%); boundaries as the teacher's for 96.21% of kanji
+tape K=4 step=2 fixed costs: reading rules 14598; wrong in runs of 1 / 2 / 3+: 559 / 651 / 492; all 1702 (1.88%); boundaries as the teacher's for 96.71% of kanji
+tape K=4 step=2 Mecari-shaped: reading rules 14506; wrong in runs of 1 / 2 / 3+: 558 / 646 / 496; all 1700 (1.88%); boundaries as the teacher's for 97.24% of kanji
