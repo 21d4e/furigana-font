@@ -1,0 +1,20 @@
+[package]
+name = "mecari-hb"
+version = "0.1.0"
+edition = "2021"
+description = "mecari-rs as a HarfBuzz Wasm shaper: puts the readings above the text as ruby glyphs"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+mecari-rs = { path = ".." }
+talc = { version = "4", default-features = false, features = ["lock_api"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

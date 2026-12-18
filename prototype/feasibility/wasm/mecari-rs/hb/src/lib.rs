@@ -1,0 +1,311 @@
+//! mecari-rs in HarfBuzz's Wasm shaper: shapes the text with the font's OpenType tables, then puts the readings
+//! mecari-rs finds above the kanji, as ruby glyphs.
+//!
+//! The font holds: 'Wasm' (this module), 'Mrs ' (the model, tools/convert.py's output) and 'Rby ' (a map from
+//! kana to the font's ruby glyphs: u32 count, then pairs of u32 codepoint, u32 glyph; tools/make_font.py draws
+//! them half size, raised above the line).
+//!
+//! HarfBuzz does not run a module that exports malloc and free, or that has a start function; this one exports
+//! only `shape` and its memory. The allocator works in a fixed arena inside the module's initial memory, so the
+//! module never grows its memory (HarfBuzz keeps its own heap, where it copies the tables, at the end of it).
+#![no_std]
+extern crate alloc;
+
+use alloc::string::String;
+use alloc::vec::Vec;
+use mecari_rs::Analyzer;
+use talc::{ClaimOnOom, Span, Talc, Talck};
+
+const ARENA_SIZE: usize = 24 << 20;
+static mut ARENA: [u8; ARENA_SIZE] = [0; ARENA_SIZE];
+// HarfBuzz runs an instance on one thread at a time.
+#[global_allocator]
+static ALLOCATOR: Talck<talc::locking::AssumeUnlockable, ClaimOnOom> =
+    Talc::new(unsafe { ClaimOnOom::new(Span::from_array(core::ptr::addr_of!(ARENA).cast_mut())) }).lock();
+
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    core::arch::wasm32::unreachable()
+}
+
+#[repr(C)]
+struct Blob {
+    length: u32,
+    data: *const u8,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Info {
+    codepoint: u32,
+    mask: u32,
+    cluster: u32,
+    var1: u32,
+    var2: u32,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Pos {
+    x_advance: i32,
+    y_advance: i32,
+    x_offset: i32,
+    y_offset: i32,
+    var: u32,
+}
+#[repr(C)]
+struct Contents {
+    length: u32,
+    info: *mut Info,
+    pos: *mut Pos,
+}
+
+#[link(wasm_import_module = "env")]
+extern "C" {
+    fn buffer_copy_contents(buffer: u32, c: *mut Contents) -> i32;
+    fn buffer_set_contents(buffer: u32, c: *const Contents) -> i32;
+    fn buffer_contents_free(c: *mut Contents);
+    fn shape_with(font: u32, buffer: u32, features: u32, n: u32, shaper: *const u8) -> i32;
+    fn font_get_face(font: u32) -> u32;
+    fn face_copy_table(face: u32, tag: u32, blob: *mut Blob) -> i32;
+    fn font_get_glyph_h_advance(font: u32, glyph: u32) -> i32;
+}
+
+const fn tag(t: &[u8; 4]) -> u32 {
+    (t[0] as u32) << 24 | (t[1] as u32) << 16 | (t[2] as u32) << 8 | t[3] as u32
+}
+
+struct State {
+    analyzer: Analyzer<'static>,
+    ruby: &'static [u8],
+}
+static mut STATE: Option<State> = None;
+static mut BROKEN: bool = false;
+
+/// Copies a table into the instance; it stays there for the instance's life.
+unsafe fn table(face: u32, t: &[u8; 4]) -> Option<&'static [u8]> {
+    let mut b = Blob { length: 0, data: core::ptr::null() };
+    if face_copy_table(face, tag(t), &mut b) == 0 || b.length == 0 {
+        return None;
+    }
+    Some(core::slice::from_raw_parts(b.data, b.length as usize))
+}
+
+unsafe fn state(font: u32) -> Option<&'static State> {
+    let st = &mut *core::ptr::addr_of_mut!(STATE);
+    if st.is_none() && !BROKEN {
+        let face = font_get_face(font);
+        let loaded = (|| {
+            let model = table(face, b"Mrs ")?;
+            let ruby = table(face, b"Rby ")?;
+            Some(State { analyzer: Analyzer::new(model)?, ruby })
+        })();
+        match loaded {
+            Some(s) => *st = Some(s),
+            None => BROKEN = true,
+        }
+    }
+    st.as_ref()
+}
+
+fn ruby_glyph(map: &[u8], cp: u32) -> u32 {
+    let rd = |o: usize| u32::from_le_bytes([map[o], map[o + 1], map[o + 2], map[o + 3]]);
+    let n = rd(0) as usize;
+    (0..n).find(|&i| rd(4 + 8 * i) == cp).map(|i| rd(8 + 8 * i)).unwrap_or(0)
+}
+
+fn is_kanji(c: u32) -> bool {
+    matches!(c, 0x3005 | 0x3007 | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x3FFFF)
+}
+fn hira(c: u32) -> u32 {
+    if (0x30A1..=0x30F6).contains(&c) { c - 0x60 } else { c }
+}
+
+/// A reading to draw: over the characters [begin, end) of the text.
+struct Ruby {
+    begin: usize,
+    end: usize,
+    kana: Vec<u32>,
+}
+
+/// The kana of a pronunciation, without Mecari's symbols (∅, sil-*), spaces and unknown readings.
+fn kana_of(p: &str) -> Vec<u32> {
+    if p.starts_with("sil-") || p == "*" {
+        return Vec::new();
+    }
+    p.chars().map(|c| c as u32).filter(|&c| (0x3041..=0x3096).contains(&c) || c == 0x30FC).collect()
+}
+
+/// Splits a reading over a word's runs of kanji, at the kana the word spells out (抱き上げ だきあげ: 抱 だ, 上 あ):
+/// `cut[i]` is where the reading of run i starts. Runs alternate, kanji or not; a run that is not kanji must
+/// match the reading as it is. The first split that fits (each kanji run reading at least one kana) wins.
+fn split(runs: &[(usize, usize, bool)], base: &[u32], kana: &[u32], r: usize, k: usize, cut: &mut Vec<usize>) -> bool {
+    if r == runs.len() {
+        return k == kana.len();
+    }
+    let (b, e, kanji) = runs[r];
+    cut.push(k);
+    if !kanji {
+        let m = e - b;
+        if k + m <= kana.len() && (0..m).all(|i| hira(base[b + i]) == kana[k + i]) && split(runs, base, kana, r + 1, k + m, cut) {
+            return true;
+        }
+    } else {
+        for m in 1..=kana.len().saturating_sub(k) {
+            if split(runs, base, kana, r + 1, k + m, cut) {
+                return true;
+            }
+        }
+    }
+    cut.pop();
+    false
+}
+
+/// Ruby over the kanji of a word: each run of kanji gets its part of the reading, where the word's kana show
+/// where the parts end; otherwise the word's kanji, from first to last, get the whole reading but for the kana
+/// it spells out at either end.
+fn push_ruby(out: &mut Vec<Ruby>, base: &[u32], at: usize, kana: Vec<u32>) {
+    if kana.is_empty() || !base.iter().any(|&c| is_kanji(c)) {
+        return;
+    }
+    let mut runs: Vec<(usize, usize, bool)> = Vec::new();
+    for (i, &c) in base.iter().enumerate() {
+        let k = is_kanji(c);
+        match runs.last_mut() {
+            Some(r) if r.2 == k => r.1 = i + 1,
+            _ => runs.push((i, i + 1, k)),
+        }
+    }
+    let mut cut = Vec::new();
+    if runs.len() <= 8 && split(&runs, base, &kana, 0, 0, &mut cut) {
+        cut.push(kana.len());
+        for (i, &(b, e, kanji)) in runs.iter().enumerate() {
+            if kanji {
+                out.push(Ruby { begin: at + b, end: at + e, kana: kana[cut[i]..cut[i + 1]].to_vec() });
+            }
+        }
+        return;
+    }
+    let (mut b, mut e, mut kb, mut ke) = (0, base.len(), 0, kana.len());
+    while b < e && kb < ke && !is_kanji(base[b]) && hira(base[b]) == kana[kb] {
+        b += 1;
+        kb += 1;
+    }
+    while e > b && ke > kb && !is_kanji(base[e - 1]) && hira(base[e - 1]) == kana[ke - 1] {
+        e -= 1;
+        ke -= 1;
+    }
+    if b < e && kb < ke {
+        out.push(Ruby { begin: at + b, end: at + e, kana: kana[kb..ke].to_vec() });
+    }
+}
+
+/// The readings of a text, one per word (or per part of a word, where the dictionary spells the parts out).
+fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
+    let mut out = Vec::new();
+    // The analyzer drops the text's leading white space; its words then cover the text's characters one to one.
+    let mut at = text.chars().take_while(|c| c.is_whitespace()).count();
+    for t in an.analyze(text) {
+        let base: Vec<u32> = t.surface.chars().map(|c| c as u32).collect();
+        let len = base.len();
+        if at + len > n {
+            break;
+        }
+        let spelled: usize = t.parts.iter().map(|p| p.spelling.chars().count()).sum();
+        if t.parts.len() > 1 && spelled == len && t.parts.iter().all(|p| !p.spelling.is_empty()) {
+            let mut k = 0;
+            for p in &t.parts {
+                let m = p.spelling.chars().count();
+                push_ruby(&mut out, &base[k..k + m], at + k, kana_of(&p.pron));
+                k += m;
+            }
+        } else {
+            let mut kana = Vec::new();
+            for p in &t.parts {
+                kana.extend(kana_of(&p.pron));
+            }
+            push_ruby(&mut out, &base, at, kana);
+        }
+        at += len;
+    }
+    out
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32, num_features: u32) -> i32 {
+    let mut c = Contents { length: 0, info: core::ptr::null_mut(), pos: core::ptr::null_mut() };
+    if buffer_copy_contents(buffer, &mut c) == 0 {
+        return 0;
+    }
+    let n = c.length as usize;
+    let mut text = String::with_capacity(4 * n);
+    let mut clusters = Vec::with_capacity(n + 1);
+    for i in 0..n {
+        let info = *c.info.add(i);
+        text.push(char::from_u32(info.codepoint).unwrap_or('\u{FFFD}'));
+        clusters.push(info.cluster);
+    }
+    clusters.push(u32::MAX);
+    buffer_contents_free(&mut c);
+
+    let st = state(font);
+    let rubies = match st {
+        Some(s) if n > 0 => readings(&s.analyzer, &text, n),
+        _ => Vec::new(),
+    };
+    if shape_with(font, buffer, features, num_features, b"ot\0".as_ptr()) == 0 {
+        return 0;
+    }
+    let st = match st {
+        Some(s) if !rubies.is_empty() => s,
+        _ => return 1,
+    };
+
+    let mut c = Contents { length: 0, info: core::ptr::null_mut(), pos: core::ptr::null_mut() };
+    if buffer_copy_contents(buffer, &mut c) == 0 {
+        return 0;
+    }
+    let glyphs = core::slice::from_raw_parts(c.info, c.length as usize);
+    let pos = core::slice::from_raw_parts(c.pos, c.length as usize);
+    let extra: usize = rubies.iter().map(|r| r.kana.len()).sum();
+    let mut oi: Vec<Info> = Vec::with_capacity(glyphs.len() + extra);
+    let mut op: Vec<Pos> = Vec::with_capacity(glyphs.len() + extra);
+    // Clusters run forward (left to right): the glyphs of characters [b, e) are those with clusters in
+    // [clusters[b], clusters[e]).
+    let mut g = 0;
+    for r in &rubies {
+        while g < glyphs.len() && glyphs[g].cluster < clusters[r.begin] {
+            oi.push(glyphs[g]);
+            op.push(pos[g]);
+            g += 1;
+        }
+        let mut w = 0;
+        while g < glyphs.len() && glyphs[g].cluster < clusters[r.end] {
+            oi.push(glyphs[g]);
+            op.push(pos[g]);
+            w += pos[g].x_advance;
+            g += 1;
+        }
+        // The kana: glyphs with no advance, centred above the base.
+        let first = oi.len();
+        let mut rw = 0;
+        for &k in &r.kana {
+            let gid = ruby_glyph(st.ruby, k);
+            if gid == 0 {
+                continue;
+            }
+            oi.push(Info { codepoint: gid, mask: 0, cluster: clusters[r.begin], var1: 0, var2: 0 });
+            op.push(Pos { x_advance: 0, y_advance: 0, x_offset: rw, y_offset: 0, var: 0 });
+            rw += font_get_glyph_h_advance(font, gid);
+        }
+        for p in &mut op[first..] {
+            p.x_offset += -w + (w - rw) / 2;
+        }
+    }
+    while g < glyphs.len() {
+        oi.push(glyphs[g]);
+        op.push(pos[g]);
+        g += 1;
+    }
+    buffer_contents_free(&mut c);
+    let o = Contents { length: oi.len() as u32, info: oi.as_mut_ptr(), pos: op.as_mut_ptr() };
+    buffer_set_contents(buffer, &o)
+}
