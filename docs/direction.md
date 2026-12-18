@@ -11,6 +11,7 @@
 | [design-stateful.md](design-stateful.md) | 状態を持つ機械の作りと、ブラウザごとの測定 |
 | [gsub-constraints.md](gsub-constraints.md) | ビルドで当たった GSUB の制約と、lint にするときの検査の案 |
 | [models-considered.md](models-considered.md) | 読みを選ぶモデルの候補（測ったもの、既存の IME や解析器の仕組み、試す順） |
+| [prior-art.md](prior-art.md) | 先行例（フォントでモデルを動かす試み、ふりがなやピンインのフォント） |
 
 ## 決まっていること
 
