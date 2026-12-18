@@ -932,7 +932,7 @@ pub fn type_name(t: u8) -> &'static str {
         DIGITS_ZERO_REI_S => "DIGITS_ZERO_REI_S",
         DIGITS_ZERO_MARU_S => "DIGITS_ZERO_MARU_S",
         DECIMAL_S => "DECIMAL_S",
-        _ => crate::money::type_name(t).or(crate::time::type_name(t)).or(crate::date::type_name(t)).unwrap_or("NONE"),
+        _ => crate::money::type_name(t).or(crate::time::type_name(t)).unwrap_or("NONE"),
     }
 }
 
