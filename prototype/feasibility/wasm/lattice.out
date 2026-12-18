@@ -1,0 +1,43 @@
+# meter: exact interpreter instructions of work() (libiwasm 2.4.3, metering on), JMdict words (353,755), 16 MB weights
+feats=0 chars=10 instructions=2743 per_char=274 limit=176160768 used=0.0% time=0.02ms (1.8 us/char)
+feats=0 chars=100 instructions=38881 per_char=389 limit=553648128 used=0.0% time=0.13ms (1.3 us/char)
+feats=0 chars=1000 instructions=404369 per_char=404 limit=2147483647 used=0.0% time=1.21ms (1.2 us/char)
+feats=0 chars=4000 instructions=1623301 per_char=406 limit=2147483647 used=0.1% time=4.25ms (1.1 us/char)
+feats=8 chars=10 instructions=5599 per_char=560 limit=176160768 used=0.0% time=0.03ms (3.1 us/char)
+feats=8 chars=100 instructions=74604 per_char=746 limit=553648128 used=0.0% time=0.27ms (2.7 us/char)
+feats=8 chars=1000 instructions=785719 per_char=786 limit=2147483647 used=0.0% time=2.49ms (2.5 us/char)
+feats=8 chars=4000 instructions=3179043 per_char=795 limit=2147483647 used=0.1% time=9.13ms (2.3 us/char)
+feats=16 chars=10 instructions=8167 per_char=817 limit=176160768 used=0.0% time=0.04ms (3.8 us/char)
+feats=16 chars=100 instructions=106703 per_char=1067 limit=553648128 used=0.0% time=0.36ms (3.6 us/char)
+feats=16 chars=1000 instructions=1128322 per_char=1128 limit=2147483647 used=0.1% time=3.67ms (3.7 us/char)
+feats=16 chars=4000 instructions=4576585 per_char=1144 limit=2147483647 used=0.2% time=13.55ms (3.4 us/char)
+feats=32 chars=10 instructions=13303 per_char=1330 limit=176160768 used=0.0% time=0.06ms (6.1 us/char)
+feats=32 chars=100 instructions=170905 per_char=1709 limit=553648128 used=0.0% time=0.62ms (6.2 us/char)
+feats=32 chars=1000 instructions=1813539 per_char=1814 limit=2147483647 used=0.1% time=5.73ms (5.7 us/char)
+feats=32 chars=4000 instructions=7371849 per_char=1843 limit=2147483647 used=0.3% time=21.89ms (5.5 us/char)
+feats=64 chars=10 instructions=23575 per_char=2358 limit=176160768 used=0.0% time=0.14ms (14.5 us/char)
+feats=64 chars=100 instructions=299303 per_char=2993 limit=553648128 used=0.1% time=1.31ms (13.1 us/char)
+feats=64 chars=1000 instructions=3184012 per_char=3184 limit=2147483647 used=0.1% time=12.97ms (13.0 us/char)
+feats=64 chars=4000 instructions=12962438 per_char=3241 limit=2147483647 used=0.6% time=38.12ms (9.5 us/char)
+feats=128 chars=10 instructions=44119 per_char=4412 limit=176160768 used=0.0% time=0.20ms (19.7 us/char)
+feats=128 chars=100 instructions=556103 per_char=5561 limit=553648128 used=0.1% time=2.17ms (21.7 us/char)
+feats=128 chars=1000 instructions=5924938 per_char=5925 limit=2147483647 used=0.3% time=22.07ms (22.1 us/char)
+feats=128 chars=4000 instructions=24143614 per_char=6036 limit=2147483647 used=1.1% time=72.38ms (18.1 us/char)
+feats=256 chars=10 instructions=85207 per_char=8521 limit=176160768 used=0.0% time=0.44ms (44.2 us/char)
+feats=256 chars=100 instructions=1069701 per_char=10697 limit=553648128 used=0.2% time=12.64ms (126.4 us/char)
+feats=256 chars=1000 instructions=11406776 per_char=11407 limit=2147483647 used=0.5% time=43.71ms (43.7 us/char)
+feats=256 chars=4000 instructions=46505798 per_char=11626 limit=2147483647 used=2.2% time=179.48ms (44.9 us/char)
+# meter: JMdict + JMnedict names (864,185 words)
+feats=32 chars=1000 instructions=1837416 per_char=1837 limit=2147483647 used=0.1% time=6.94ms (6.9 us/char)
+feats=32 chars=4000 instructions=7471823 per_char=1868 limit=2147483647 used=0.3% time=24.48ms (6.1 us/char)
+feats=128 chars=1000 instructions=5959090 per_char=5959 limit=2147483647 used=0.3% time=20.10ms (20.1 us/char)
+feats=128 chars=4000 instructions=24276975 per_char=6069 limit=2147483647 used=1.1% time=88.65ms (22.2 us/char)
+# HarfBuzz 55bf903 -Dwasm=enabled, font with Wasm + Dic (4 MB) + Mdl (16 MB, feats=32), 20 calls
+shaper=wasm ok=1 chars=10 first=15.47ms rest=0.026ms/call
+shaper=ot ok=1 chars=10 first=0.12ms rest=0.001ms/call
+shaper=wasm ok=1 chars=100 first=13.27ms rest=0.278ms/call
+shaper=ot ok=1 chars=100 first=0.15ms rest=0.003ms/call
+shaper=wasm ok=1 chars=1000 first=18.56ms rest=4.340ms/call
+shaper=ot ok=1 chars=1000 first=0.15ms rest=0.029ms/call
+shaper=wasm ok=1 chars=4000 first=42.23ms rest=25.777ms/call
+shaper=ot ok=1 chars=4000 first=0.42ms rest=0.112ms/call
