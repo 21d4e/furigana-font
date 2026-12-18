@@ -1,0 +1,16 @@
+#!/bin/sh
+# Builds the two conversion tools (run once, on Linux, from this directory).
+#   apt-get install libabsl-dev libmarisa-dev libicu-dev
+#   git clone --depth 1 https://github.com/abseil/gloop "$GLOOP"
+# dump_dict reads Mecari's dictionary (marisa tries + gloop's ShrunkArray); gen_unicode writes ICU's properties.
+set -e
+GLOOP=${GLOOP:-/home/user/abseil/gloop}
+OUT=${OUT:-.}
+# gloop wants Clang 22 and libc++; its ShrunkArray only needs a few helpers, which stub/mini.h provides.
+sed -e 's|#include "gloop/base/port.h"|#include "mini.h"|; s|#include "gloop/util/bits/bits.h"||;' \
+    -e 's|#include "gloop/util/endian/endian.h"||; s|#include "gloop/enforce_gloop_support.h"||;' \
+    -e 's|absl::down_cast<|static_cast<|g' "$GLOOP/gloop/util/coding/shrunk-array.cc" > "$OUT/sa.cc"
+g++ -std=c++20 -O2 -fno-exceptions -Istub -I"$GLOOP" -c "$OUT/sa.cc" -o "$OUT/sa.o"
+g++ -std=c++20 -O2 -fno-exceptions -Istub -I"$GLOOP" dump_dict.cc "$OUT/sa.o" -lmarisa -labsl_raw_hash_set \
+    -labsl_hash -labsl_city -labsl_low_level_hash -labsl_raw_logging_internal -o "$OUT/dump_dict"
+g++ -O2 gen_unicode.cc -licuuc -o "$OUT/gen_unicode"

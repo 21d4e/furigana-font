@@ -260,6 +260,14 @@ static void piece_str(const char *p, u32 n, u32 reading, u32 w) {
   put(w ? "\t1\n" : "\t0\n", 3);
 }
 
+/* Token mode (for checking other engines): one piece per token, base = the normalized surface, reading = the
+ * pronunciation parts joined by spaces, no alignment to characters. */
+static u32 token_mode;
+EXPORT(mecari_token_mode) void mecari_token_mode(u32 on) { token_mode = on; }
+/* Lattice mode (for debugging other engines): the output is the demo's lattice JSON (nodes, scores, features). */
+static u32 lattice_mode;
+EXPORT(mecari_lattice_mode) void mecari_lattice_mode(u32 on) { lattice_mode = on; }
+
 /* Analyzes UTF-8 text; returns the pieces (pointer; mecari_out_len gives the length), or 0. */
 EXPORT(mecari_analyze) const char *mecari_analyze(const char *text, u32 n) {
   outlen = 0; put("", 0);
@@ -269,6 +277,12 @@ EXPORT(mecari_analyze) const char *mecari_analyze(const char *text, u32 n) {
   if (!(get("StatusOrAnalysisResult", "ok", so) & 1)) { destroy("StatusOrAnalysisResult", so); return 0; }
   u32 res = get("StatusOrAnalysisResult", "value", so);
   destroy("StatusOrAnalysisResult", so);
+  if (lattice_mode) {
+    u32 lj = get("WebDemoAnalysisResult", "latticeJson", res);
+    put((const char *)(lj + 4), strlen_wire(lj));
+    free((void *)lj); destroy("WebDemoAnalysisResult", res);
+    return out;
+  }
   u32 edits = get("WebDemoAnalysisResult", "normalizationEdits", res);
   u32 toks = get("WebDemoAnalysisResult", "tokens", res);
   u32 nt = vec_size("VectorToken", toks), tb = ((u32 *)toks)[0], tsz = TOKEN_SIZE;
@@ -287,13 +301,18 @@ EXPORT(mecari_analyze) const char *mecari_analyze(const char *text, u32 n) {
     for (u32 k = 0; k < np; k++) {
       u32 p = get("WebDemoPronPart", "pronunciation", pb + k * psz);
       u32 l = strlen_wire(p);
+      if (token_mode && k && pl + 1 < sizeof pron) pron[pl++] = ' ';
       if (pl + l < sizeof pron) { memcpy(pron + pl, (const char *)(p + 4), l); pl += l; }
       if (((f2)special->invoker)(special->context, p) & 1) isspecial = 1;  /* frees p */
     }
     destroy("VectorPronPart", parts);
     const char *sp = (const char *)(surf + 4); u32 sn = strlen_wire(surf);
     u32 pw = wstr(pron, pl);
-    if (!np) piece_str(sp, sn, 0, 1);
+    if (token_mode) {
+      u32 norm = get("WebDemoToken", "normalizedSurface", tok);
+      piece_str((const char *)(norm + 4), strlen_wire(norm), pw, 1);
+      free((void *)norm);
+    } else if (!np) piece_str(sp, sn, 0, 1);
     else if (isspecial) piece_str(sp, sn, 0, 1);   /* a pause (sil-m, ...): the demo shows no ruby for it */
     else {
       u32 norm = get("WebDemoToken", "normalizedSurface", tok);

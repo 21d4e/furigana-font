@@ -96,6 +96,8 @@ int main(int argc, char **argv) {
   fprintf(stderr, "memory: %llu bytes\n", (unsigned long long)me);
   char *line = (char *)txt, *nl;
   unsigned long long tot_ins = 0, tot_chars = 0; double tot_ms = 0;
+  if (getenv("TOKENS")) { a[0] = 1; call("mecari_token_mode", 1, a); }
+  if (getenv("LATTICE")) { a[0] = 1; call("mecari_lattice_mode", 1, a); }
   for (; *line; line = nl + 1) {
     nl = strchr(line, '\n'); if (!nl) nl = line + strlen(line);
     unsigned n = nl - line; if (!n) { if (!*nl) break; continue; }
@@ -112,6 +114,7 @@ int main(int argc, char **argv) {
     tot_ins += ins;
     uint32_t op = a[0]; call("mecari_out_len", 0, a);
     const char *o = wasm_runtime_addr_app_to_native(inst, op); unsigned on = a[0];
+    if (getenv("LATTICE")) { fwrite(o, 1, on, stdout); putchar('\n'); a[0] = 0; continue; }
     printf("{\"t\": "); json_str(line, n); printf(", \"s\": [");
     for (unsigned i = 0, first = 1; i < on;) {           /* base \t reading \t w \n */
       const char *b = o + i, *t1p = memchr(b, '\t', on - i), *t2p = memchr(t1p + 1, '\t', o + on - t1p - 1), *e = memchr(t2p, '\n', o + on - t2p);

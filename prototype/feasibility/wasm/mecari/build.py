@@ -77,7 +77,8 @@ subprocess.run([tool('wasm-merge'), '-all', main, 'main', shim, 'env', '-o', mer
 m = open(merged, 'rb').read()
 m = W.rename_import_modules(m, {'hb': 'env'})
 api = {'memory', 'shape', 'mecari_alloc', 'mecari_load_step', 'mecari_analyze', 'mecari_out_len', 'mecari_log',
-       'mecari_log_len'}
+       'mecari_log_len', 'mecari_token_mode',
+       'mecari_lattice_mode'}
 m = W.keep_exports(m, api)
 open(out, 'wb').write(m)
 left = [(mm, f) for mm, f, k, _ in W.import_list(m)]
