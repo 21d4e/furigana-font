@@ -3,13 +3,15 @@
 Mecari（github.com/google/mecari）の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直したもの。
 Mecari のモデル `mecari_readings.bin` を変換したファイルを読み、文を語に区切って読みを付ける。
 `hb/` は、これを HarfBuzz の Wasm シェイパーで動かし、読みをルビとして描く入口。
-経緯と測った結果は `docs/feasibility-2-wasm-shaper.md` の 2f、2g（数と助数詞）、2h（ルビの置き方）、2i（金額）。使い捨ての試作で、本番のコードではない。
+経緯と測った結果は `docs/feasibility-2-wasm-shaper.md` の 2f、2g（数と助数詞）、2h（ルビの置き方）、2i（金額）、2j（時刻と比）。使い捨ての試作で、本番のコードではない。
 
 ![HarfBuzz の Wasm シェイパーで付けたルビ](ruby.png)
 
 ![数と助数詞の読み](ruby-numbers.png)
 
 ![金額の読み](ruby-money.png)
+
+![時刻と比の読み](ruby-time.png)
 
 ## 中身
 
@@ -21,19 +23,20 @@ Mecari のモデル `mecari_readings.bin` を変換したファイルを読み�
 | `src/analyze.rs` | 区切ってよい位置、辞書・数・踊り字・未知語の候補、候補の削除、助数詞の音の変化、特徴と点数、Viterbi |
 | `src/semiotic.rs` | 数の範囲を見つけ（漢数字、桁区切り、小数を含む）、読みを作る（整数、数字の棒読み、小数） |
 | `src/money.rs` | 金額（100円、＄5.25、3.5億ドル、5千〜1万円）。通貨の記号を探し、単位と補助単位で読む |
+| `src/time.rs` | 時刻（19:30、7:15 p.m.、18:00 JST、9:00 UTC+9）と比（3:1）。タイムゾーンの表はモデルの中のものを読む |
 | `src/suffix.rs` | 助数詞の規則（3本 さんぼん、6人 ろくにん、1日 ついたち など）。Mecari の規則の表をそのまま読む |
 | `src/bin/cli.rs` | 1 行 1 文を解析して JSON で出す（`--features std`）。`DEBUG=1` で候補と特徴も出す |
 | `hb/` | HarfBuzz の Wasm シェイパー用のモジュール（`shape` だけを公開する） |
 | `tools/convert.py` | Mecari のモデルを変換する |
-| `tools/dump_dict.cc`, `tools/dump_trie.cc`, `tools/gen_unicode.cc`, `tools/build_tools.sh` | 変換に使う道具（Mecari の辞書、特徴の目印の語と通貨の記号、ICU の表を書き出す） |
+| `tools/dump_dict.cc`, `tools/dump_trie.cc`, `tools/gen_unicode.cc`, `tools/build_tools.sh` | 変換に使う道具（Mecari の辞書、特徴の目印の語と通貨・タイムゾーンの記号、ICU の表を書き出す） |
 | `tools/make_font.py` | フォントに `Wasm`・`Mrs `（モデル）・ルビのグリフ（4 つの幅）・`Rby `（かなからルビのグリフへの表）を足す |
 | `tools/meter.c` | HarfBuzz の関数の代わりを持つ WAMR の実行器。`shape` 1 回ごとの命令数と時間を測る |
 | `tools/compare_tokens.py`, `tools/compare_lattice.py`, `tools/check_features.py` | 移植版（`../mecari/`）との比べ合わせ |
 
 ## 書き直していないもの
 
-Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助数詞、金額は書いた。書いていないのは、
-時刻（2:30）、日付（1/2 の形）、分数、比、「0x」などの基数つきの数、URL・電話番号などとその特徴、
+Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助数詞、金額、時刻、比は書いた。書いていないのは、
+日付（1/2 の形）、分数、「0x」などの基数つきの数、URL・電話番号などとその特徴、
 英字をかなに直す処理（foreign_to_kana）、絵文字、NFKC での未知語の変換、文の中の空白の扱い。
 大文字と小文字は、Unicode の完全な変換ではなく小文字化で代えた。
 ルビは語ごとに付け、Mecari の読みの割り当てのモデル（漢字 1 字ずつに分けるもの）は使わない。

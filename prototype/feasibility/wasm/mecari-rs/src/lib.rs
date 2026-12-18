@@ -10,6 +10,7 @@ pub mod model;
 pub mod money;
 pub mod semiotic;
 pub mod suffix;
+pub mod time;
 pub mod unicode;
 
 pub use analyze::{Analyzer, Token};

@@ -21,6 +21,8 @@ would otherwise need marisa-trie, gloop and ICU for:
         pronunciations with and without the country and the subunit pronunciations with and without it ("-" for
         none; parts separated by spaces); then a line per symbol, "F" (from the symbols trie) or "R" (from the
         reverse symbols trie, key turned back), the symbol, its currency's line number and its verbalization type
+  TZON  the time zones (TimeZoneDataBuffer) as text without the accents: a line per symbol of the trie (JST, UTC, ...),
+        the symbol, then the reading's parts and their spellings, each list separated by spaces ("-" for none)
 
 Layout: b'MRS1', u32 section count, then (4-byte name, u32 offset, u32 length) per section; sections are 8-byte
 aligned.
@@ -122,6 +124,40 @@ def monetary(b, mo, tools, tmp):
     return ('\n'.join(lines) + '\n').encode()
 
 
+def strings(b, t, i):
+    v = vec(b, t, i)
+    if v is None:
+        return None
+    out = []
+    for k in range(v[1]):
+        p = v[0] + 4 * k
+        p += u32(b, p)
+        out.append(b[p + 4:p + 4 + u32(b, p)].decode())
+    return out
+
+
+def time_zones(b, tz, tools, tmp):
+    es, en = vec(b, tz, 0)
+    entries = []
+    for k in range(en):
+        t = es + 4 * k
+        t += u32(b, t)
+        verb = [x.split('_')[0] for x in (strings(b, t, 0) or [])]
+        spell = strings(b, t, 1) or []
+        assert all(' ' not in x and '\t' not in x for x in verb + spell)
+        entries.append((' '.join(verb) or '-', ' '.join(spell) or '-'))
+    ts, tn = vec(b, tz, 1)
+    tp = os.path.join(tmp, 'time_zones.trie')
+    open(tp, 'wb').write(b[ts:ts + tn])
+    keys = subprocess.run([os.path.join(tools, 'dump_trie'), '-i', tp], check=True, capture_output=True).stdout
+    lines = []
+    for line in keys.split(b'\n'):
+        if line:
+            kid, key = line.split(b'\t', 1)
+            lines.append('%s\t%s\t%s' % ((key.decode(),) + entries[int(kid)]))
+    return ('\n'.join(lines) + '\n').encode()
+
+
 def main(model_path, tools, out_path):
     b = open(model_path, 'rb').read()
     if b[:6] == b'\xfd7zXZ\x00':
@@ -145,12 +181,16 @@ def main(model_path, tools, out_path):
     # the monetary data: the lattice populator config's field 3, a nested flatbuffer
     mo_s, _ = vec(b, lp, 3)
     mo = root(b, mo_s)
+    # the time zones: the lattice populator config's field 4, a nested flatbuffer
+    tz_s, _ = vec(b, lp, 4)
+    tz = root(b, tz_s)
 
     with tempfile.TemporaryDirectory() as tmp:
         tp = os.path.join(tmp, 'salient.trie')
         open(tp, 'wb').write(b[tr_s:tr_s + tr_n])
         sali_sec = subprocess.run([os.path.join(tools, 'dump_trie'), tp], check=True, capture_output=True).stdout
         mony_sec = monetary(b, mo, tools, tmp)
+        tzon_sec = time_zones(b, tz, tools, tmp)
         mp, op = os.path.join(tmp, 'model.bin'), os.path.join(tmp, 'offsets.txt')
         open(mp, 'wb').write(b)
         open(op, 'w').write(''.join('%d %d\n' % p for p in parts))
@@ -235,7 +275,7 @@ def main(model_path, tools, out_path):
 
     sections = [(b'FEAT', b[ns_s:ns_s + ns_n]), (b'DICT', dict_sec), (b'UNIC', bytes(unic)),
                 (b'NORM', bytes(norm_sec)), (b'COMP', bytes(comp_sec)), (b'SUFX', bytes(sufx_sec)),
-                (b'SALI', sali_sec), (b'MONY', mony_sec)]
+                (b'SALI', sali_sec), (b'MONY', mony_sec), (b'TZON', tzon_sec)]
     head = 8 + 12 * len(sections)
     off = (head + 7) & ~7
     table_bytes, body = bytearray(), bytearray()

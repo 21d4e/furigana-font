@@ -466,6 +466,8 @@ pub struct Analyzer<'a> {
     pub salient: Vec<&'a str>,
     /// The currencies and their symbols (section MONY), if the model has them.
     pub money: Option<crate::money::MonetaryData<'a>>,
+    /// The time zones (section TZON), if the model has them.
+    pub time_zones: Option<crate::time::TimeZones<'a>>,
     /// When set, analyze() records every node's features in `debug_out`.
     pub debug: bool,
     pub debug_out: core::cell::RefCell<Vec<DebugNode>>,
@@ -493,6 +495,7 @@ impl<'a> Analyzer<'a> {
                 .map(|s| s.split('\n').filter(|x| !x.is_empty()).collect())
                 .unwrap_or_default(),
             money: sec(b"MONY").and_then(crate::money::MonetaryData::new),
+            time_zones: sec(b"TZON").and_then(crate::time::TimeZones::new),
             debug: false,
             debug_out: core::cell::RefCell::new(Vec::new()),
         })
@@ -564,7 +567,17 @@ impl<'a> Analyzer<'a> {
             let parts: Vec<Part> = parts.iter().map(|p| Part { pron: String::from(p.pron), spelling: String::from(p.spelling) }).collect();
             add_or_update(&mut lat, ty, bws, b, e, parts, &mut sem_spans);
         }
-        // money (PopulateMoney; Mecari's fractions, ratios, times and dates, which come before it, are left out)
+        // ratios and times of day (PopulateRatios, PopulateTimes; Mecari's fractions and base-prefixed digits are
+        // left out)
+        let latin: Vec<bool> = (0..n as usize).map(|i| t.props[i].script == SC_LATIN).collect();
+        let number: Vec<bool> = (0..n as usize).map(|i| matches!(t.props[i].gc, GC_ND | GC_NL | GC_NO)).collect();
+        let tt = crate::time::Text { cps: &t.cps, s: &t.s, off: &t.off, ws: &ws, cats: &t.cats, latin: &latin, number: &number };
+        let mut adds = crate::time::populate_ratios(&tt, &spans);
+        adds.extend(crate::time::populate(&tt, self.time_zones.as_ref(), &spans));
+        for (ty, bws, b, e, parts) in adds {
+            add_or_update(&mut lat, ty, bws, b, e, parts, &mut sem_spans);
+        }
+        // money (PopulateMoney; Mecari's dates, between times and money, are left out)
         if let Some(md) = &self.money {
             let boundary: Vec<bool> = (0..n as usize)
                 .map(|i| ws[i] || !matches!(t.cats[i], CAT_LATIN_L | CAT_CYRILLIC_L | CAT_GREEK_L))
