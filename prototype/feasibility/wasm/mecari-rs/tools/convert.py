@@ -2,7 +2,7 @@
 
     python3 convert.py mecari_readings.bin.xz tools_dir out.bin
 
-tools_dir holds dump_dict and gen_unicode (build_tools.sh). The output keeps Mecari's node scorer as it is (the
+tools_dir holds dump_dict, dump_trie and gen_unicode (build_tools.sh). The output keeps Mecari's node scorer as it is (the
 engine reads its flatbuffer, Elias-Fano keys and quantized weights directly) and re-encodes the parts the engine
 would otherwise need marisa-trie, gloop and ICU for:
 
@@ -14,6 +14,8 @@ would otherwise need marisa-trie, gloop and ICU for:
   NORM  the input normalization of single code points (NFKC for the blocks Mecari normalizes, NFC otherwise,
         and Mecari's replacements)
   COMP  compositions of kana with a following voiced or semi-voiced mark
+  SUFX  the counter suffix rules (SuffixWordVerbalizerData), byte for byte
+  SALI  the salient context tokens (番号, 丁目, ...), one per line, from the feature extractor's marisa trie
 
 Layout: b'MRS1', u32 section count, then (4-byte name, u32 offset, u32 length) per section; sections are 8-byte
 aligned.
@@ -88,7 +90,17 @@ def main(model_path, tools, out_path):
     sa = table(b, pd, 1)
     parts = [vec(b, elt, 0), vec(b, pd, 0), (field(b, sa, 0), 16), vec(b, sa, 1)]
 
+    # SUFX: the counter suffix rules (lattice populator config field 1, a nested flatbuffer), as they are
+    sx_s, sx_n = vec(b, lp, 1)
+    sufx_sec = b[sx_s:sx_s + sx_n]
+    # the salient context tokens: the feature extractor config's field 1, a marisa trie
+    ns = root(b, ns_s)
+    tr_s, tr_n = vec(b, table(b, ns, 0), 1)
+
     with tempfile.TemporaryDirectory() as tmp:
+        tp = os.path.join(tmp, 'salient.trie')
+        open(tp, 'wb').write(b[tr_s:tr_s + tr_n])
+        sali_sec = subprocess.run([os.path.join(tools, 'dump_trie'), tp], check=True, capture_output=True).stdout
         mp, op = os.path.join(tmp, 'model.bin'), os.path.join(tmp, 'offsets.txt')
         open(mp, 'wb').write(b)
         open(op, 'w').write(''.join('%d %d\n' % p for p in parts))
@@ -172,7 +184,8 @@ def main(model_path, tools, out_path):
             comp_sec += struct.pack('<III', *map(int, line.split('\t')))
 
     sections = [(b'FEAT', b[ns_s:ns_s + ns_n]), (b'DICT', dict_sec), (b'UNIC', bytes(unic)),
-                (b'NORM', bytes(norm_sec)), (b'COMP', bytes(comp_sec))]
+                (b'NORM', bytes(norm_sec)), (b'COMP', bytes(comp_sec)), (b'SUFX', bytes(sufx_sec)),
+                (b'SALI', sali_sec)]
     head = 8 + 12 * len(sections)
     off = (head + 7) & ~7
     table_bytes, body = bytearray(), bytearray()

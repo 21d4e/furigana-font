@@ -7,6 +7,8 @@ extern crate alloc;
 pub mod analyze;
 pub mod dict;
 pub mod model;
+pub mod semiotic;
+pub mod suffix;
 pub mod unicode;
 
 pub use analyze::{Analyzer, Token};

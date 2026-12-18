@@ -1,5 +1,5 @@
 //! mecari-rs in HarfBuzz's Wasm shaper: shapes the text with the font's OpenType tables, then puts the readings
-//! mecari-rs finds above the kanji, as ruby glyphs.
+//! mecari-rs finds above the kanji, digits and symbols, as ruby glyphs.
 //!
 //! The font holds: 'Wasm' (this module), 'Mrs ' (the model, tools/convert.py's output) and 'Rby ' (a map from
 //! kana to the font's ruby glyphs: u32 count, then pairs of u32 codepoint, u32 glyph; tools/make_font.py draws
@@ -112,8 +112,10 @@ fn ruby_glyph(map: &[u8], cp: u32) -> u32 {
     (0..n).find(|&i| rd(4 + 8 * i) == cp).map(|i| rd(8 + 8 * i)).unwrap_or(0)
 }
 
+/// The characters that take a reading: all but kana and white space, so kanji, digits (14 じゅうよん), symbols
+/// (％ ぱーせんと) and Latin letters (WTO だぶりゅーてぃーおー). Punctuation reads as a pause and gets none.
 fn is_kanji(c: u32) -> bool {
-    matches!(c, 0x3005 | 0x3007 | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x3FFFF)
+    !matches!(c, 0x3041..=0x309F | 0x30A0..=0x30FF | 0x31F0..=0x31FF | 0xFF66..=0xFF9F | 0x20 | 0x3000 | 0x09..=0x0D)
 }
 fn hira(c: u32) -> u32 {
     if (0x30A1..=0x30F6).contains(&c) { c - 0x60 } else { c }

@@ -1,11 +1,15 @@
-//! The analyzer: Mecari's JapaneseAnalyzerWithLinearNodeScorer for the readings model, without the parts this
-//! core leaves out (numbers, dates and other semiotic classes, transliteration of foreign words, URLs).
+//! The analyzer: Mecari's JapaneseAnalyzerWithLinearNodeScorer for the readings model, with numbers and counter
+//! suffixes, without the parts this core leaves out (money, times, dates, fractions and the other semiotic
+//! classes, transliteration of foreign words, URLs).
 //!
 //! Sources followed: japanese_lattice_populator.{h,cc} (nodes), japanese_feature_extractor.h (features),
-//! base_japanese_lattice.h and subako_nlp's text_lattice (longest nodes, constraints), viterbi_decoder.h.
+//! base_japanese_lattice.h and subako_nlp's text_lattice (longest nodes, constraints, deletion), viterbi_decoder.h,
+//! semiotic/japanese_semiotic_populator.h (AddOrUpdate, Finish), counter_suffix/japanese_apply_number_suffix.h.
 
 use crate::dict::{Dict, Part};
 use crate::model::Scorer;
+use crate::semiotic as sm;
+use crate::suffix::Verbalizer;
 use crate::unicode::*;
 use alloc::string::String;
 use alloc::vec;
@@ -21,8 +25,16 @@ pub struct Node {
     pub parts: Vec<Part>,
     pub unk: bool,
     pub lseq: bool,
-    /// If set, the only nodes that may precede this one (Mecari's prev_constraints).
-    pub prev_only: Option<Vec<u32>>,
+    /// Mecari's prev_constraints: if not empty (and not as many as the nodes ending at `begin`), the only nodes
+    /// that may precede this one.
+    pub cons: Vec<u32>,
+    /// The semiotic type (semiotic::NONE for none).
+    pub sem: u8,
+    /// Mecari's COUNTER_SANDHI_NUM / COUNTER_SANDHI_SUF attributes.
+    pub cnt_num: bool,
+    pub cnt_suf: bool,
+    /// Deleted from the lattice.
+    pub dead: bool,
     pub score: f32,
     back: f32,
     prev: i32, // -1: none (unreachable), -2: BOS
@@ -97,7 +109,11 @@ impl Lattice {
             parts,
             unk: false,
             lseq: false,
-            prev_only: None,
+            cons: Vec::new(),
+            sem: 0,
+            cnt_num: false,
+            cnt_suf: false,
+            dead: false,
             score: 0.0,
             back: 0.0,
             prev: -1,
@@ -113,6 +129,100 @@ impl Lattice {
             self.longest_end[end as usize] = id as i32;
         }
         id
+    }
+    /// CloneNode: the same span, surface, attributes, semiotic type and parts; no constraints.
+    fn clone_node(&mut self, id: u32) -> u32 {
+        let o = &self.nodes[id as usize];
+        let (b, sb, e, parts) = (o.begin, o.sbegin, o.end, o.parts.clone());
+        let (unk, lseq, sem, cn, cs) = (o.unk, o.lseq, o.sem, o.cnt_num, o.cnt_suf);
+        let c = self.insert(b, sb, e, parts);
+        let n = &mut self.nodes[c as usize];
+        n.unk = unk;
+        n.lseq = lseq;
+        n.sem = sem;
+        n.cnt_num = cn;
+        n.cnt_suf = cs;
+        c
+    }
+    fn fully_connected(&self, id: u32) -> bool {
+        let n = &self.nodes[id as usize];
+        n.cons.is_empty() || n.cons.len() == self.end_nodes[n.begin as usize].len()
+    }
+    /// prev_nodes: the nodes that have an edge into `id` (without BOS).
+    fn prev_nodes(&self, id: u32) -> Vec<u32> {
+        if self.fully_connected(id) {
+            self.end_nodes[self.nodes[id as usize].begin as usize].clone()
+        } else {
+            self.nodes[id as usize].cons.clone()
+        }
+    }
+    fn has_edge(&self, l: u32, r: u32) -> bool {
+        self.fully_connected(r) || self.nodes[r as usize].cons.contains(&l)
+    }
+    /// has_prev_node, with BOS ending at 0.
+    fn has_prev(&self, id: u32) -> bool {
+        let n = &self.nodes[id as usize];
+        !n.cons.is_empty() || n.begin == 0 || !self.end_nodes[n.begin as usize].is_empty()
+    }
+    /// has_next_node, with EOS beginning at the end of the text.
+    fn has_next(&self, id: u32) -> bool {
+        let e = self.nodes[id as usize].end as usize;
+        e + 1 == self.begin_nodes.len() || self.begin_nodes[e].iter().any(|&r| self.has_edge(id, r))
+    }
+    fn add_constraint(&mut self, l: u32, r: u32) {
+        let c = &mut self.nodes[r as usize].cons;
+        if !c.contains(&l) {
+            c.push(l);
+        }
+    }
+    fn optimize_constraints(&mut self, r: u32) {
+        let b = self.nodes[r as usize].begin as usize;
+        if self.nodes[r as usize].cons.len() == self.end_nodes[b].len() {
+            self.nodes[r as usize].cons.clear();
+        }
+    }
+    /// DeleteNodes, with Mecari's updates of the longest nodes: the first node with the largest end at a begin,
+    /// and the first node with the largest begin (the shortest) at an end.
+    fn delete(&mut self, ids: &[u32]) {
+        if ids.is_empty() {
+            return;
+        }
+        let mut begins = Vec::new();
+        let mut ends = Vec::new();
+        for &id in ids {
+            let n = &mut self.nodes[id as usize];
+            n.dead = true;
+            if !begins.contains(&n.begin) {
+                begins.push(n.begin);
+            }
+            if !ends.contains(&n.end) {
+                ends.push(n.end);
+            }
+        }
+        for b in begins {
+            let v = core::mem::take(&mut self.begin_nodes[b as usize]);
+            let v: Vec<u32> = v.into_iter().filter(|&x| !self.nodes[x as usize].dead).collect();
+            let mut best = -1i32;
+            for &x in &v {
+                if best < 0 || self.nodes[x as usize].end > self.nodes[best as usize].end {
+                    best = x as i32;
+                }
+            }
+            self.longest_begin[b as usize] = best;
+            self.begin_nodes[b as usize] = v;
+        }
+        for e in ends {
+            let v = core::mem::take(&mut self.end_nodes[e as usize]);
+            let v: Vec<u32> = v.into_iter().filter(|&x| !self.nodes[x as usize].dead).collect();
+            let mut best = -1i32;
+            for &x in &v {
+                if best < 0 || self.nodes[x as usize].begin > self.nodes[best as usize].begin {
+                    best = x as i32;
+                }
+            }
+            self.longest_end[e as usize] = best;
+            self.end_nodes[e as usize] = v;
+        }
     }
 }
 
@@ -350,6 +460,10 @@ pub struct Analyzer<'a> {
     pub scorer: Scorer<'a>,
     pub dict: Dict<'a>,
     pub uni: Unicode<'a>,
+    /// The counter suffix rules (section SUFX), if the model has them.
+    pub suffix: Option<Verbalizer<'a>>,
+    /// The salient context tokens (section SALI: 番号, 丁目, ...), in the trie's order.
+    pub salient: Vec<&'a str>,
     /// When set, analyze() records every node's features in `debug_out`.
     pub debug: bool,
     pub debug_out: core::cell::RefCell<Vec<DebugNode>>,
@@ -371,6 +485,11 @@ impl<'a> Analyzer<'a> {
             scorer: Scorer::new(sec(b"FEAT")?)?,
             dict: Dict::new(sec(b"DICT")?),
             uni: Unicode::new(sec(b"UNIC")?, sec(b"NORM")?, sec(b"COMP")?),
+            suffix: sec(b"SUFX").and_then(Verbalizer::new),
+            salient: sec(b"SALI")
+                .and_then(|b| core::str::from_utf8(b).ok())
+                .map(|s| s.split('\n').filter(|x| !x.is_empty()).collect())
+                .unwrap_or_default(),
             debug: false,
             debug_out: core::cell::RefCell::new(Vec::new()),
         })
@@ -434,6 +553,14 @@ impl<'a> Analyzer<'a> {
             begin = b + 1;
         }
 
+        // numbers (PopulateNumbers through SemioticLatticePopulator::AddOrUpdate)
+        let ws: Vec<bool> = (0..n).map(|i| t.is_ws(i)).collect();
+        let mut sem_spans: Vec<(u32, u32)> = Vec::new();
+        let spans = sm::find_numeric_spans(&t.cps, &ws);
+        for (ty, bws, b, e, parts) in sm::populate_numbers(&t.cps, &spans) {
+            add_or_update(&mut lat, ty, bws, b, e, &parts, &mut sem_spans);
+        }
+
         // iteration mark
         for i in 1..n {
             if t.cps[i as usize] != '々' as u32 {
@@ -447,10 +574,7 @@ impl<'a> Analyzer<'a> {
                 }
                 let pron = nd.parts[0].pron.clone();
                 let ins = lat.insert(i, i, i + 1, vec![Part { pron, spelling: String::from("々") }]);
-                let c = lat.nodes[ins as usize].prev_only.get_or_insert_with(Vec::new);
-                if !c.contains(&id) {
-                    c.push(id);
-                }
+                lat.add_constraint(id, ins);
             }
         }
 
@@ -479,6 +603,22 @@ impl<'a> Analyzer<'a> {
                         continue;
                     }
                 }
+            }
+            // no unknown words for semiotic tokens
+            let mut sem_end = None;
+            for &x in &lat.begin_nodes[bws as usize] {
+                let nx = &lat.nodes[x as usize];
+                if nx.sem != 0 && sem_end.map_or(true, |m| m < nx.end) {
+                    sem_end = Some(nx.end);
+                }
+            }
+            if let Some(m) = sem_end {
+                cur_end = core::cmp::max(e, m);
+                continue;
+            }
+            if lat.end_nodes[e as usize].iter().any(|&x| lat.nodes[x as usize].sem != 0) {
+                cur_end = e;
+                continue;
             }
             let mut allow_oov = lat.begin_nodes[bws as usize].is_empty();
             let pb = t.props[b as usize];
@@ -535,10 +675,55 @@ impl<'a> Analyzer<'a> {
             }
         }
 
+        // SemioticLatticePopulator::Finish: delete "*" nodes inside semiotic spans, then the nodes there that
+        // cannot be on a path
+        let mut star = Vec::new();
+        for &(b, e) in &sem_spans {
+            for i in b..e {
+                for &x in &lat.begin_nodes[i as usize] {
+                    let nx = &lat.nodes[x as usize];
+                    if nx.end <= e && nx.parts.len() == 1 && nx.parts[0].pron == "*" && !star.contains(&x) {
+                        star.push(x);
+                    }
+                }
+            }
+        }
+        lat.delete(&star);
+        for &(b, e) in &sem_spans {
+            let del = |lat: &mut Lattice, i: u32| {
+                let v: Vec<u32> = lat.begin_nodes[i as usize]
+                    .iter()
+                    .copied()
+                    .filter(|&x| {
+                        let nx = &lat.nodes[x as usize];
+                        !(nx.begin == b && nx.end == e) && nx.end <= e && (!lat.has_prev(x) || !lat.has_next(x))
+                    })
+                    .collect();
+                lat.delete(&v);
+            };
+            for i in b..e {
+                del(&mut lat, i);
+            }
+            for i in (b..e).rev() {
+                del(&mut lat, i);
+            }
+        }
+
+        // ApplyNumberSuffix
+        if let Some(v) = &self.suffix {
+            for bd in 1..n {
+                self.apply_number_suffix(&t, &mut lat, v, bd);
+            }
+        }
+
         // scores
         let nearest = Nearest::new(&t);
+        let sal = Salient::new(&t, &self.salient);
         for id in 0..lat.nodes.len() {
-            let sc = self.node_score(&t, &lat, id, &nearest);
+            if lat.nodes[id].dead {
+                continue;
+            }
+            let sc = self.node_score(&t, &lat, id, &nearest, &sal);
             lat.nodes[id].score = sc;
         }
 
@@ -548,10 +733,10 @@ impl<'a> Analyzer<'a> {
                 let r = lat.end_nodes[pos][k] as usize;
                 let rb = lat.nodes[r].begin as usize;
                 let (mut best, mut best_score) = (-1i32, 0f32);
-                let cands: Vec<i32> = match &lat.nodes[r].prev_only {
-                    Some(v) => v.iter().map(|&x| x as i32).collect(),
-                    None if rb == 0 => vec![-2],
-                    None => lat.end_nodes[rb].iter().map(|&x| x as i32).collect(),
+                let cands: Vec<i32> = if rb == 0 {
+                    vec![-2]
+                } else {
+                    lat.prev_nodes(r as u32).iter().map(|&x| x as i32).collect()
                 };
                 for l in cands {
                     let lback = if l == -2 {
@@ -598,6 +783,181 @@ impl<'a> Analyzer<'a> {
             .collect()
     }
 
+    /// ApplyNumberSuffix at one boundary: FindAllSandhiAtBoundary, then ApplySandhiAtBoundary.
+    fn apply_number_suffix(&self, t: &Text, lat: &mut Lattice, v: &Verbalizer, bd: u32) {
+        struct Info {
+            ex_l: Option<u32>,
+            ex_r: Option<u32>,
+            num_pron: String,
+            suf_pron: String,
+        }
+        let surf = |lat: &Lattice, x: u32| -> String {
+            let nx = &lat.nodes[x as usize];
+            String::from(t.slice(nx.sbegin, nx.end))
+        };
+        let is_num = |lat: &Lattice, x: u32| {
+            let nx = &lat.nodes[x as usize];
+            if nx.parts.is_empty() {
+                return false;
+            }
+            let s = t.slice(nx.sbegin, nx.end);
+            nx.sem == sm::INTEGER
+                || nx.sem == sm::DECIMAL
+                || (s == "何" && nx.parts.len() == 1 && (nx.parts[0].pron == "なに" || nx.parts[0].pron == "なん"))
+                || s.contains('数')
+                || s.contains("いく")
+        };
+        let script_of = |c: u32| self.uni.props(c).script;
+        // FindExistingSandhiNode
+        let find_existing = |lat: &Lattice, target: u32, last: &str| -> Option<u32> {
+            let tg = &lat.nodes[target as usize];
+            for &x in &lat.begin_nodes[tg.begin as usize] {
+                let nx = &lat.nodes[x as usize];
+                if nx.end == tg.end
+                    && lat.fully_connected(x)
+                    && nx.parts.last().map(|p| p.pron.as_str()) == Some(last)
+                    && nx.parts.len() == tg.parts.len()
+                    && (0..tg.parts.len() - 1).all(|i| tg.parts[i].pron == nx.parts[i].pron)
+                {
+                    return Some(x);
+                }
+            }
+            None
+        };
+        let mut l_r: Vec<(u32, Vec<(u32, Info)>)> = Vec::new();
+        let lnodes: Vec<u32> = lat.end_nodes[bd as usize].clone();
+        let rnodes: Vec<u32> = lat.begin_nodes[bd as usize].clone();
+        for &l in &lnodes {
+            if !is_num(lat, l) {
+                continue;
+            }
+            let mut list = Vec::new();
+            for &r in &rnodes {
+                let rn = &lat.nodes[r as usize];
+                if rn.sem != 0 || rn.parts.len() != 1 || !lat.fully_connected(r) {
+                    continue;
+                }
+                let r_surf = surf(lat, r);
+                if !v.is_counter_suffix(&r_surf, &rn.parts[0].pron) {
+                    continue;
+                }
+                let ln = &lat.nodes[l as usize];
+                let frac = if ln.sem == sm::DECIMAL {
+                    let end = if ln.end < t.n() { ln.end + 1 } else { ln.end };
+                    sm::decimal_fraction_digits(&t.cps[ln.begin as usize..end as usize], &ws_slice(t, ln.begin, end), ln.end - ln.begin)
+                        .unwrap_or(0)
+                } else {
+                    0
+                };
+                let before = if ln.begin == 0 { "" } else { t.slice(ln.begin - 1, ln.begin) };
+                let num_last = ln.parts.last().unwrap().pron.clone();
+                let suf_first = rn.parts[0].pron.clone();
+                let Some((no, so)) = v.verbalize(&surf(lat, l), &r_surf, &num_last, &suf_first, frac, before, &script_of)
+                else {
+                    continue;
+                };
+                let mut info = Info { ex_l: None, ex_r: None, num_pron: String::new(), suf_pron: String::new() };
+                if no != num_last {
+                    info.ex_l = find_existing(lat, l, &no);
+                    if let Some(x) = info.ex_l {
+                        lat.nodes[x as usize].cnt_num = true;
+                    }
+                    info.num_pron = no;
+                } else {
+                    info.ex_l = Some(l);
+                    info.num_pron = num_last;
+                }
+                if so != suf_first {
+                    info.ex_r = find_existing(lat, r, &so);
+                    if let Some(x) = info.ex_r {
+                        let rs = lat.nodes[r as usize].sem;
+                        let nx = &mut lat.nodes[x as usize];
+                        nx.cnt_suf = true;
+                        nx.sem = rs;
+                    }
+                    info.suf_pron = so;
+                } else {
+                    info.ex_r = Some(r);
+                    info.suf_pron = suf_first;
+                }
+                list.push((r, info));
+            }
+            if !list.is_empty() {
+                l_r.push((l, list));
+            }
+        }
+        if l_r.is_empty() {
+            return;
+        }
+        // ApplySandhiAtBoundary
+        let lorig = lat.end_nodes[bd as usize].len();
+        let rorig = lat.begin_nodes[bd as usize].len();
+        let full_pron = |lat: &Lattice, x: u32, last: &str| -> String {
+            let p = &lat.nodes[x as usize].parts;
+            let mut s = String::new();
+            for (i, q) in p[..p.len() - 1].iter().enumerate() {
+                if i > 0 {
+                    s.push(' ');
+                }
+                s.push_str(&q.pron);
+            }
+            s.push_str(last);
+            s
+        };
+        let mut ins_l: Vec<(String, u32)> = Vec::new();
+        let mut ins_r: Vec<(String, u32)> = Vec::new();
+        let mut pairs: Vec<(String, String)> = Vec::new();
+        for (l, list) in &l_r {
+            for (r, info) in list {
+                let lsem = lat.nodes[*l as usize].sem;
+                if lsem != 0 {
+                    if let Some(x) = info.ex_l {
+                        lat.nodes[x as usize].sem = lsem;
+                    }
+                }
+                let fl = full_pron(lat, *l, &info.num_pron);
+                let fr = full_pron(lat, *r, &info.suf_pron);
+                if pairs.iter().any(|(a, b)| *a == fl && *b == fr) {
+                    continue;
+                }
+                pairs.push((fl.clone(), fr.clone()));
+                let lt = match info.ex_l.or_else(|| ins_l.iter().find(|(k, _)| *k == fl).map(|x| x.1)) {
+                    Some(x) => x,
+                    None => {
+                        let c = lat.clone_node(*l);
+                        lat.nodes[c as usize].parts.last_mut().unwrap().pron = info.num_pron.clone();
+                        ins_l.push((fl, c));
+                        c
+                    }
+                };
+                let rt = match info.ex_r.or_else(|| ins_r.iter().find(|(k, _)| *k == fr).map(|x| x.1)) {
+                    Some(x) => x,
+                    None => {
+                        let c = lat.clone_node(*r);
+                        lat.nodes[c as usize].parts = vec![Part { pron: info.suf_pron.clone(), spelling: String::new() }];
+                        ins_r.push((fr, c));
+                        c
+                    }
+                };
+                lat.add_constraint(lt, rt);
+            }
+        }
+        let lnodes: Vec<u32> = lat.end_nodes[bd as usize].clone();
+        let rnodes: Vec<u32> = lat.begin_nodes[bd as usize].clone();
+        for &r in &rnodes[..rorig] {
+            for &l in &lnodes[..lorig] {
+                lat.add_constraint(l, r);
+            }
+            lat.optimize_constraints(r);
+        }
+        for &l in &lnodes[lorig..] {
+            lat.nodes[l as usize].cnt_num = true;
+        }
+        for &r in &rnodes[rorig..] {
+            lat.nodes[r as usize].cnt_suf = true;
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn populate_unknown(&self, t: &Text, lat: &mut Lattice, bws: u32, b: u32, e: u32, allow_oov: bool, buf: &mut Vec<u8>) {
         let prefix = t.slice(b, e);
@@ -638,7 +998,7 @@ impl<'a> Analyzer<'a> {
         lat.nodes[id].parts = pron(String::from("*"));
     }
 
-    fn node_score(&self, t: &Text, lat: &Lattice, id: usize, nearest: &Nearest) -> f32 {
+    fn node_score(&self, t: &Text, lat: &Lattice, id: usize, nearest: &Nearest, sal: &Salient) -> f32 {
         let nd = &lat.nodes[id];
         let mut f = Features { scorer: &self.scorer, key: String::new(), score: 0.0, debug: if self.debug { Some(Vec::new()) } else { None } };
         let surface = t.slice(nd.sbegin, nd.end);
@@ -652,12 +1012,13 @@ impl<'a> Analyzer<'a> {
         f.raw(libm_sqrt(ncp as f64) as f32, "SQL");
         f.raw((0.5 * ncp as f64) as f32, "LL");
         let pron = pron_for_features(&nd.parts);
-        // (no semiotic nodes in this core, so the reading features always apply)
-        f.add(1.0, "R", &[&pron]);
-        f.add(1.0, "WR", &[surface, &pron]);
-        let pl = pron.len() as f64 / 3.0;
-        f.raw(libm_sqrt(pl) as f32, "SQRL");
-        f.raw((0.5 * pron.len() as f64 / 3.0) as f32, "LRL");
+        if nd.parts.len() == 1 || nd.sem == 0 {
+            f.add(1.0, "R", &[&pron]);
+            f.add(1.0, "WR", &[surface, &pron]);
+            let pl = pron.len() as f64 / 3.0;
+            f.raw(libm_sqrt(pl) as f32, "SQRL");
+            f.raw((0.5 * pron.len() as f64 / 3.0) as f32, "LRL");
+        }
         let size = t.n() as i64; // lattice->size(): code points
         let lcw = self.scorer.left_context_width as i64;
         let nb = nd.begin as i64;
@@ -723,37 +1084,168 @@ impl<'a> Analyzer<'a> {
             *r = Some(lb as usize);
             cur = lb as usize;
         }
-        let ident = |x: Option<usize>| x.map(|i| t.slice(lat.nodes[i].sbegin, lat.nodes[i].end)).unwrap_or("");
+        // a neighbour's identity: its semiotic type if it has one and is not a single part, else its surface
+        let ident = |x: Option<usize>| {
+            x.map(|i| {
+                let ni = &lat.nodes[i];
+                if ni.sem != 0 && ni.parts.len() != 1 {
+                    sem_type_string(t, ni)
+                } else {
+                    t.slice(ni.sbegin, ni.end)
+                }
+            })
+            .unwrap_or("")
+        };
         let cats_of = |x: Option<usize>| x.map(|i| cat_str(lat.nodes[i].begin, lat.nodes[i].end)).unwrap_or_default();
         let (l2, l1) = (ident(left[0]), ident(left[1]));
         let cl1 = cats_of(left[1]);
         let (r1, r2, r3) = (ident(right[0]), ident(right[1]), ident(right[2]));
         let cr1 = cats_of(right[0]);
-        let mut identity = String::from(surface);
-        if !pron.is_empty() {
-            identity.push('+');
-            identity.push_str(&pron);
+        let ctx = |f: &mut Features, id_s: &str| {
+            if !l1.is_empty() {
+                f.add(0.5, "W-1", &[id_s, l1]);
+                f.add(0.5, "C-1", &[id_s, &cl1]);
+            }
+            if !r1.is_empty() {
+                f.add(0.5, "W+1", &[id_s, r1]);
+                f.add(0.5, "C+1", &[id_s, &cr1]);
+            }
+            if !l2.is_empty() {
+                f.add(0.5, "W2-1", &[id_s, l2, l1]);
+            }
+            if !r2.is_empty() {
+                f.add(0.5, "W2+1", &[id_s, r1, r2]);
+            }
+            if !r3.is_empty() {
+                f.add(0.5, "W3+1", &[id_s, r1, r2, r3]);
+            }
+            if !l1.is_empty() && !r1.is_empty() {
+                f.add(0.5, "W2+0", &[id_s, l1, r1]);
+            }
+        };
+        let sem_s = if nd.sem != 0 { sem_type_string(t, nd) } else { "" };
+        if nd.sem != 0 {
+            ctx(&mut f, sem_s);
+            ctx(&mut f, &alloc::format!("{}+{}", surface, sem_s));
+            if nd.cnt_num {
+                ctx(&mut f, &alloc::format!("{}+S", sem_s));
+                ctx(&mut f, &alloc::format!("{}+{}+S", surface, sem_s));
+            }
+        } else if !pron.is_empty() {
+            ctx(&mut f, &alloc::format!("{}+{}", surface, pron));
+        } else {
+            ctx(&mut f, surface);
         }
-        let id_s = identity.as_str();
-        if !l1.is_empty() {
-            f.add(0.5, "W-1", &[id_s, l1]);
-            f.add(0.5, "C-1", &[id_s, &cl1]);
+        if nd.sem != 0 {
+            f.add(1.0, "S", &[sem_s]);
+            salient_features(&mut f, sal, t.skip_ws(nd.begin), sem_s);
         }
-        if !r1.is_empty() {
-            f.add(0.5, "W+1", &[id_s, r1]);
-            f.add(0.5, "C+1", &[id_s, &cr1]);
+        let before1 = |x: &Node| t.slice(x.begin.saturating_sub(1), x.begin);
+        let after1 = |x: &Node| t.slice(x.end, core::cmp::min(x.end + 1, t.n()));
+        // PopulateCounterSandhiFeatures
+        if nd.cnt_num {
+            let last = nd.parts.last().map(|p| p.pron.as_str()).unwrap_or("");
+            f.raw(1.0, "CNT_S_NUM");
+            f.add(1.0, "CNT_S_NUM_S", &[surface]);
+            f.add(1.0, "CNT_S_NUM_PN", &[last]);
+            f.raw(1.0, &alloc::format!("CNT_S_NUM_L1+PN:{}+{}", before1(nd), last));
+            f.raw(1.0, &alloc::format!("CNT_S_NUM_PN+R1:{}+{}", last, after1(nd)));
+            f.raw(1.0, &alloc::format!("CNT_S_NUM_L1+SPN+R1:{}+{}/{}+{}", before1(nd), surface, last, after1(nd)));
+        } else if nd.cnt_suf {
+            f.raw(1.0, "CNT_S_SUF");
+            let cp = concat_pron(&nd.parts);
+            f.add(1.0, "CNT_S_SUF_SP", &[surface, &cp]);
+            let ra = after1(nd);
+            if !ra.is_empty() {
+                f.raw(1.0, &alloc::format!("CNT_S_SUF_SP+R1:{}/{}+{}", surface, cp, ra));
+            }
+            // LongestPrevIntegerNode
+            let mut num: Option<&Node> = None;
+            for x in lat.prev_nodes(id as u32) {
+                let nx = &lat.nodes[x as usize];
+                if nx.sem == sm::INTEGER && num.map_or(true, |m| m.begin > nx.begin) {
+                    num = Some(nx);
+                }
+            }
+            if let Some(m) = num {
+                f.raw(1.0, &alloc::format!("CNT_S_SUF_L1+SP:{}+{}/{}", t.slice(m.sbegin, m.end), surface, cp));
+                let lb = before1(m);
+                if !lb.is_empty() {
+                    f.raw(1.0, &alloc::format!("CNT_S_SUF_L2+SP:{}+{}/{}", lb, surface, cp));
+                    if !ra.is_empty() {
+                        f.raw(1.0, &alloc::format!("CNT_S_SUF_L2+SP+R1:{}+{}/{}+{}", lb, surface, cp, ra));
+                    }
+                }
+            }
         }
-        if !l2.is_empty() {
-            f.add(0.5, "W2-1", &[id_s, l2, l1]);
+        // PopulateContextSemioticFeatures: the shortest and longest semiotic nodes on either side
+        let sem_or_surface = |x: &Node| -> String {
+            if x.sem != 0 {
+                String::from(sem_type_string(t, x))
+            } else {
+                alloc::format!("{}/{}", t.slice(x.sbegin, x.end), concat_pron(&x.parts))
+            }
+        };
+        let (mut ls, mut ll): (Option<&Node>, Option<&Node>) = (None, None);
+        if nd.begin > 0 {
+            for x in lat.prev_nodes(id as u32) {
+                let nx = &lat.nodes[x as usize];
+                if nx.sem == 0 {
+                    continue;
+                }
+                match (ls, ll) {
+                    (None, _) => {
+                        ls = Some(nx);
+                        ll = Some(nx);
+                    }
+                    (Some(s0), Some(l0)) => {
+                        if s0.begin < nx.begin {
+                            ls = Some(nx);
+                        } else if l0.begin > nx.begin {
+                            ll = Some(nx);
+                        }
+                    }
+                    _ => {}
+                }
+            }
         }
-        if !r2.is_empty() {
-            f.add(0.5, "W2+1", &[id_s, r1, r2]);
+        let (mut rs, mut rl): (Option<&Node>, Option<&Node>) = (None, None);
+        if nd.end < t.n() {
+            for &x in &lat.begin_nodes[nd.end as usize] {
+                let nx = &lat.nodes[x as usize];
+                if !lat.has_edge(id as u32, x) || nx.sem == 0 {
+                    continue;
+                }
+                match (rs, rl) {
+                    (None, _) => {
+                        rs = Some(nx);
+                        rl = Some(nx);
+                    }
+                    (Some(s0), Some(l0)) => {
+                        if s0.end > nx.end {
+                            rs = Some(nx);
+                        } else if l0.end < nx.end {
+                            rl = Some(nx);
+                        }
+                    }
+                    _ => {}
+                }
+            }
         }
-        if !r3.is_empty() {
-            f.add(0.5, "W3+1", &[id_s, r1, r2, r3]);
-        }
-        if !l1.is_empty() && !r1.is_empty() {
-            f.add(0.5, "W2+0", &[id_s, l1, r1]);
+        if ls.is_some() || rs.is_some() {
+            let idn = sem_or_surface(nd);
+            if let (Some(a), Some(b)) = (ls, ll) {
+                f.raw(1.0, &alloc::format!("{}:LS_MIN:{}", idn, sem_type_string(t, a)));
+                f.raw(0.5, &alloc::format!("{}:LS_MAX:{}", idn, sem_type_string(t, b)));
+                f.raw(1.0, &alloc::format!("{}:LS_MIN-1:{}", idn, before1(a)));
+                f.raw(0.5, &alloc::format!("{}:LS_MAX-1:{}", idn, before1(b)));
+            }
+            if let (Some(a), Some(b)) = (rs, rl) {
+                f.raw(1.0, &alloc::format!("{}:RS_MIN:{}", idn, sem_type_string(t, a)));
+                f.raw(0.5, &alloc::format!("{}:RS_MAX:{}", idn, sem_type_string(t, b)));
+                f.raw(1.0, &alloc::format!("{}:RS_MIN+1:{}", idn, after1(a)));
+                f.raw(0.5, &alloc::format!("{}:RS_MAX+1:{}", idn, after1(b)));
+            }
         }
         if nd.lseq {
             self.lseq_features(&mut f, surface);
@@ -776,11 +1268,9 @@ impl<'a> Analyzer<'a> {
             }
         }
         if pre.is_some() || fol.is_some() {
-            let mut ident2 = String::from(surface);
-            ident2.push('/');
-            ident2.push_str(&concat_pron(&nd.parts));
+            let ident2 = sem_or_surface(nd);
             let first = t.cats[nd.sbegin as usize];
-            let populate_letter = is_punct_cat(first) || is_symbol_cat(first);
+            let populate_letter = nd.sem != 0 || is_punct_cat(first) || is_symbol_cat(first);
             let mut tmp = String::new();
             if let Some(d) = pre {
                 let i = nd.begin - d;
@@ -804,6 +1294,16 @@ impl<'a> Analyzer<'a> {
                 tmp.push((b'A' + t.cats[i as usize]) as char);
                 f.add(1.0, "RIGHT_LETTER_CATEGORY", &[&tmp, &ident2]);
             }
+        }
+        // PopulateDashFeatures
+        if (surface == "-" || surface == "・")
+            && nd.begin != 0
+            && nd.end != t.n()
+            && t.cats[nd.begin as usize - 1] == CAT_ND
+            && t.cats[t.skip_ws(nd.end) as usize] == CAT_ND
+        {
+            let idn = alloc::format!("{}/{}", surface, concat_pron(&nd.parts));
+            salient_features(&mut f, sal, t.skip_ws(nd.begin), &idn);
         }
         if let Some(d) = f.debug.take() {
             self.debug_out.borrow_mut().push(DebugNode {
@@ -893,6 +1393,142 @@ impl<'a> Analyzer<'a> {
         let len = surface.len();
         let l = if len >= 6 { String::from("6+") } else { alloc::format!("{}", len) };
         f.raw(1.0, &alloc::format!("{}:LEN{}", ty, l));
+    }
+}
+
+/// GetSemioticTypeString (model version 3).
+fn sem_type_string<'x>(t: &Text, x: &Node) -> &'x str {
+    if x.sem == sm::INTEGER && x.end - x.sbegin == 1 && sm::digit_ak(t.cps[x.sbegin as usize]) >= 0 {
+        return "INTEGER_OR_DIGIT";
+    }
+    sm::type_name(x.sem)
+}
+
+/// PopulateSalientContextFeatures.
+fn salient_features(f: &mut Features, sal: &Salient, index: u32, identity: &str) {
+    for (tok, idx) in &sal.subs {
+        // preceding: the last start at or before `index`; following: the first start at or after it
+        let p = idx.partition_point(|&x| x <= index);
+        if p > 0 && index - idx[p - 1] <= 32 {
+            f.raw(1.0, &alloc::format!("SALIENT:>=-32:{}:{}", tok, identity));
+        }
+        let q = idx.partition_point(|&x| x < index);
+        if q < idx.len() && idx[q] - index <= 16 {
+            f.raw(1.0, &alloc::format!("SALIENT:<=16:{}:{}", tok, identity));
+        }
+    }
+}
+
+fn ws_slice(t: &Text, a: u32, b: u32) -> Vec<bool> {
+    (a..b).map(|i| t.is_ws(i)).collect()
+}
+
+/// SemioticLatticePopulator::PronsEqIgnoreSegmentation: the same readings, however they are split.
+fn prons_eq(parts: &[Part], new: &[sm::P]) -> bool {
+    let a: usize = parts.iter().map(|p| p.pron.len()).sum();
+    let b: usize = new.iter().map(|p| p.pron.len()).sum();
+    if a != b {
+        return false;
+    }
+    if parts.is_empty() && new.is_empty() {
+        return true;
+    }
+    if parts.is_empty() || new.is_empty() {
+        return false;
+    }
+    let (ls, lp) = (parts.len() - 1, new.len() - 1);
+    let (mut cs, mut cp) = (0usize, 0usize);
+    let mut sp: &str = &parts[0].pron;
+    let mut pp: &str = new[0].pron;
+    loop {
+        if sp.len() == pp.len() {
+            if sp != pp {
+                return false;
+            }
+            if cp == lp || cs == ls {
+                return cp == lp && cs == ls;
+            }
+            cp += 1;
+            cs += 1;
+            pp = new[cp].pron;
+            sp = &parts[cs].pron;
+        } else if sp.len() > pp.len() {
+            match sp.strip_prefix(pp) {
+                Some(r) => sp = r,
+                None => return false,
+            }
+            if cp == lp {
+                return false;
+            }
+            cp += 1;
+            pp = new[cp].pron;
+        } else {
+            match pp.strip_prefix(sp) {
+                Some(r) => pp = r,
+                None => return false,
+            }
+            if cs == ls {
+                return false;
+            }
+            cs += 1;
+            sp = &parts[cs].pron;
+        }
+    }
+}
+
+/// SemioticLatticePopulator::AddOrUpdate.
+fn add_or_update(lat: &mut Lattice, ty: u8, bws: u32, b: u32, e: u32, new: &[sm::P], spans: &mut Vec<(u32, u32)>) {
+    let to_parts = || -> Vec<Part> {
+        new.iter().map(|p| Part { pron: String::from(p.pron), spelling: String::from(p.spelling) }).collect()
+    };
+    let mut found = false;
+    for k in 0..lat.begin_nodes[bws as usize].len() {
+        let x = lat.begin_nodes[bws as usize][k] as usize;
+        if lat.nodes[x].end == e && prons_eq(&lat.nodes[x].parts, new) && lat.nodes[x].sem == 0 {
+            lat.nodes[x].parts = to_parts();
+            lat.nodes[x].sem = ty;
+            if !spans.contains(&(bws, e)) {
+                spans.push((bws, e));
+            }
+            found = true;
+        }
+    }
+    if !found {
+        let x = lat.insert(bws, b, e, to_parts()) as usize;
+        lat.nodes[x].sem = ty;
+        lat.nodes[x].unk = true;
+        if !spans.contains(&(bws, e)) {
+            spans.push((bws, e));
+        }
+    }
+}
+
+/// SubstringDistances for the salient tokens: where each token starts, in the order of first occurrence.
+struct Salient<'t> {
+    subs: Vec<(&'t str, Vec<u32>)>,
+}
+
+impl<'t> Salient<'t> {
+    fn new(t: &Text, tokens: &[&'t str]) -> Self {
+        let mut subs: Vec<(&'t str, Vec<u32>)> = Vec::new();
+        if tokens.is_empty() {
+            return Salient { subs };
+        }
+        // a common prefix search returns the shorter tokens first
+        let mut by_len: Vec<&'t str> = tokens.to_vec();
+        by_len.sort_by_key(|x| x.len());
+        for i in 0..t.n() {
+            let rest = &t.s[t.off[i as usize]..];
+            for &tok in &by_len {
+                if rest.starts_with(tok) {
+                    match subs.iter_mut().find(|(k, _)| *k == tok) {
+                        Some((_, v)) => v.push(i),
+                        None => subs.push((tok, vec![i])),
+                    }
+                }
+            }
+        }
+        Salient { subs }
     }
 }
 

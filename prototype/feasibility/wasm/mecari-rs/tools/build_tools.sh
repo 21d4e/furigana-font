@@ -3,6 +3,7 @@
 #   apt-get install libabsl-dev libmarisa-dev libicu-dev
 #   git clone --depth 1 https://github.com/abseil/gloop "$GLOOP"
 # dump_dict reads Mecari's dictionary (marisa tries + gloop's ShrunkArray); gen_unicode writes ICU's properties.
+# dump_trie prints the salient context tokens (a marisa trie in the feature extractor config).
 set -e
 GLOOP=${GLOOP:-/home/user/abseil/gloop}
 OUT=${OUT:-.}
@@ -14,3 +15,4 @@ g++ -std=c++20 -O2 -fno-exceptions -Istub -I"$GLOOP" -c "$OUT/sa.cc" -o "$OUT/sa
 g++ -std=c++20 -O2 -fno-exceptions -Istub -I"$GLOOP" dump_dict.cc "$OUT/sa.o" -lmarisa -labsl_raw_hash_set \
     -labsl_hash -labsl_city -labsl_low_level_hash -labsl_raw_logging_internal -o "$OUT/dump_dict"
 g++ -O2 gen_unicode.cc -licuuc -o "$OUT/gen_unicode"
+g++ -O2 dump_trie.cc -lmarisa -o "$OUT/dump_trie"

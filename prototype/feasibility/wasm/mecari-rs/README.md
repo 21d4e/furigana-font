@@ -3,9 +3,11 @@
 Mecari（github.com/google/mecari）の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直したもの。
 Mecari のモデル `mecari_readings.bin` を変換したファイルを読み、文を語に区切って読みを付ける。
 `hb/` は、これを HarfBuzz の Wasm シェイパーで動かし、読みをルビとして描く入口。
-経緯と測った結果は `docs/feasibility-2-wasm-shaper.md` の 2f。使い捨ての試作で、本番のコードではない。
+経緯と測った結果は `docs/feasibility-2-wasm-shaper.md` の 2f と 2g（数と助数詞）。使い捨ての試作で、本番のコードではない。
 
 ![HarfBuzz の Wasm シェイパーで付けたルビ](ruby.png)
+
+![数と助数詞の読み](ruby-numbers.png)
 
 ## 中身
 
@@ -14,20 +16,25 @@ Mecari のモデル `mecari_readings.bin` を変換したファイルを読み�
 | `src/model.rs` | 変換したファイルの区画、flatbuffers の読み取り、Elias-Fano（gloop）、FarmHash32、点数付け（特徴の索引と 8 ビットの重み） |
 | `src/dict.rs` | 辞書（語の一覧から前方一致で候補を引く）、読みの符号の展開 |
 | `src/unicode.rs` | 文字の性質（ICU の表）、Mecari の文字の種類、正規化（NFKC/NFC、置き換え、書き換え） |
-| `src/analyze.rs` | 区切ってよい位置、辞書・踊り字・未知語の候補、特徴と点数、Viterbi |
+| `src/analyze.rs` | 区切ってよい位置、辞書・数・踊り字・未知語の候補、候補の削除、助数詞の音の変化、特徴と点数、Viterbi |
+| `src/semiotic.rs` | 数の範囲を見つけ（漢数字、桁区切り、小数を含む）、読みを作る（整数、数字の棒読み、小数） |
+| `src/suffix.rs` | 助数詞の規則（3本 さんぼん、6人 ろくにん、1日 ついたち など）。Mecari の規則の表をそのまま読む |
 | `src/bin/cli.rs` | 1 行 1 文を解析して JSON で出す（`--features std`）。`DEBUG=1` で候補と特徴も出す |
 | `hb/` | HarfBuzz の Wasm シェイパー用のモジュール（`shape` だけを公開する） |
 | `tools/convert.py` | Mecari のモデルを変換する |
-| `tools/dump_dict.cc`, `tools/gen_unicode.cc`, `tools/build_tools.sh` | 変換に使う道具（Mecari の辞書と ICU の表を書き出す） |
+| `tools/dump_dict.cc`, `tools/dump_trie.cc`, `tools/gen_unicode.cc`, `tools/build_tools.sh` | 変換に使う道具（Mecari の辞書、特徴の目印の語、ICU の表を書き出す） |
 | `tools/make_font.py` | フォントに `Wasm`・`Mrs `（モデル）・ルビのグリフ・`Rby `（かなからルビのグリフへの表）を足す |
 | `tools/meter.c` | HarfBuzz の関数の代わりを持つ WAMR の実行器。`shape` 1 回ごとの命令数と時間を測る |
 | `tools/compare_tokens.py`, `tools/compare_lattice.py`, `tools/check_features.py` | 移植版（`../mecari/`）との比べ合わせ |
 
 ## 書き直していないもの
 
-数・日付・金額など（Mecari の semiotic）、助数詞の数の読み、英字をかなに直す処理（foreign_to_kana）、URL などの特徴、
-ダッシュの特徴、絵文字、NFKC での未知語の変換、文の中の空白の扱い。大文字と小文字は、Unicode の完全な変換ではなく小文字化で代えた。
+Mecari の semiotic のうち数（整数、数字の棒読み、小数）と助数詞は書いた。書いていないのは、
+金額（千円、＄5）、時刻（2:30）、日付（1/2 の形）、分数、比、「0x」などの基数つきの数、URL・電話番号などとその特徴、
+英字をかなに直す処理（foreign_to_kana）、絵文字、NFKC での未知語の変換、文の中の空白の扱い。
+大文字と小文字は、Unicode の完全な変換ではなく小文字化で代えた。
 ルビは語ごとに付け、Mecari の読みの割り当てのモデル（漢字 1 字ずつに分けるもの）は使わない。
+ルビは、かなと空白以外の字（漢字、数字、記号、英字）に載せる。読みが字幅より長いと、ルビどうしが重なる。
 
 ## 作り方
 

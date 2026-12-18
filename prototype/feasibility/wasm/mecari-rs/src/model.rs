@@ -35,10 +35,10 @@ pub fn section<'a>(file: &'a [u8], name: &[u8; 4]) -> Option<&'a [u8]> {
 
 // --- flatbuffers (only what the node scorer needs) ---
 
-fn fb_root(b: &[u8], o: usize) -> usize {
+pub fn fb_root(b: &[u8], o: usize) -> usize {
     o + rd_u32(b, o) as usize
 }
-fn fb_field(b: &[u8], t: usize, i: usize) -> Option<usize> {
+pub fn fb_field(b: &[u8], t: usize, i: usize) -> Option<usize> {
     let vt = (t as i64 - rd_u32(b, t) as i32 as i64) as usize;
     let vl = rd_u16(b, vt) as usize;
     if 4 + 2 * i >= vl {
@@ -51,19 +51,19 @@ fn fb_field(b: &[u8], t: usize, i: usize) -> Option<usize> {
         Some(t + off)
     }
 }
-fn fb_table(b: &[u8], t: usize, i: usize) -> Option<usize> {
+pub fn fb_table(b: &[u8], t: usize, i: usize) -> Option<usize> {
     fb_field(b, t, i).map(|p| p + rd_u32(b, p) as usize)
 }
-fn fb_vec(b: &[u8], t: usize, i: usize) -> Option<(usize, usize)> {
+pub fn fb_vec(b: &[u8], t: usize, i: usize) -> Option<(usize, usize)> {
     fb_field(b, t, i).map(|p| {
         let v = p + rd_u32(b, p) as usize;
         (v + 4, rd_u32(b, v) as usize)
     })
 }
-fn fb_u32(b: &[u8], t: usize, i: usize, default: u32) -> u32 {
+pub fn fb_u32(b: &[u8], t: usize, i: usize, default: u32) -> u32 {
     fb_field(b, t, i).map(|p| rd_u32(b, p)).unwrap_or(default)
 }
-fn fb_u8(b: &[u8], t: usize, i: usize, default: u8) -> u8 {
+pub fn fb_u8(b: &[u8], t: usize, i: usize, default: u8) -> u8 {
     fb_field(b, t, i).map(|p| b[p]).unwrap_or(default)
 }
 
