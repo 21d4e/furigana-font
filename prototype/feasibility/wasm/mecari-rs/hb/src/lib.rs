@@ -2,8 +2,9 @@
 //! mecari-rs finds above the kanji, digits and symbols, as ruby glyphs.
 //!
 //! The font holds: 'Wasm' (this module), 'Mrs ' (the model, tools/convert.py's output) and 'Rby ' (a map from
-//! kana to the font's ruby glyphs: u32 count, then pairs of u32 codepoint, u32 glyph; tools/make_font.py draws
-//! them half size, raised above the line).
+//! kana to the font's ruby glyphs, which tools/make_font.py draws half size, raised above the line, in several
+//! widths: u32 kana count n, u32 width count m, m u32 widths in percent (the first 100), then n records of u32
+//! codepoint and m u32 glyphs).
 //!
 //! HarfBuzz does not run a module that exports malloc and free, or that has a start function; this one exports
 //! only `shape` and its memory. The allocator works in a fixed arena inside the module's initial memory, so the
@@ -107,10 +108,32 @@ unsafe fn state(font: u32) -> Option<&'static State> {
     st.as_ref()
 }
 
-fn ruby_glyph(map: &[u8], cp: u32) -> u32 {
-    let rd = |o: usize| u32::from_le_bytes([map[o], map[o + 1], map[o + 2], map[o + 3]]);
-    let n = rd(0) as usize;
-    (0..n).find(|&i| rd(4 + 8 * i) == cp).map(|i| rd(8 + 8 * i)).unwrap_or(0)
+fn rd32(map: &[u8], o: usize) -> u32 {
+    u32::from_le_bytes([map[o], map[o + 1], map[o + 2], map[o + 3]])
+}
+/// The number of ruby widths in 'Rby '.
+fn ruby_levels(map: &[u8]) -> usize {
+    rd32(map, 4) as usize
+}
+/// The ruby glyph for a kana in width `level` (0: full), or 0.
+fn ruby_glyph(map: &[u8], cp: u32, level: usize) -> u32 {
+    let (n, m) = (rd32(map, 0) as usize, ruby_levels(map));
+    let base = 8 + 4 * m;
+    let rec = 4 * (1 + m);
+    // the records are sorted by code point
+    let (mut lo, mut hi) = (0, n);
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        let c = rd32(map, base + rec * mid);
+        if c == cp {
+            return rd32(map, base + rec * mid + 4 + 4 * level);
+        } else if c < cp {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    0
 }
 
 /// The characters that take a reading: all but kana and white space, so kanji, digits (14 じゅうよん), symbols
@@ -309,27 +332,31 @@ pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32
             g += 1;
         }
         let bl = oi.len();
-        let mut kana: Vec<(u32, i32)> = Vec::with_capacity(r.kana.len());
-        let mut rw = 0;
-        for &k in &r.kana {
-            let gid = ruby_glyph(st.ruby, k);
-            if gid != 0 {
-                let a = font_get_glyph_h_advance(font, gid);
-                kana.push((gid, a));
-                rw += a;
+        // The reading in each width the font has: (glyph, advance) per kana.
+        let levels = ruby_levels(st.ruby);
+        let glyphs_at = |lv: usize| -> (Vec<(u32, i32)>, i32) {
+            let mut v = Vec::with_capacity(r.kana.len());
+            let mut rw = 0;
+            for &k in &r.kana {
+                let gid = ruby_glyph(st.ruby, k, lv);
+                if gid != 0 {
+                    let a = font_get_glyph_h_advance(font, gid);
+                    v.push((gid, a));
+                    rw += a;
+                }
             }
-        }
+            (v, rw)
+        };
+        let (mut kana, mut rw) = glyphs_at(0);
         if kana.is_empty() {
             pen = base_start + w;
             continue;
         }
         // Where the reading starts, relative to the base's start.
         let mut left = (w - rw) / 2;
-        let ex = rw - w;
-        if ex > 0 {
+        if rw > w {
             // Over a neighbour that is kana or punctuation without a reading, the reading may reach by up to one
-            // of its own characters (as JIS X 4051 allows), not over the previous reading; the rest is made by
-            // spacing the base out, 1:2:1 (half a share before the first character and after the last).
+            // of its own (full width) characters, as JIS X 4051 allows, but not over the previous reading.
             let one = rw / kana.len() as i32;
             let room_l = if r.begin > 0 && free(r.begin - 1) {
                 core::cmp::max(0, core::cmp::min(one, base_start - ruby_end))
@@ -337,12 +364,35 @@ pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32
                 0
             };
             let room_r = if free(r.end) { one } else { 0 };
-            let half = ex / 2;
-            let mut l = core::cmp::min(half, room_l);
-            let mut rr = core::cmp::min(ex - half, room_r);
-            rr = core::cmp::min(room_r, rr + (half - l));
-            l = core::cmp::min(room_l, l + (ex - l - rr));
-            let need = ex - l - rr;
+            // How far it reaches left and right, and what is still missing, for a reading `ex` wider than the base.
+            let fit = |ex: i32| -> (i32, i32, i32) {
+                let half = ex / 2;
+                let mut l = core::cmp::min(half, room_l);
+                let mut rr = core::cmp::min(ex - half, room_r);
+                rr = core::cmp::min(room_r, rr + (half - l));
+                l = core::cmp::min(room_l, l + (ex - l - rr));
+                (l, rr, ex - l - rr)
+            };
+            // If it does not fit, the reading is condensed: the widest of the narrower widths that fits, or the
+            // narrowest; what is still missing is made by spacing the base out, 1:2:1 (half a share before the
+            // first character and after the last).
+            let (mut l, _, mut need) = fit(rw - w);
+            let mut lv = 1;
+            while need > 0 && lv < levels {
+                let (k2, rw2) = glyphs_at(lv);
+                if k2.len() == kana.len() {
+                    kana = k2;
+                    rw = rw2;
+                }
+                let f2 = fit(core::cmp::max(0, rw - w));
+                l = f2.0;
+                need = f2.2;
+                lv += 1;
+            }
+            if rw <= w {
+                l = -(w - rw) / 2;
+                need = 0;
+            }
             if need > 0 {
                 let shares = op[bf..bl].iter().filter(|p| p.x_advance != 0).count() as i32;
                 if shares > 0 {

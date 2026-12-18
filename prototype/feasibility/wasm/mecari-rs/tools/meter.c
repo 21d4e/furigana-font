@@ -91,9 +91,10 @@ int main(int argc, char **argv) {
   unsigned wn, tn;
   unsigned char *wasm = slurp(argv[1], &wn), *txt;
   model = slurp(argv[2], &model_n); txt = slurp(argv[3], &tn);
-  /* a ruby map for every hiragana, glyph = code point */
-  rby_n = 4 + 8 * 0x56; rby = malloc(rby_n); *(uint32_t *)rby = 0x56;
-  for (uint32_t i = 0; i < 0x56; i++) { ((uint32_t *)rby)[1 + 2 * i] = 0x3041 + i; ((uint32_t *)rby)[2 + 2 * i] = 0x3041 + i; }
+  /* a ruby map for every hiragana in one width (100%), glyph = code point */
+  rby_n = 12 + 8 * 0x56; rby = malloc(rby_n);
+  ((uint32_t *)rby)[0] = 0x56; ((uint32_t *)rby)[1] = 1; ((uint32_t *)rby)[2] = 100;
+  for (uint32_t i = 0; i < 0x56; i++) { ((uint32_t *)rby)[3 + 2 * i] = 0x3041 + i; ((uint32_t *)rby)[4 + 2 * i] = 0x3041 + i; }
 
   RuntimeInitArgs init; memset(&init, 0, sizeof init);
   init.mem_alloc_type = Alloc_With_System_Allocator;

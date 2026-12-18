@@ -23,7 +23,7 @@ Mecari のモデル `mecari_readings.bin` を変換したファイルを読み�
 | `hb/` | HarfBuzz の Wasm シェイパー用のモジュール（`shape` だけを公開する） |
 | `tools/convert.py` | Mecari のモデルを変換する |
 | `tools/dump_dict.cc`, `tools/dump_trie.cc`, `tools/gen_unicode.cc`, `tools/build_tools.sh` | 変換に使う道具（Mecari の辞書、特徴の目印の語、ICU の表を書き出す） |
-| `tools/make_font.py` | フォントに `Wasm`・`Mrs `（モデル）・ルビのグリフ・`Rby `（かなからルビのグリフへの表）を足す |
+| `tools/make_font.py` | フォントに `Wasm`・`Mrs `（モデル）・ルビのグリフ（4 つの幅）・`Rby `（かなからルビのグリフへの表）を足す |
 | `tools/meter.c` | HarfBuzz の関数の代わりを持つ WAMR の実行器。`shape` 1 回ごとの命令数と時間を測る |
 | `tools/compare_tokens.py`, `tools/compare_lattice.py`, `tools/check_features.py` | 移植版（`../mecari/`）との比べ合わせ |
 
@@ -35,7 +35,8 @@ Mecari の semiotic のうち数（整数、数字の棒読み、小数）と助
 大文字と小文字は、Unicode の完全な変換ではなく小文字化で代えた。
 ルビは語ごとに付け、Mecari の読みの割り当てのモデル（漢字 1 字ずつに分けるもの）は使わない。
 ルビは、かなと空白以外の字（漢字、数字、記号、英字）に載せる。読みが字幅より長いときは、隣の仮名や約物にルビ 1 字分まで掛け、
-足りない分は親文字の字間を広げる（`docs/feasibility-2-wasm-shaper.md` の 2h）。
+足りなければ幅を詰めたルビの字形（80%・65%・50%）を使い、それでも足りない分だけ親文字の字間を広げる
+（`docs/feasibility-2-wasm-shaper.md` の 2h）。
 
 ## 作り方
 
