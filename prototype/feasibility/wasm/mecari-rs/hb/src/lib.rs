@@ -241,8 +241,20 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
         if at + len > n {
             break;
         }
+        // The parts' spellings cover the word in order (十 二 over 12): where either side is kana, both must be the
+        // same kana, so that a part is not put over the wrong characters (百 四 十 ドル over ドル140).
         let spelled: usize = t.parts.iter().map(|p| p.spelling.chars().count()).sum();
-        if t.parts.len() > 1 && spelled == len && t.parts.iter().all(|p| !p.spelling.is_empty()) {
+        let lined_up = || {
+            let mut k = 0;
+            t.parts.iter().all(|p| {
+                p.spelling.chars().all(|c| {
+                    let (x, y) = (base[k], c as u32);
+                    k += 1;
+                    (is_kanji(x) && is_kanji(y)) || hira(x) == hira(y)
+                })
+            })
+        };
+        if t.parts.len() > 1 && spelled == len && t.parts.iter().all(|p| !p.spelling.is_empty()) && lined_up() {
             let mut k = 0;
             for p in &t.parts {
                 let m = p.spelling.chars().count();

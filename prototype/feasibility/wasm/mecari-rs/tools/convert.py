@@ -16,6 +16,11 @@ would otherwise need marisa-trie, gloop and ICU for:
   COMP  compositions of kana with a following voiced or semi-voiced mark
   SUFX  the counter suffix rules (SuffixWordVerbalizerData), byte for byte
   SALI  the salient context tokens (番号, 丁目, ...), one per line, from the feature extractor's marisa trie
+  MONY  the monetary data (JapaneseMonetaryDataBuffer) as text without the accents: a first line with the longest
+        symbol in bytes; a line per currency, "C", ISO code, subunit type, eurozone legacy (0/1), then the unit
+        pronunciations with and without the country and the subunit pronunciations with and without it ("-" for
+        none; parts separated by spaces); then a line per symbol, "F" (from the symbols trie) or "R" (from the
+        reverse symbols trie, key turned back), the symbol, its currency's line number and its verbalization type
 
 Layout: b'MRS1', u32 section count, then (4-byte name, u32 offset, u32 length) per section; sections are 8-byte
 aligned.
@@ -76,6 +81,47 @@ REPLACEMENTS = {
 }
 
 
+def string(b, t, i):
+    f = field(b, t, i)
+    if f is None:
+        return None
+    v = f + u32(b, f)
+    return b[v + 4:v + 4 + u32(b, v)].decode()
+
+
+def monetary(b, mo, tools, tmp):
+    def pron(t, i):
+        s = string(b, t, i)
+        if s is None:
+            return '-'
+        return ' '.join(part.split('_')[0] for part in s.split(' ') if part)
+    def scalar(t, i, fmt):
+        f = field(b, t, i)
+        return struct.unpack_from(fmt, b, f)[0] if f is not None else 0
+    lines = ['%d' % scalar(mo, 5, '<H')]
+    cs, cn = vec(b, mo, 0)
+    for k in range(cn):
+        t = cs + 4 * k
+        t += u32(b, t)
+        lines.append('\t'.join(['C', string(b, t, 0), str(scalar(t, 1, '<B')), str(scalar(t, 6, '<B'))] +
+                               [pron(t, i) for i in (2, 3, 4, 5)]))
+    for tag, sym_i, trie_i in (('F', 1, 2), ('R', 3, 4)):
+        ss, sn = vec(b, mo, sym_i)
+        ts, tn = vec(b, mo, trie_i)
+        tp = os.path.join(tmp, 'symbols.trie')
+        open(tp, 'wb').write(b[ts:ts + tn])
+        keys = subprocess.run([os.path.join(tools, 'dump_trie'), '-i', tp], check=True, capture_output=True).stdout
+        for line in keys.split(b'\n'):
+            if not line:
+                continue
+            kid, key = line.split(b'\t', 1)
+            if tag == 'R':
+                key = key[::-1]
+            cur, vt = struct.unpack_from('<HB', b, ss + 4 * int(kid))  # struct CurrencySymbol: u16, u8, padding
+            lines.append('%s\t%s\t%d\t%d' % (tag, key.decode(), cur, vt))
+    return ('\n'.join(lines) + '\n').encode()
+
+
 def main(model_path, tools, out_path):
     b = open(model_path, 'rb').read()
     if b[:6] == b'\xfd7zXZ\x00':
@@ -96,11 +142,15 @@ def main(model_path, tools, out_path):
     # the salient context tokens: the feature extractor config's field 1, a marisa trie
     ns = root(b, ns_s)
     tr_s, tr_n = vec(b, table(b, ns, 0), 1)
+    # the monetary data: the lattice populator config's field 3, a nested flatbuffer
+    mo_s, _ = vec(b, lp, 3)
+    mo = root(b, mo_s)
 
     with tempfile.TemporaryDirectory() as tmp:
         tp = os.path.join(tmp, 'salient.trie')
         open(tp, 'wb').write(b[tr_s:tr_s + tr_n])
         sali_sec = subprocess.run([os.path.join(tools, 'dump_trie'), tp], check=True, capture_output=True).stdout
+        mony_sec = monetary(b, mo, tools, tmp)
         mp, op = os.path.join(tmp, 'model.bin'), os.path.join(tmp, 'offsets.txt')
         open(mp, 'wb').write(b)
         open(op, 'w').write(''.join('%d %d\n' % p for p in parts))
@@ -185,7 +235,7 @@ def main(model_path, tools, out_path):
 
     sections = [(b'FEAT', b[ns_s:ns_s + ns_n]), (b'DICT', dict_sec), (b'UNIC', bytes(unic)),
                 (b'NORM', bytes(norm_sec)), (b'COMP', bytes(comp_sec)), (b'SUFX', bytes(sufx_sec)),
-                (b'SALI', sali_sec)]
+                (b'SALI', sali_sec), (b'MONY', mony_sec)]
     head = 8 + 12 * len(sections)
     off = (head + 7) & ~7
     table_bytes, body = bytearray(), bytearray()
