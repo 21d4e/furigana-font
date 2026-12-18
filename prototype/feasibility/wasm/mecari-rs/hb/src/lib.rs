@@ -12,6 +12,7 @@
 extern crate alloc;
 
 use alloc::string::String;
+use alloc::vec;
 use alloc::vec::Vec;
 use mecari_rs::Analyzer;
 use talc::{ClaimOnOom, Span, Talc, Talck};
@@ -119,6 +120,12 @@ fn is_kanji(c: u32) -> bool {
 }
 fn hira(c: u32) -> u32 {
     if (0x30A1..=0x30F6).contains(&c) { c - 0x60 } else { c }
+}
+
+/// Characters a reading may reach over: kana, the prolonged sound mark and punctuation.
+fn may_overhang(c: u32) -> bool {
+    matches!(c, 0x3041..=0x309F | 0x30A0..=0x30FF | 0x3001..=0x3003 | 0x3008..=0x3011 | 0x3014..=0x301F
+        | 0xFF01 | 0xFF08 | 0xFF09 | 0xFF0C | 0xFF0E | 0xFF1A | 0xFF1B | 0xFF1F | 0xFF5E | 0xFF61..=0xFF65)
 }
 
 /// A reading to draw: over the characters [begin, end) of the text.
@@ -240,8 +247,10 @@ pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32
     let n = c.length as usize;
     let mut text = String::with_capacity(4 * n);
     let mut clusters = Vec::with_capacity(n + 1);
+    let mut cps: Vec<u32> = Vec::with_capacity(n);
     for i in 0..n {
         let info = *c.info.add(i);
+        cps.push(info.codepoint);
         text.push(char::from_u32(info.codepoint).unwrap_or('\u{FFFD}'));
         clusters.push(info.cluster);
     }
@@ -270,15 +279,28 @@ pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32
     let extra: usize = rubies.iter().map(|r| r.kana.len()).sum();
     let mut oi: Vec<Info> = Vec::with_capacity(glyphs.len() + extra);
     let mut op: Vec<Pos> = Vec::with_capacity(glyphs.len() + extra);
+    // The characters that carry a reading; a reading may reach over a neighbour only if it carries none.
+    let mut covered = vec![false; n];
+    for r in &rubies {
+        for x in &mut covered[r.begin..r.end] {
+            *x = true;
+        }
+    }
+    let free = |i: usize| i < n && !covered[i] && may_overhang(cps[i]);
     // Clusters run forward (left to right): the glyphs of characters [b, e) are those with clusters in
-    // [clusters[b], clusters[e]).
+    // [clusters[b], clusters[e]). `pen` is where the next glyph starts; `ruby_end` where the last reading ends.
     let mut g = 0;
+    let mut pen: i32 = 0;
+    let mut ruby_end: i32 = i32::MIN;
     for r in &rubies {
         while g < glyphs.len() && glyphs[g].cluster < clusters[r.begin] {
             oi.push(glyphs[g]);
             op.push(pos[g]);
+            pen += pos[g].x_advance;
             g += 1;
         }
+        let base_start = pen;
+        let bf = oi.len();
         let mut w = 0;
         while g < glyphs.len() && glyphs[g].cluster < clusters[r.end] {
             oi.push(glyphs[g]);
@@ -286,21 +308,68 @@ pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32
             w += pos[g].x_advance;
             g += 1;
         }
-        // The kana: glyphs with no advance, centred above the base.
-        let first = oi.len();
+        let bl = oi.len();
+        let mut kana: Vec<(u32, i32)> = Vec::with_capacity(r.kana.len());
         let mut rw = 0;
         for &k in &r.kana {
             let gid = ruby_glyph(st.ruby, k);
-            if gid == 0 {
-                continue;
+            if gid != 0 {
+                let a = font_get_glyph_h_advance(font, gid);
+                kana.push((gid, a));
+                rw += a;
             }
+        }
+        if kana.is_empty() {
+            pen = base_start + w;
+            continue;
+        }
+        // Where the reading starts, relative to the base's start.
+        let mut left = (w - rw) / 2;
+        let ex = rw - w;
+        if ex > 0 {
+            // Over a neighbour that is kana or punctuation without a reading, the reading may reach by up to one
+            // of its own characters (as JIS X 4051 allows), not over the previous reading; the rest is made by
+            // spacing the base out, 1:2:1 (half a share before the first character and after the last).
+            let one = rw / kana.len() as i32;
+            let room_l = if r.begin > 0 && free(r.begin - 1) {
+                core::cmp::max(0, core::cmp::min(one, base_start - ruby_end))
+            } else {
+                0
+            };
+            let room_r = if free(r.end) { one } else { 0 };
+            let half = ex / 2;
+            let mut l = core::cmp::min(half, room_l);
+            let mut rr = core::cmp::min(ex - half, room_r);
+            rr = core::cmp::min(room_r, rr + (half - l));
+            l = core::cmp::min(room_l, l + (ex - l - rr));
+            let need = ex - l - rr;
+            if need > 0 {
+                let shares = op[bf..bl].iter().filter(|p| p.x_advance != 0).count() as i32;
+                if shares > 0 {
+                    let unit = need / shares;
+                    let mut extra = need - unit * shares;
+                    for p in &mut op[bf..bl] {
+                        if p.x_advance != 0 {
+                            let u = unit + if extra > 0 { 1 } else { 0 };
+                            extra -= if extra > 0 { 1 } else { 0 };
+                            p.x_offset += u / 2;
+                            p.x_advance += u;
+                            w += u;
+                        }
+                    }
+                }
+            }
+            left = -l;
+        }
+        // The kana: glyphs with no advance, placed from `left` (they follow the base, so the pen is at its end).
+        let mut x = left - w;
+        for (gid, a) in kana {
             oi.push(Info { codepoint: gid, mask: 0, cluster: clusters[r.begin], var1: 0, var2: 0 });
-            op.push(Pos { x_advance: 0, y_advance: 0, x_offset: rw, y_offset: 0, var: 0 });
-            rw += font_get_glyph_h_advance(font, gid);
+            op.push(Pos { x_advance: 0, y_advance: 0, x_offset: x, y_offset: 0, var: 0 });
+            x += a;
         }
-        for p in &mut op[first..] {
-            p.x_offset += -w + (w - rw) / 2;
-        }
+        pen = base_start + w;
+        ruby_end = core::cmp::max(ruby_end, base_start + left + rw);
     }
     while g < glyphs.len() {
         oi.push(glyphs[g]);
