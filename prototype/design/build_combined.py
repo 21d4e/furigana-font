@@ -421,7 +421,7 @@ for whole in (True, False):  # numbers: the teacher's reading of a run of digits
     for n, line in enumerate(open(test_path, encoding="utf-8")):
         if n < 130000 or n >= 150000:
             continue
-        toks = json.loads(line)["s"]
+        toks = [seg[:2] for seg in json.loads(line)["s"]]  # newer files add a word-start flag
         text = "".join(b for b, _ in toks)
         if not any(c in DIGITS for c in text) or any(ord(c) not in cmap for c in text):
             continue

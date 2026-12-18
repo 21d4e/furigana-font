@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from itertools import product
 
 SUBTABLE_RULES = 3000  # a class-based subtable holds about 3,500 short rules (64 KB)
+DISPATCH = int(__import__("os").environ.get("DISPATCH", 0))  # > 0: a Sweep step with more rows than this looks up in two levels
 
 
 @dataclass(eq=False)
@@ -163,7 +164,7 @@ class Sweep(_Pass):
 
     def fea(self):
         """(lines to put before the feature, the lookup to put inside it)"""
-        pre, body, n_to, plan = [], [], 0, []
+        pre, body, n_to, plan, dispatch = [], [], 0, [], []
         for step in self.steps:  # first every table, so that a cell skipped by one step is known with all the values it can hold
             tables = [(own, self._table(step, own)) for own in step.inputs]
             to = {}
@@ -174,24 +175,59 @@ class Sweep(_Pass):
             plan.append((step, tables, to))
         for step, _, to in plan:
             step.track.add(to)
+        n_d = 0
         for step, tables, to in plan:
             fallback = len(self._variants(step)) > 1
             for own, table in tables:
                 lines = []
-                for gone, rows in table:
-                    for combo, o in rows:
-                        if o is None and not fallback:
+                g = step.track.glyph(own)
+
+                def rule(combo, gone, o, lookup=None):
+                    back, ahead = self._context(step, combo, gone)
+                    if "[]" in back + ahead:  # a context no cell can hold
+                        return None
+                    if lookup is not None:
+                        return f"  sub {' '.join(back)} {g}' lookup {lookup} {' '.join(ahead)};"
+                    return f"  sub {' '.join(back)} {g}' lookup {to[o]} {' '.join(ahead)};" if o is not None else f"  ignore sub {' '.join(back)} {g}' {' '.join(ahead)};"
+
+                rows0 = [r for r in table[0][1] if r[1] is not None or fallback]
+                if DISPATCH and not fallback and len(step.reads) > 1 and len(rows0) > DISPATCH:
+                    # Two levels: the shaper tries the rules of a class table one by one, so one table of |A| x |B| rows
+                    # costs |A| x |B| tries per cell. Here the lookup in the pass sorts by the class of one read only and
+                    # calls a lookup that holds the rows of that class (all reads again, so that every rule of a table
+                    # puts the same class partition at each position and the table stays a class table). The read
+                    # sorted on is the nearest one: the rule of the first level then needs no class at the positions of
+                    # the other reads. With one variant (no read is optional) a missing read leaves the cell as it is
+                    # either way: no row matches, or the called lookup finds none.
+                    k0 = min(range(len(step.reads)), key=lambda k: abs(self._pos(step, step.reads[k])))
+                    by = {}
+                    for combo, o in rows0:
+                        by.setdefault(tuple(combo[k0]), []).append((combo, o))
+                    for key, rows in by.items():
+                        inner = [x for x in (rule(combo, frozenset(), o) for combo, o in rows) if x]
+                        if not inner:
                             continue
-                        back, ahead = self._context(step, combo, gone)
-                        if "[]" in back + ahead:  # a context no cell can hold
-                            continue
-                        g = step.track.glyph(own)
-                        lines.append(f"  sub {' '.join(back)} {g}' lookup {to[o]} {' '.join(ahead)};" if o is not None else f"  ignore sub {' '.join(back)} {g}' {' '.join(ahead)};")
+                        name = f"{self.name}_D{n_d}"
+                        n_d += 1
+                        dispatch.append(f"lookup {name} useExtension {{ lookupflag IgnoreBaseGlyphs UseMarkFilteringSet {{FILTER}};\n" + "\n".join(inner) + f"\n}} {name};")
+                        self.stats["rules"] += len(inner)
+                        top = rule(tuple(c if k == k0 else None for k, c in enumerate(rows[0][0])), frozenset(k for k in range(len(step.reads)) if k != k0), None, name)
+                        if top:
+                            lines.append(top)
+                else:
+                    for gone, rows in table:
+                        for combo, o in rows:
+                            if o is None and not fallback:
+                                continue
+                            x = rule(combo, gone, o)
+                            if x:
+                                lines.append(x)
                 for at in range(0, len(lines), SUBTABLE_RULES):
                     body += (["  subtable;"] if body else []) + lines[at : at + SUBTABLE_RULES]
                     self.stats["subtables"] += 1
                 self.stats["rules"] += len(lines)
         head = f"  lookup {self.name} useExtension {{ lookupflag IgnoreBaseGlyphs UseMarkFilteringSet {self.filter()};\n"
+        pre += [d.replace("{FILTER}", self.filter()) for d in dispatch]
         return pre, head + "\n".join(body) + f"\n  }} {self.name};"
 
 

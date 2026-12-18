@@ -1,12 +1,13 @@
 # Where does the shaping time go? Drop groups of lookups from the feature and time the rest.
+# usage (from prototype/): lookup_speed.py font.ttf labelled.jsonl   (font.ttf.fea next to the font; 3,000 test sentences)
 import re, io, time, sys
 from fontTools.ttLib import TTFont
 import uharfbuzz as hb
 sys.path.insert(0, "feasibility/distill"); from distill import load
-S = "/tmp/claude-0/s/873489782006/scratchpad"
-lines = [t for t, _ in load(S + "/corpus/tatoeba.jsonl", 3000, 130000)]
-names = [m.group(1) for m in re.finditer(r"(?m)^(?:  )?lookup ([A-Za-z0-9_.]+) (?:useExtension )?\{", open("build/combined-seg.ttf.fea").read())]
-f = TTFont("build/combined-seg.ttf"); g = f["GSUB"].table
+FONT, DATA = sys.argv[1:3]
+lines = [t for t, _ in load(DATA, 3000, 130000)]
+names = [m.group(1) for m in re.finditer(r"(?m)^(?:  )?lookup ([A-Za-z0-9_.]+) (?:useExtension )?\{", open(FONT + ".fea").read())]
+f = TTFont(FONT); g = f["GSUB"].table
 assert len(names) == len(g.LookupList.Lookup), (len(names), len(g.LookupList.Lookup))
 feat = g.FeatureList.FeatureRecord[0].Feature; full = list(feat.LookupListIndex)
 def run(label, keep):
