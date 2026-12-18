@@ -233,13 +233,25 @@ fn push_ruby(out: &mut Vec<Ruby>, base: &[u32], at: usize, kana: Vec<u32>) {
 /// The readings of a text, one per word (or per part of a word, where the dictionary spells the parts out).
 fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
     let mut out = Vec::new();
-    // The analyzer drops the text's leading white space; its words then cover the text's characters one to one.
-    let mut at = text.chars().take_while(|c| c.is_whitespace()).count();
+    // Each word says where it is in the text: the analyzer drops the white space between words, and normalizing
+    // can change the number of characters (ｶﾞ ガ, ㍻ 平成).
     for t in an.analyze(text) {
         let base: Vec<u32> = t.surface.chars().map(|c| c as u32).collect();
         let len = base.len();
-        if at + len > n {
-            break;
+        let at = t.begin as usize;
+        if t.end as usize > n || t.end <= t.begin {
+            continue;
+        }
+        if t.end as usize - at != len {
+            // the word's characters are not the text's one for one: its whole reading over all of them
+            let mut kana = Vec::new();
+            for p in &t.parts {
+                kana.extend(kana_of(&p.pron));
+            }
+            if !kana.is_empty() && base.iter().any(|&c| is_kanji(c)) {
+                out.push(Ruby { begin: at, end: t.end as usize, kana });
+            }
+            continue;
         }
         // The parts' spellings cover the word in order (十 二 over 12): where either side is kana, both must be the
         // same kana, so that a part is not put over the wrong characters (百 四 十 ドル over ドル140).
@@ -268,7 +280,6 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
             }
             push_ruby(&mut out, &base, at, kana);
         }
-        at += len;
     }
     out
 }

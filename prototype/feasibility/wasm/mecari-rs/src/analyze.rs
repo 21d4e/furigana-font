@@ -43,6 +43,10 @@ pub struct Node {
 pub struct Token {
     pub surface: String,
     pub parts: Vec<Part>,
+    /// Where the word is in the input, in characters: the surface is normalized (and white space between words
+    /// is dropped), so it may not be the input's characters one for one.
+    pub begin: u32,
+    pub end: u32,
 }
 
 struct Text {
@@ -496,7 +500,7 @@ impl<'a> Analyzer<'a> {
     }
 
     pub fn analyze(&self, input: &str) -> Vec<Token> {
-        let cps = self.uni.normalize(input);
+        let (cps, map) = self.uni.normalize_mapped(input);
         if cps.is_empty() {
             return Vec::new();
         }
@@ -778,7 +782,12 @@ impl<'a> Analyzer<'a> {
         path.into_iter()
             .map(|id| {
                 let nd = &lat.nodes[id];
-                Token { surface: String::from(t.slice(nd.sbegin, nd.end)), parts: nd.parts.clone() }
+                Token {
+                    surface: String::from(t.slice(nd.sbegin, nd.end)),
+                    parts: nd.parts.clone(),
+                    begin: map[nd.sbegin as usize],
+                    end: map[nd.end as usize],
+                }
             })
             .collect()
     }

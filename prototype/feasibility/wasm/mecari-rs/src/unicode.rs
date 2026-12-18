@@ -228,20 +228,43 @@ impl<'a> Unicode<'a> {
     /// NFC otherwise (only kana with a following voiced mark compose across code points here), the replacements,
     /// leading and trailing white space removed, and the two rewrites (ー between digits, = between katakana).
     pub fn normalize(&self, text: &str) -> Vec<u32> {
+        self.normalize_mapped(text).0
+    }
+
+    /// normalize, with where each code point of the result comes from in `text`: for each, the index (in
+    /// characters) of the first character it comes from, and one more entry, one past the last character used.
+    /// A character that becomes several gives each of them its index; a kana and a following voiced mark that
+    /// compose into one give it the kana's.
+    pub fn normalize_mapped(&self, text: &str) -> (Vec<u32>, Vec<u32>) {
         let mut out: Vec<u32> = Vec::with_capacity(text.len());
-        for ch in text.chars() {
+        let mut from: Vec<u32> = Vec::with_capacity(text.len());
+        let mut to: Vec<u32> = Vec::with_capacity(text.len());
+        for (i, ch) in text.chars().enumerate() {
             let c = ch as u32;
+            let i = i as u32;
+            let mut push = |out: &mut Vec<u32>, r: u32| {
+                let n = out.len();
+                self.push_composed(out, r);
+                if out.len() > n {
+                    from.push(i);
+                    to.push(i + 1);
+                } else if let Some(last) = to.last_mut() {
+                    *last = i + 1;
+                }
+            };
             match self.norm_lookup(c) {
                 Some(rep) => {
                     for r in core::str::from_utf8(rep).unwrap_or("").chars() {
-                        self.push_composed(&mut out, r as u32);
+                        push(&mut out, r as u32);
                     }
                 }
-                None => self.push_composed(&mut out, c),
+                None => push(&mut out, c),
             }
         }
         let start = out.iter().position(|&c| !self.is_whitespace(c)).unwrap_or(out.len());
         let end = out.iter().rposition(|&c| !self.is_whitespace(c)).map(|i| i + 1).unwrap_or(start);
+        let mut map: Vec<u32> = from[start..end].to_vec();
+        map.push(if end > start { to[end - 1] } else { 0 });
         let mut out: Vec<u32> = out[start..end].to_vec();
         let is_digit = |c: u32| self.props(c).gc == GC_ND;
         let is_kata = |c: u32| self.props(c).script == SC_KATAKANA;
@@ -255,7 +278,7 @@ impl<'a> Unicode<'a> {
                 out[i] = '・' as u32;
             }
         }
-        out
+        (out, map)
     }
 
     fn push_composed(&self, out: &mut Vec<u32>, c: u32) {
