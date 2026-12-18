@@ -393,7 +393,7 @@ fn match_unknown(t: &Text, from: u32) -> Option<u32> {
 }
 
 /// Mecari's VerbalizeAsciiLetter: the reading of a letter spelled out.
-pub(crate) fn ascii_letter_pron(c: u8) -> &'static str {
+fn ascii_letter_pron(c: u8) -> &'static str {
     const P: [&str; 26] = [
         "えー", "びー", "しー", "でぃー", "いー", "えふ", "じー", "えいち", "あい", "じぇー", "けー", "える", "えむ",
         "えぬ", "おー", "ぴー", "きゅー", "あーる", "えす", "てぃー", "ゆー", "ぶい", "だぶりゅー", "えっくす",
@@ -464,10 +464,6 @@ pub struct Analyzer<'a> {
     pub suffix: Option<Verbalizer<'a>>,
     /// The salient context tokens (section SALI: 番号, 丁目, ...), in the trie's order.
     pub salient: Vec<&'a str>,
-    /// The currencies and their symbols (section MONY), if the model has them.
-    pub money: Option<crate::money::MonetaryData<'a>>,
-    /// The time zones (section TZON), if the model has them.
-    pub time_zones: Option<crate::time::TimeZones<'a>>,
     /// When set, analyze() records every node's features in `debug_out`.
     pub debug: bool,
     pub debug_out: core::cell::RefCell<Vec<DebugNode>>,
@@ -494,8 +490,6 @@ impl<'a> Analyzer<'a> {
                 .and_then(|b| core::str::from_utf8(b).ok())
                 .map(|s| s.split('\n').filter(|x| !x.is_empty()).collect())
                 .unwrap_or_default(),
-            money: sec(b"MONY").and_then(crate::money::MonetaryData::new),
-            time_zones: sec(b"TZON").and_then(crate::time::TimeZones::new),
             debug: false,
             debug_out: core::cell::RefCell::new(Vec::new()),
         })
@@ -564,28 +558,7 @@ impl<'a> Analyzer<'a> {
         let mut sem_spans: Vec<(u32, u32)> = Vec::new();
         let spans = sm::find_numeric_spans(&t.cps, &ws);
         for (ty, bws, b, e, parts) in sm::populate_numbers(&t.cps, &spans) {
-            let parts: Vec<Part> = parts.iter().map(|p| Part { pron: String::from(p.pron), spelling: String::from(p.spelling) }).collect();
-            add_or_update(&mut lat, ty, bws, b, e, parts, &mut sem_spans);
-        }
-        // ratios and times of day (PopulateRatios, PopulateTimes; Mecari's fractions and base-prefixed digits are
-        // left out)
-        let latin: Vec<bool> = (0..n as usize).map(|i| t.props[i].script == SC_LATIN).collect();
-        let number: Vec<bool> = (0..n as usize).map(|i| matches!(t.props[i].gc, GC_ND | GC_NL | GC_NO)).collect();
-        let tt = crate::time::Text { cps: &t.cps, s: &t.s, off: &t.off, ws: &ws, cats: &t.cats, latin: &latin, number: &number };
-        let mut adds = crate::time::populate_ratios(&tt, &spans);
-        adds.extend(crate::time::populate(&tt, self.time_zones.as_ref(), &spans));
-        for (ty, bws, b, e, parts) in adds {
-            add_or_update(&mut lat, ty, bws, b, e, parts, &mut sem_spans);
-        }
-        // money (PopulateMoney; Mecari's dates, between times and money, are left out)
-        if let Some(md) = &self.money {
-            let boundary: Vec<bool> = (0..n as usize)
-                .map(|i| ws[i] || !matches!(t.cats[i], CAT_LATIN_L | CAT_CYRILLIC_L | CAT_GREEK_L))
-                .collect();
-            let mt = crate::money::Text { cps: &t.cps, s: &t.s, off: &t.off, ws: &ws, boundary: &boundary };
-            for (ty, bws, b, e, parts) in crate::money::populate(&mt, md, &spans) {
-                add_or_update(&mut lat, ty, bws, b, e, parts, &mut sem_spans);
-            }
+            add_or_update(&mut lat, ty, bws, b, e, &parts, &mut sem_spans);
         }
 
         // iteration mark
@@ -1451,7 +1424,7 @@ fn ws_slice(t: &Text, a: u32, b: u32) -> Vec<bool> {
 }
 
 /// SemioticLatticePopulator::PronsEqIgnoreSegmentation: the same readings, however they are split.
-fn prons_eq(parts: &[Part], new: &[Part]) -> bool {
+fn prons_eq(parts: &[Part], new: &[sm::P]) -> bool {
     let a: usize = parts.iter().map(|p| p.pron.len()).sum();
     let b: usize = new.iter().map(|p| p.pron.len()).sum();
     if a != b {
@@ -1466,7 +1439,7 @@ fn prons_eq(parts: &[Part], new: &[Part]) -> bool {
     let (ls, lp) = (parts.len() - 1, new.len() - 1);
     let (mut cs, mut cp) = (0usize, 0usize);
     let mut sp: &str = &parts[0].pron;
-    let mut pp: &str = &new[0].pron;
+    let mut pp: &str = new[0].pron;
     loop {
         if sp.len() == pp.len() {
             if sp != pp {
@@ -1477,7 +1450,7 @@ fn prons_eq(parts: &[Part], new: &[Part]) -> bool {
             }
             cp += 1;
             cs += 1;
-            pp = &new[cp].pron;
+            pp = new[cp].pron;
             sp = &parts[cs].pron;
         } else if sp.len() > pp.len() {
             match sp.strip_prefix(pp) {
@@ -1488,7 +1461,7 @@ fn prons_eq(parts: &[Part], new: &[Part]) -> bool {
                 return false;
             }
             cp += 1;
-            pp = &new[cp].pron;
+            pp = new[cp].pron;
         } else {
             match pp.strip_prefix(sp) {
                 Some(r) => pp = r,
@@ -1504,12 +1477,14 @@ fn prons_eq(parts: &[Part], new: &[Part]) -> bool {
 }
 
 /// SemioticLatticePopulator::AddOrUpdate.
-fn add_or_update(lat: &mut Lattice, ty: u8, bws: u32, b: u32, e: u32, new: Vec<Part>, spans: &mut Vec<(u32, u32)>) {
-    let to_parts = || new.clone();
+fn add_or_update(lat: &mut Lattice, ty: u8, bws: u32, b: u32, e: u32, new: &[sm::P], spans: &mut Vec<(u32, u32)>) {
+    let to_parts = || -> Vec<Part> {
+        new.iter().map(|p| Part { pron: String::from(p.pron), spelling: String::from(p.spelling) }).collect()
+    };
     let mut found = false;
     for k in 0..lat.begin_nodes[bws as usize].len() {
         let x = lat.begin_nodes[bws as usize][k] as usize;
-        if lat.nodes[x].end == e && prons_eq(&lat.nodes[x].parts, &new) && lat.nodes[x].sem == 0 {
+        if lat.nodes[x].end == e && prons_eq(&lat.nodes[x].parts, new) && lat.nodes[x].sem == 0 {
             lat.nodes[x].parts = to_parts();
             lat.nodes[x].sem = ty;
             if !spans.contains(&(bws, e)) {

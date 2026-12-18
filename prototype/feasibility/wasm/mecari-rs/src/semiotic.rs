@@ -261,11 +261,6 @@ fn mul10(ip: &mut Vec<u8>, fp: &mut Vec<u8>) {
 
 /// VerbalizeDecimalFromDigits(omit_nil_frac_part = false, omit_trailing_frac_part_zeroes = false).
 pub fn decimal(int_part: &[u8], frac_part: &[u8], quantity: &[u32]) -> Option<Vec<P>> {
-    decimal_omit(int_part, frac_part, quantity, false, false)
-}
-
-/// VerbalizeDecimalFromDigits.
-pub fn decimal_omit(int_part: &[u8], frac_part: &[u8], quantity: &[u32], omit_nil_frac: bool, omit_trailing_zeroes: bool) -> Option<Vec<P>> {
     let mut ip: Vec<u8> = int_part.to_vec();
     let mut fp: Vec<u8> = frac_part.to_vec();
     let mut q: Vec<u32> = quantity.to_vec();
@@ -296,8 +291,7 @@ pub fn decimal_omit(int_part: &[u8], frac_part: &[u8], quantity: &[u32], omit_ni
             fp.clear();
         }
     }
-    let has_frac_digits = if omit_nil_frac { !is_empty_or_all_zero(&fp) } else { !fp.is_empty() };
-    if !has_frac_digits {
+    if fp.is_empty() {
         if !q.is_empty() {
             // MultiplyByQuantity
             if is_empty_or_all_zero(&ip) {
@@ -343,11 +337,6 @@ pub fn decimal_omit(int_part: &[u8], frac_part: &[u8], quantity: &[u32], omit_ni
         }
     }
     out.push(DOT);
-    if omit_trailing_zeroes {
-        while fp.len() > 1 && fp[fp.len() - 1] == 0 {
-            fp.pop();
-        }
-    }
     for &d in &fp {
         if d == 0 && use_zero_rei {
             out.push(ZERO_REI);
@@ -932,7 +921,7 @@ pub fn type_name(t: u8) -> &'static str {
         DIGITS_ZERO_REI_S => "DIGITS_ZERO_REI_S",
         DIGITS_ZERO_MARU_S => "DIGITS_ZERO_MARU_S",
         DECIMAL_S => "DECIMAL_S",
-        _ => crate::money::type_name(t).or(crate::time::type_name(t)).unwrap_or("NONE"),
+        _ => "NONE",
     }
 }
 
