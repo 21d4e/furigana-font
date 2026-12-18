@@ -141,6 +141,24 @@ fn ruby_glyph(map: &[u8], cp: u32, level: usize) -> u32 {
 fn is_kanji(c: u32) -> bool {
     !matches!(c, 0x3041..=0x309F | 0x30A0..=0x30FF | 0x31F0..=0x31FF | 0xFF66..=0xFF9F | 0x20 | 0x3000 | 0x09..=0x0D)
 }
+/// Digits and symbols that are not kanji: 0-9, ０-９, ½, ², %, ＝, −, $ and the like. They get no reading of their
+/// own (a long reading over a narrow digit is what spreads the text out); letters, kanji and 々 〆 〇 still do.
+fn is_digit_or_symbol(c: u32) -> bool {
+    match c {
+        0x41..=0x5A | 0x61..=0x7A | 0xFF21..=0xFF3A | 0xFF41..=0xFF5A => false,
+        0x21..=0x7E | 0xA1..=0xBF | 0xD7 | 0xF7 | 0xFF01..=0xFF5E | 0xFFE0..=0xFFEE => true,
+        0x2000..=0x2BFF => true, // punctuation, super/subscripts, currency, number forms, arrows, math, shapes
+        0x3000..=0x3004 | 0x3008..=0x303F => true, // CJK punctuation (but 々 〆 〇)
+        _ => false,
+    }
+}
+/// Characters that take a reading: not kana, not white space, not a digit or a symbol.
+fn takes_ruby(c: u32) -> bool {
+    is_kanji(c) && !is_digit_or_symbol(c)
+}
+fn is_latin_letter(c: u32) -> bool {
+    matches!(c, 0x41..=0x5A | 0x61..=0x7A | 0xFF21..=0xFF3A | 0xFF41..=0xFF5A)
+}
 fn hira(c: u32) -> u32 {
     if (0x30A1..=0x30F6).contains(&c) { c - 0x60 } else { c }
 }
@@ -195,7 +213,7 @@ fn split(runs: &[(usize, usize, bool)], base: &[u32], kana: &[u32], r: usize, k:
 /// where the parts end; otherwise the word's kanji, from first to last, get the whole reading but for the kana
 /// it spells out at either end.
 fn push_ruby(out: &mut Vec<Ruby>, base: &[u32], at: usize, kana: Vec<u32>) {
-    if kana.is_empty() || !base.iter().any(|&c| is_kanji(c)) {
+    if kana.is_empty() || !base.iter().any(|&c| takes_ruby(c)) {
         return;
     }
     let mut runs: Vec<(usize, usize, bool)> = Vec::new();
@@ -210,7 +228,7 @@ fn push_ruby(out: &mut Vec<Ruby>, base: &[u32], at: usize, kana: Vec<u32>) {
     if runs.len() <= 8 && split(&runs, base, &kana, 0, 0, &mut cut) {
         cut.push(kana.len());
         for (i, &(b, e, kanji)) in runs.iter().enumerate() {
-            if kanji {
+            if kanji && base[b..e].iter().any(|&c| takes_ruby(c)) {
                 out.push(Ruby { begin: at + b, end: at + e, kana: kana[cut[i]..cut[i + 1]].to_vec() });
             }
         }
@@ -225,7 +243,7 @@ fn push_ruby(out: &mut Vec<Ruby>, base: &[u32], at: usize, kana: Vec<u32>) {
         e -= 1;
         ke -= 1;
     }
-    if b < e && kb < ke {
+    if b < e && kb < ke && base[b..e].iter().any(|&c| takes_ruby(c)) {
         out.push(Ruby { begin: at + b, end: at + e, kana: kana[kb..ke].to_vec() });
     }
 }
@@ -248,10 +266,37 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
             for p in &t.parts {
                 kana.extend(kana_of(&p.pron));
             }
-            if !kana.is_empty() && base.iter().any(|&c| is_kanji(c)) {
+            if !kana.is_empty() && base.iter().any(|&c| takes_ruby(c)) {
                 out.push(Ruby { begin: at, end: t.end as usize, kana });
             }
             continue;
+        }
+        // A word with digits or symbols in it (100万, 12:00p.m., １日): the digits get no reading. Where the last parts
+        // spell the end of the word (万 of 100万), only they are read, over those characters; where nothing but
+        // letters would be read (p.m. of 12:00p.m.), the word gets no reading; otherwise its whole reading stays.
+        if base.iter().any(|&c| is_digit_or_symbol(c)) {
+            if !base.iter().any(|&c| takes_ruby(c) && !is_latin_letter(c)) {
+                continue;
+            }
+            let mut k = len;
+            let mut kana = Vec::new();
+            for p in t.parts.iter().rev() {
+                let sp: Vec<u32> = p.spelling.chars().map(|c| c as u32).collect();
+                if sp.is_empty() || sp.len() > k || base[k - sp.len()..k] != sp[..] || sp.iter().any(|&c| is_digit_or_symbol(c)) {
+                    break;
+                }
+                k -= sp.len();
+                let mut pk = kana_of(&p.pron);
+                pk.extend(kana);
+                kana = pk;
+                if base[..k].iter().all(|&c| is_digit_or_symbol(c) || c == 0x20 || c == 0x3000) {
+                    break;
+                }
+            }
+            if k < len && base[..k].iter().all(|&c| is_digit_or_symbol(c) || c == 0x20 || c == 0x3000) {
+                push_ruby(&mut out, &base[k..], at + k, kana);
+                continue;
+            }
         }
         // The parts' spellings cover the word in order (十 二 over 12): where either side is kana, both must be the
         // same kana, so that a part is not put over the wrong characters (百 四 十 ドル over ドル140).
