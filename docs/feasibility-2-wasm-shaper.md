@@ -645,7 +645,7 @@ Mecari は「1/2」の形に分数と日付の両方の候補を足し、点数�
 ## 再現
 
 `prototype/feasibility/wasm/` の `gen_table.py`、`shaper.c`、`embed.py`、`drive.c`、`demo_probe.js` を使う。
-HarfBuzz と wasm-micro-runtime は、`docs/wasm-shaper.md` の手順でビルドする（`-DWAMR_BUILD_INSTRUCTION_METERING=1` と `-Dwasm=enabled`）。
+HarfBuzz と wasm-micro-runtime は、HarfBuzz のリポジトリの `docs/wasm-shaper.md` の手順でビルドする（`-DWAMR_BUILD_INSTRUCTION_METERING=1` と `-Dwasm=enabled`）。
 
 2e は次のとおり（`prototype/` から）。binaryen（version_129）の `wasm-merge`・`wasm-dis`・`wasm-as`、wasm32 を出せる clang と wasm-ld、
 HarfBuzz の Wasm シェイパーを使う。`run` は libiwasm に、`shape_json` は Wasm つきでビルドした libharfbuzz にリンクする。

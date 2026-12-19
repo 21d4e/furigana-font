@@ -7,6 +7,7 @@
 set -e
 GLOOP=${GLOOP:-/home/user/abseil/gloop}
 OUT=${OUT:-.}
+mkdir -p "$OUT"
 # gloop wants Clang 22 and libc++; its ShrunkArray only needs a few helpers, which stub/mini.h provides.
 sed -e 's|#include "gloop/base/port.h"|#include "mini.h"|; s|#include "gloop/util/bits/bits.h"||;' \
     -e 's|#include "gloop/util/endian/endian.h"||; s|#include "gloop/enforce_gloop_support.h"||;' \

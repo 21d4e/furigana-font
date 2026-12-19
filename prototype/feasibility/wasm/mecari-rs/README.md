@@ -53,10 +53,16 @@ Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助
 
 ## 作り方
 
-`prototype/` から。モデルは 2e と同じく公開デモから取る。
+`prototype/` から。Python の環境（`.venv`、fontTools）は `prototype/README.md` のとおり。モデルは 2e と同じく公開デモから取る。
 
 ```bash
 curl -sSfL -o build/mecari_readings.bin.xz https://google.github.io/mecari/models/mecari_readings.bin.xz
+```
+
+元にするフォント（さわらび明朝 1.082、Google Fonts の配布物）：
+
+```bash
+curl -sSfL -o build/SawarabiMincho-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/sawarabimincho/SawarabiMincho-Regular.ttf
 ```
 
 変換の道具（Linux、一度だけ）：
