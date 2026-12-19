@@ -571,17 +571,19 @@ impl<'a> Analyzer<'a> {
             let parts: Vec<Part> = parts.iter().map(|p| Part { pron: String::from(p.pron), spelling: String::from(p.spelling) }).collect();
             add_or_update(&mut lat, ty, bws, b, e, parts, &mut sem_spans);
         }
-        // ratios and times of day (PopulateRatios, PopulateTimes; Mecari's fractions and base-prefixed digits are
-        // left out)
+        // fractions, ratios, times of day and dates (PopulateFractions, PopulateRatios, PopulateTimes, PopulateDates;
+        // Mecari's base-prefixed digits are left out)
         let latin: Vec<bool> = (0..n as usize).map(|i| t.props[i].script == SC_LATIN).collect();
         let number: Vec<bool> = (0..n as usize).map(|i| matches!(t.props[i].gc, GC_ND | GC_NL | GC_NO)).collect();
         let tt = crate::time::Text { cps: &t.cps, s: &t.s, off: &t.off, ws: &ws, cats: &t.cats, latin: &latin, number: &number };
-        let mut adds = crate::time::populate_ratios(&tt, &spans);
+        let mut adds = crate::date::populate_fractions(&tt, &spans);
+        adds.extend(crate::time::populate_ratios(&tt, &spans));
         adds.extend(crate::time::populate(&tt, self.time_zones.as_ref(), &spans));
+        adds.extend(crate::date::populate_dates(&tt, &spans));
         for (ty, bws, b, e, parts) in adds {
             add_or_update(&mut lat, ty, bws, b, e, parts, &mut sem_spans);
         }
-        // money (PopulateMoney; Mecari's dates, between times and money, are left out)
+        // money (PopulateMoney)
         if let Some(md) = &self.money {
             let boundary: Vec<bool> = (0..n as usize)
                 .map(|i| ws[i] || !matches!(t.cats[i], CAT_LATIN_L | CAT_CYRILLIC_L | CAT_GREEK_L))
@@ -838,6 +840,7 @@ impl<'a> Analyzer<'a> {
             }
             let s = t.slice(nx.sbegin, nx.end);
             nx.sem == sm::INTEGER
+                || nx.sem == crate::date::FRACTION
                 || nx.sem == sm::DECIMAL
                 || (s == "何" && nx.parts.len() == 1 && (nx.parts[0].pron == "なに" || nx.parts[0].pron == "なん"))
                 || s.contains('数')
