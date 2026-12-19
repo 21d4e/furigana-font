@@ -38,6 +38,7 @@ Mecari のモデル `mecari_readings.bin` を変換したファイルを読み�
 | `tools/make_font.py` | フォントに `Wasm`・`Mrs `（モデル）・ルビのグリフ（4 つの幅）・`Rby `（かなからルビのグリフへの表）を足す |
 | `tools/meter.c` | HarfBuzz の関数の代わりを持つ WAMR の実行器。`shape` 1 回ごとの命令数と時間を測る |
 | `tools/compare_tokens.py`, `tools/compare_lattice.py`, `tools/check_features.py` | 移植版（`../mecari/`）との比べ合わせ |
+| `eval/` | docs の数字の測り直し：測る道具の作り方、文の組、全部の組を動かして比べるスクリプト（`eval/README.md`） |
 
 ## 書き直していないもの
 
@@ -107,18 +108,16 @@ rustup target add wasm32-unknown-unknown
 .venv/bin/python feasibility/wasm/mecari-rs/tools/make_font.py build/SawarabiMincho-Regular.ttf feasibility/wasm/mecari-rs/hb/target/wasm32-unknown-unknown/release/mecari_hb.wasm build/mecari-rs.bin build/mecari-rs.ttf
 ```
 
-命令数（`run.c` の頭に書いた、残りの命令数を返す WAMR にリンクする）と、実物の HarfBuzz での整形：
+docs の 2f〜2q の数字を全部の組で測り直すには、`eval/README.md` の手順を使う（測る道具の作り方、文の組、比べ合わせ）。1 つのファイルだけを見るときは、以下のとおり。
+
+命令数と、実物の HarfBuzz での整形（`meter` と `shape_json` は `eval/build_runtime.sh` が `$HOME/mecari-runtime/bin` に作る。`meter` は残りの命令数を返す WAMR にリンクしてある）：
 
 ```bash
-gcc -O2 -I/opt/wamr/include feasibility/wasm/mecari-rs/tools/meter.c path/to/counting/libiwasm.a -lm -lpthread -ldl -o meter
+PERLINE=1 ~/mecari-runtime/bin/meter feasibility/wasm/mecari-rs/hb/target/wasm32-unknown-unknown/release/mecari_hb.wasm build/mecari-rs.bin lines.txt > ruby.jsonl
 ```
 
 ```bash
-PERLINE=1 ./meter feasibility/wasm/mecari-rs/hb/target/wasm32-unknown-unknown/release/mecari_hb.wasm build/mecari-rs.bin lines.txt > ruby.jsonl
-```
-
-```bash
-./shape_json build/mecari-rs.ttf lines.txt 4 > shaped.jsonl
+~/mecari-runtime/bin/shape_json build/mecari-rs.ttf lines.txt 4 > shaped.jsonl
 ```
 
 移植版との比べ合わせ（移植版の `run` を `TOKENS=1` で動かした出力が正解）：

@@ -682,4 +682,4 @@ gcc -O2 -I/opt/wamr/include feasibility/wasm/meter.c -L/opt/wamr/lib -liwasm -o 
 ./meter feasibility/wasm/lattice-meter.wasm build/dic.bin build/mdl.bin text.txt 32 10 100 1000 4000
 ```
 
-2f〜2q は `prototype/feasibility/wasm/mecari-rs/README.md` の「作り方」のとおり。
+2f〜2q は `prototype/feasibility/wasm/mecari-rs/README.md` の「作り方」のとおり。数字の測り直し（測る道具、文の組、比べ合わせ）は `prototype/feasibility/wasm/mecari-rs/eval/README.md` のとおりで、2026-12-19 にきれいな clone から 2q の数字が出ることを確かめた。
