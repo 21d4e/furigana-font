@@ -1,0 +1,28 @@
+Chromium 158.0.8127.88
+strip-none.ttf
+  caret                          400/400 (worst 0.0 px)
+  letter-spacing 3px             400/400 (worst 0.0 px)
+  justify                        400/400 (worst 0.0 px)
+  justify inter-character        400/400 (worst 0.0 px)
+  click puts the caret right     1790/1790
+  layout ms                      112
+  PDF text: lines found whole    200/200
+  PDF bytes                      229506
+strip-lig.ttf
+  caret                          400/400 (worst 0.0 px)
+  letter-spacing 3px             400/400 (worst 0.0 px)
+  justify                        400/400 (worst 0.0 px)
+  justify inter-character        400/400 (worst 0.0 px)
+  click puts the caret right     1790/1790
+  layout ms                      122
+  PDF text: lines found whole    200/200
+  PDF bytes                      218782
+strip-null.ttf
+  caret                          400/400 (worst 0.0 px)
+  letter-spacing 3px             400/400 (worst 0.0 px)
+  justify                        400/400 (worst 0.0 px)
+  justify inter-character        400/400 (worst 0.0 px)
+  click puts the caret right     1790/1790
+  layout ms                      113
+  PDF text: lines found whole    200/200
+  PDF bytes                      218782

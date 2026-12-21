@@ -52,6 +52,8 @@ args = [a for a in args if a != "--stations"]
 base_path, out_path, min_gain, test_path, *train_paths = args
 t0 = time.time()
 guard = tuple(map(float, os.environ["GUARD"].split(","))) if os.environ.get("GUARD") else None  # support,purity (word_track.py)
+STRIP = os.environ.get("STRIP")  # take the cells out again once the readings are chosen: "lig" (character + cells -> character) or "null" (delete them)
+assert STRIP in (None, "", "lig", "null")
 SEGMENT = bool(os.environ.get("SEGMENT"))  # cut the text into words on the tape (segmenter.py) and let rules see the cuts
 if SEGMENT:
     wdata = wt.load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in wt.load(p)]
@@ -176,6 +178,8 @@ if SEGMENT:
     x3, x2 = X3.glyphs(), X2.glyphs()
     x_all = x3 + x2 + X1.glyphs()
     cells += x_all
+if STRIP == "lig":
+    cells.append("tBLANK")
 for c in cells:
     add(c, TTGlyphPen(None).glyph(), 0)
 digit_ruby = {}  # glyph -> ruby
@@ -309,6 +313,16 @@ if SEGMENT:
     seg_stats.update(cells=len(x_all), **{p.name: p.stats for p in seg_passes})
 everything = base_glyphs + list(names) + list(digit_ruby)
 fea.append(f"table GDEF {{ GlyphClassDef {cls(everything)}, , {cls(cells)}, ; }} GDEF;")
+strip = []
+if STRIP == "null":
+    strip = ["  lookup STRIP useExtension { lookupflag 0;\n" + "\n".join(f"  sub {c} by NULL;" for c in cells) + "\n  } STRIP;"]
+elif STRIP == "lig":  # every character has the same number of cells: all to one blank, the blanks to one, and that into the character
+    per_char = 5 if SEGMENT else 2
+    strip = [
+        f"  lookup BLANK useExtension {{ lookupflag 0; sub {cls(c for c in cells if c != 'tBLANK')} by tBLANK; }} BLANK;",
+        f"  lookup FOLD useExtension {{ lookupflag 0; sub {' '.join(['tBLANK'] * per_char)} by tBLANK; }} FOLD;",
+        "  lookup STRIP useExtension { lookupflag 0;\n" + "\n".join(f"  sub {g} tBLANK by {g};" for g in everything) + "\n  } STRIP;",
+    ]
 fea.append("feature rclt {\n  lookup EXPAND;")
 fea += seg_lookups
 fea += [body for _, body in num_fea]
@@ -322,6 +336,7 @@ for grp, flag in ((specific, "IgnoreMarks"), (cut_rules, "UseMarkFilteringSet @X
         nlookups += 1
         parts = ["\n".join(grp[at : at + CHUNK]) for at in range(0, len(grp), CHUNK)]
         fea.append(f"  lookup READINGS{nlookups} useExtension {{ lookupflag {flag};\n" + "\n  subtable;\n".join(parts) + f"\n  }} READINGS{nlookups};")
+fea += strip
 fea.append("} rclt;")
 open(out_path + ".fea", "w").write("\n".join(fea))
 font.tables.pop("GSUB", None)
@@ -444,6 +459,15 @@ if stations:
         ok = sum(canon("".join(kana(said(g)) or c for g, c in zip(shown(n + "駅に着いた。", whole), n))) in r for n, r in gold.items())
         print(f"station names right ({'whole line' if whole else 'Chromium runs'}): {ok / len(gold):.1%} of {len(gold)} names the base font can show")
 lines = [t for t, _ in test[:3000]]
+glyphs = 0
+for t in lines:
+    buf = hb.Buffer()
+    buf.add_str(t)
+    buf.guess_segment_properties()
+    hb.shape(hbfont, buf)
+    glyphs += len(buf.glyph_infos)
+print(f"glyphs per character after shaping: {glyphs / sum(map(len, lines)):.3f}")
+assert not STRIP or glyphs == sum(map(len, lines)), "cells are left"
 for label, feats in (("rules on", {}), ("rules off", {"rclt": False})):
     bufs = []
     t0 = time.perf_counter()
