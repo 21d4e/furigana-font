@@ -1,0 +1,41 @@
+# dict_eval.py labelled.jsonl words.jsonl <policy>
+none, s = 0.5: 0 words, 29001 rules, 5810 (kanji, reading) pairs
+  whole line, hide below 0: shown 100.0%, wrong 1893 of 90405 kanji (runs of 1 / 2 / 3+: 659 / 701 / 533)
+  whole line, hide below 0.8: shown 98.3%, wrong 1339 of 90405 kanji (runs of 1 / 2 / 3+: 425 / 508 / 406)
+  Chromium runs, hide below 0: shown 100.0%, wrong 4870 of 90405 kanji (runs of 1 / 2 / 3+: 3440 / 777 / 653)
+  Chromium runs, hide below 0.8: shown 94.5%, wrong 2747 of 90405 kanji (runs of 1 / 2 / 3+: 1678 / 571 / 498)
+  held-out words (9554), hide below 0: right 52.4%, wrong 47.6%, part or all bare 0.0%
+  held-out words (9554), hide below 0.8: right 49.2%, wrong 26.5%, part or all bare 24.3%
+  held-out common words (313), hide below 0: right 63.3%, wrong 36.7%, part or all bare 0.0%
+  held-out common words (313), hide below 0.8: right 59.4%, wrong 24.6%, part or all bare 16.0%
+  the teacher itself on the held-out words: right 89.5%
+teacher, s = 0.5: 148348 words, 87070 rules, 15095 (kanji, reading) pairs
+  whole line, hide below 0: shown 100.0%, wrong 1327 of 90405 kanji (runs of 1 / 2 / 3+: 569 / 416 / 342)
+  whole line, hide below 0.8: shown 98.4%, wrong 896 of 90405 kanji (runs of 1 / 2 / 3+: 329 / 295 / 272)
+  Chromium runs, hide below 0: shown 100.0%, wrong 4424 of 90405 kanji (runs of 1 / 2 / 3+: 3443 / 532 / 449)
+  Chromium runs, hide below 0.8: shown 94.1%, wrong 2341 of 90405 kanji (runs of 1 / 2 / 3+: 1590 / 392 / 359)
+  held-out words (9554), hide below 0: right 72.3%, wrong 27.7%, part or all bare 0.0%
+  held-out words (9554), hide below 0.8: right 70.9%, wrong 22.9%, part or all bare 6.2%
+  held-out common words (313), hide below 0: right 82.7%, wrong 17.3%, part or all bare 0.0%
+  held-out common words (313), hide below 0.8: right 82.4%, wrong 13.4%, part or all bare 4.2%
+  the teacher itself on the held-out words: right 89.5%
+agree, s = 0.5: 133349 words, 76215 rules, 13406 (kanji, reading) pairs
+  whole line, hide below 0: shown 100.0%, wrong 1329 of 90405 kanji (runs of 1 / 2 / 3+: 567 / 417 / 345)
+  whole line, hide below 0.8: shown 98.5%, wrong 919 of 90405 kanji (runs of 1 / 2 / 3+: 342 / 301 / 276)
+  Chromium runs, hide below 0: shown 100.0%, wrong 4403 of 90405 kanji (runs of 1 / 2 / 3+: 3434 / 516 / 453)
+  Chromium runs, hide below 0.8: shown 94.2%, wrong 2378 of 90405 kanji (runs of 1 / 2 / 3+: 1623 / 396 / 359)
+  held-out words (9554), hide below 0: right 72.9%, wrong 27.1%, part or all bare 0.0%
+  held-out words (9554), hide below 0.8: right 71.9%, wrong 22.2%, part or all bare 5.9%
+  held-out common words (313), hide below 0: right 82.7%, wrong 17.3%, part or all bare 0.0%
+  held-out common words (313), hide below 0.8: right 82.1%, wrong 12.8%, part or all bare 5.1%
+  the teacher itself on the held-out words: right 89.5%
+dictionary, s = 0.5: 147276 words, 87527 rules, 16264 (kanji, reading) pairs
+  whole line, hide below 0: shown 100.0%, wrong 1380 of 90405 kanji (runs of 1 / 2 / 3+: 594 / 438 / 348)
+  whole line, hide below 0.8: shown 98.4%, wrong 950 of 90405 kanji (runs of 1 / 2 / 3+: 357 / 313 / 280)
+  Chromium runs, hide below 0: shown 100.0%, wrong 4410 of 90405 kanji (runs of 1 / 2 / 3+: 3437 / 517 / 456)
+  Chromium runs, hide below 0.8: shown 94.1%, wrong 2367 of 90405 kanji (runs of 1 / 2 / 3+: 1616 / 384 / 367)
+  held-out words (9554), hide below 0: right 73.5%, wrong 26.5%, part or all bare 0.0%
+  held-out words (9554), hide below 0.8: right 72.0%, wrong 21.6%, part or all bare 6.4%
+  held-out common words (313), hide below 0: right 83.4%, wrong 16.6%, part or all bare 0.0%
+  held-out common words (313), hide below 0.8: right 82.7%, wrong 11.8%, part or all bare 5.4%
+  the teacher itself on the held-out words: right 89.5%
