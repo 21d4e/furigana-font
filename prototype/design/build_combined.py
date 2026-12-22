@@ -55,7 +55,7 @@ guard = tuple(map(float, os.environ["GUARD"].split(","))) if os.environ.get("GUA
 STRIP = os.environ.get("STRIP")  # take the cells out again once the readings are chosen: "lig" (character + cells -> character) or "null" (delete them)
 assert STRIP in (None, "", "lig", "null")
 BARE = "?"  # the reading of a kanji shown without ruby because no rule is sure
-HIDE, HIDE_S = float(os.environ.get("HIDE") or 0), float(os.environ.get("HIDE_S") or 0.5)  # least score of a rule whose reading is shown (confidence.py)
+HIDE, HIDE_S = float(os.environ.get("HIDE") or 0.8), float(os.environ.get("HIDE_S") or 0.5)  # least score of a rule whose reading is shown (confidence.py); HIDE=0 shows every reading
 SEGMENT = bool(os.environ.get("SEGMENT"))  # cut the text into words on the tape (segmenter.py) and let rules see the cuts
 if SEGMENT:
     wdata = wt.load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in wt.load(p)]
