@@ -12,7 +12,6 @@ from collections import Counter, defaultdict
 
 import word_track as wt
 from chromium_view import views
-from confidence import winner
 
 G = {}
 
@@ -24,58 +23,72 @@ def bucket(k, n, right):
     return (-1 if k is None else k[0], size, 0 if p < 0.6 else 1 if p < 0.8 else 2 if p < 0.95 else 3 if p < 1 else 4)
 
 
-def tallies(data, model, order):
-    """{(kanji, rule): [token right, token n, type right, type n]}"""
-    out, seen = defaultdict(lambda: [0, 0, 0, 0]), set()
-    for text, labels in data:
+def _part(part):
+    """everything about the kanji of one part: the model, what it does inside, and what models learned without each fold do on that fold"""
+    data, fold_of, order, guard, K, parts = G["args"]
+    occ, first = defaultdict(list), {}  # kanji -> [(reading, keys, fold, run, place in the run)]
+    for n, (text, labels) in enumerate(data):
         for a, b in wt.runs(text):
-            run = text[a:b]
             for i in range(a, b):
-                lab = labels[i]
-                if lab is None or text[i] not in model:
-                    continue
-                default, table = model[text[i]]
-                k = winner(table, text, i, set(), order)
-                ok = (default if k is None else table[k]) == lab
-                c = out[text[i], k]
-                c[0] += ok
-                c[1] += 1
-                if (text[i], k, run, i - a, ok) not in seen:
-                    seen.add((text[i], k, run, i - a, ok))
-                    c[2] += ok
-                    c[3] += 1
-    return dict(out)
+                c = text[i]
+                if ord(c) % parts == part and labels[i] is not None:
+                    first.setdefault(c, (n, i))
+                    occ[c].append((labels[i], dict(wt.keys(text, i, set(), order)), fold_of[n], text[a:b], i - a))
+
+    def tallies(items, default, table):
+        """{rule: [token right, token n, type right, type n]}"""
+        out, seen = defaultdict(lambda: [0, 0, 0, 0]), set()
+        for lab, ks, _, run, at in items:
+            k = max(((t, key) for t, key in ks.items() if (t, key) in table), default=None, key=lambda k: k[0])
+            ok = (default if k is None else table[k]) == lab
+            c = out[k]
+            c[0] += ok
+            c[1] += 1
+            if (k, run, at, ok) not in seen:
+                seen.add((k, run, at, ok))
+                c[2] += ok
+                c[3] += 1
+        return out
+
+    model, inside, own, like = {}, {}, {}, defaultdict(lambda: [0, 0, 0, 0])
+    for kanji, items in occ.items():
+        model[kanji] = wt.learn_kanji([x[:2] for x in items], order, 1, guard)
+        inside.update({(kanji, k): c for k, c in tallies(items, *model[kanji]).items()})
+        for j in range(K):
+            learn, unseen = [x for x in items if x[2] != j], [x for x in items if x[2] == j]
+            if not learn or not unseen:
+                continue
+            m = wt.learn_kanji([x[:2] for x in learn], order, 1, guard)
+            known = tallies(learn, *m)
+            for k, c in tallies(unseen, *m).items():
+                right, n, *_ = known.get(k, (0, 0, 0, 0))
+                for total in (own.setdefault((kanji, k), [0, 0, 0, 0]), like[bucket(k, n, right)]):
+                    for i, v in enumerate(c):
+                        total[i] += v
+    return model, first, inside, own, dict(like)
 
 
-def _fold(j):
-    data, order, guard, K = G["args"]
-    if j is None:
-        full = views(data, True)
-        model, _ = wt.learn(full, {id(t): set() for t, _ in full}, order, 1, guard)
-        return model, tallies(full, model, order)
-    is_out = [zlib.crc32(d[0].encode()) % K == j for d in data]
-    learn, unseen = (views([d for d, o in zip(data, is_out) if o == side], True) for side in (False, True))
-    model, _ = wt.learn(learn, {id(t): set() for t, _ in learn}, order, 1, guard)
-    inside = tallies(learn, model, order)
-    out = {}
-    for key, c in tallies(unseen, model, order).items():
-        right, n, *_ = inside.get(key, (0, 0, 0, 0))
-        out[key] = bucket(key[1], n, right), c
-    return out
+def crossfit(data, order, guard, K=4, procs=4, parts=32):
+    """-> (model on all data, its tallies inside, evidence on unseen parts, {bucket: the same summed}). The kanji do not depend on
+    each other, so they are done in parts: fewer in memory at once."""
+    from chromium_view import chromium_runs
 
-
-def crossfit(data, order, guard, K=4, procs=4):
-    """-> (model on all data, its tallies inside, evidence on unseen parts, {bucket: the same summed})"""
-    G["args"] = data, order, guard, K
+    folds = [zlib.crc32(d[0].encode()) % K for d in data]
+    seen_as = views(data, True)
+    of = folds + [f for d, f in zip(data, folds) for a, b in chromium_runs(d[0]) if any(x is not None for x in d[1][a:b])]
+    assert len(of) == len(seen_as)
+    G["args"] = seen_as, of, order, guard, K, parts
+    model, first, inside, own, like = {}, {}, {}, {}, defaultdict(lambda: [0, 0, 0, 0])
     with mp.get_context("fork").Pool(procs, maxtasksperchild=1) as pool:
-        (model, inside), *folds = [r.get() for r in [pool.apply_async(_fold, (j,)) for j in [None, *range(K)]]]
-    own, like = defaultdict(lambda: [0, 0, 0, 0]), defaultdict(lambda: [0, 0, 0, 0])
-    for f in folds:
-        for key, (b, c) in f.items():
-            for i, v in enumerate(c):
-                own[key][i] += v
-                like[b][i] += v
-    return model, inside, dict(own), dict(like)
+        for m, f, i, o, lk in pool.imap_unordered(_part, range(parts), chunksize=1):
+            model.update(m)
+            first.update(f)
+            inside.update(i)
+            own.update(o)
+            for b, c in lk.items():
+                like[b] = [x + y for x, y in zip(like[b], c)]
+    G.clear()
+    return {k: model[k] for k in sorted(model, key=first.get)}, inside, own, dict(like)
 
 
 def scorer(inside, own, like, kind="type", m=2.0):
@@ -104,7 +117,23 @@ def restore(items, t, key, lab, size):
     return None if len(left) > 0.05 * len(here) else fixes
 
 
-def confirm(data, model, unsure, order, seen_in=None, least=2, purity=0.95, itself=True, repair=0.5):
+def confirm(data, model, *args, procs=4, parts=32, **kw):
+    """see _confirm; done in parts, as crossfit"""
+    G["confirm"] = data, model, args, kw, parts
+    out = {}
+    with mp.get_context("fork").Pool(procs, maxtasksperchild=1) as pool:
+        for d in pool.imap(_confirm_part, range(parts), chunksize=1):
+            out.update(d)
+    G.clear()
+    return out
+
+
+def _confirm_part(part):
+    data, model, args, kw, parts = G["confirm"]
+    return _confirm(data, {k: v for k, v in model.items() if ord(k) % parts == part}, *args, **kw)
+
+
+def _confirm(data, model, unsure, order, seen_in=None, least=2, purity=0.95, itself=True, repair=0.5):
     """Rules that bring back what a hidden rule got right in text we know: 筆 + any kanji is right about half the time for new
     words, but 筆者 is known. For each such place the shortest context that is (nearly) always read this way becomes a rule:
     kanji beside it first (the word), then any characters. itself: a hidden rule that names a character may be such a context.

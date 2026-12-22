@@ -80,6 +80,27 @@ def keys(text, i, cut, order):
             yield t, (left, right)
 
 
+def learn_kanji(items, order, min_gain, guard):
+    """items: [(reading, {template: key})] of one kanji -> default reading, {(template, key): reading}"""
+    alone = [lab for lab, ks in items if 0 not in ks and 1 not in ks]  # order starts with the any-kanji templates
+    default = Counter(alone or [lab for lab, _ in items]).most_common(1)[0][0]
+    pred, table = [default] * len(items), {}
+    for t in range(len(order)):
+        groups = defaultdict(list)
+        for idx, (_, ks) in enumerate(items):
+            if t in ks:
+                groups[ks[t]].append(idx)
+        for key, idxs in groups.items():
+            best, hits = Counter(items[j][0] for j in idxs).most_common(1)[0]
+            gain = hits - sum(pred[j] == items[j][0] for j in idxs)
+            sure = guard and order[t][1] == "s" and order[t][2] + order[t][3] == 1 and gain >= 0 and hits >= guard[0] and hits >= guard[1] * len(idxs)
+            if gain >= min_gain or (sure and any(r != best for r in list(table.values()) + [default])):
+                table[t, key] = best
+                for j in idxs:
+                    pred[j] = best
+    return default, table
+
+
 def learn(data, cut_of, order, min_gain=1, guard=None):
     """guard = (support, purity): keep a one-neighbour rule that gains nothing in training when it is that sure, so that it
     outranks the any-kanji rules in text the training did not have (a kun reading before its okurigana, after any word)"""
@@ -91,22 +112,7 @@ def learn(data, cut_of, order, min_gain=1, guard=None):
                 occ[text[i]].append((lab, dict(keys(text, i, cut, order))))
     model, count = {}, 0
     for kanji, items in occ.items():
-        alone = [lab for lab, ks in items if 0 not in ks and 1 not in ks]  # order starts with the any-kanji templates
-        default = Counter(alone or [lab for lab, _ in items]).most_common(1)[0][0]
-        pred, table = [default] * len(items), {}
-        for t in range(len(order)):
-            groups = defaultdict(list)
-            for idx, (_, ks) in enumerate(items):
-                if t in ks:
-                    groups[ks[t]].append(idx)
-            for key, idxs in groups.items():
-                best, hits = Counter(items[j][0] for j in idxs).most_common(1)[0]
-                gain = hits - sum(pred[j] == items[j][0] for j in idxs)
-                sure = guard and order[t][1] == "s" and order[t][2] + order[t][3] == 1 and gain >= 0 and hits >= guard[0] and hits >= guard[1] * len(idxs)
-                if gain >= min_gain or (sure and any(r != best for r in list(table.values()) + [default])):
-                    table[t, key] = best
-                    for j in idxs:
-                        pred[j] = best
+        default, table = learn_kanji(items, order, min_gain, guard)
         model[kanji] = (default, table)
         count += len(table)
     return model, count

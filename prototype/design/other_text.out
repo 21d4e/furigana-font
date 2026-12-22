@@ -1,51 +1,51 @@
 == web: 88743 words with kanji; 144405 kanji in the text, 188 (0.13%) not in the font: 檜瘍贅祀璧瞼蓼薔薇鍼廣莢與條壺瀑謗濱贔嚥鍮疥癬嗜祓翔摯瘤髑髏
   teacher    against the corpus: right 98.0%, sound only 0.4%, wrong 1.6%, bare 0.0%
-  whole line against the corpus: right 93.8%, sound only 0.5%, wrong 3.3%, bare 2.4%
-  Chromium   against the corpus: right 89.1%, sound only 0.6%, wrong 4.4%, bare 6.0%
-  Chromium, words seen in training text (81509): right 89.4%, sound only 0.5%, wrong 4.2%, bare 5.9%
-  Chromium, words never seen (7234): right 85.0%, sound only 1.1%, wrong 7.6%, bare 6.3%
-  Chromium, wrong: 3178 where the teacher is right, 753 where it is not
+  whole line against the corpus: right 95.4%, sound only 0.5%, wrong 2.6%, bare 1.6%
+  Chromium   against the corpus: right 89.7%, sound only 0.5%, wrong 3.3%, bare 6.6%
+  Chromium, words seen in training text (81509): right 89.8%, sound only 0.5%, wrong 3.0%, bare 6.7%
+  Chromium, words never seen (7234): right 87.9%, sound only 1.1%, wrong 6.2%, bare 4.8%
+  Chromium, wrong: 2113 where the teacher is right, 773 where it is not
   most often wrong, teacher: 方 かた(corpus ほう) 33  他の ほかの(corpus たの) 33  行って いって(corpus おこなって) 26  明日 あした(corpus あす) 26  方 ほう(corpus かた) 25  後 のち(corpus あと) 25  言う ゆう(corpus いう) 20  その他 そのほか(corpus そのた) 15  町 まち(corpus ちょう) 15  日本 にっぽん(corpus にほん) 11  紅葉 もみじ(corpus こうよう) 10  店 てん(corpus みせ) 8  前 まえ(corpus ぜん) 8  時 とき(corpus じ) 7  中 なか(corpus ちゅう) 7  年 とし(corpus ねん) 7  身体 からだ(corpus しんたい) 7  入れる はいれる(corpus いれる) 7  日 ひ(corpus にち) 6  日 か(corpus にち) 6  寒かった さぶかった(corpus さむかった) 6  宿 しゅく(corpus やど) 6  他 ほか(corpus た) 6  描か かか(corpus えがか) 5  中 ちゅう(corpus なか) 5
-  most often wrong, Chromium: 行って いって(corpus おこなって) 118  行わ いわ(corpus おこなわ) 97  行い いい(corpus おこない) 75  行う いう(corpus おこなう) 67  市 いち(corpus し) 60  当 あ(corpus とう) 59  日 にち(corpus か) 45  日 ひ(corpus にち) 42  致し ちし(corpus いたし) 40  方 かた(corpus ほう) 38  人 ひと(corpus にん) 36  曲 ま(corpus きょく) 35  他の ほかの(corpus たの) 33  用 もち(corpus よう) 33  少ない すこない(corpus すくない) 29  内 うち(corpus ない) 29  明日 あした(corpus あす) 26  中 なか(corpus ちゅう) 24  場 ば(corpus じょう) 22  時 とき(corpus じ) 21  新 あたら(corpus しん) 21  少なく すこなく(corpus すくなく) 20  人 ひと(corpus り) 19  通じて とおじて(corpus つうじて) 17  島 しま(corpus とう) 17
+  most often wrong, Chromium: 当 あ(corpus とう) 57  日 にち(corpus か) 45  方 かた(corpus ほう) 38  致し ちし(corpus いたし) 38  他の ほかの(corpus たの) 33  用 もち(corpus よう) 31  任せ にんせ(corpus まかせ) 27  明日 あした(corpus あす) 26  場 ば(corpus じょう) 21  中 なか(corpus ちゅう) 20  新 あたら(corpus しん) 20  分 わ(corpus ぷん) 18  通じて とおじて(corpus つうじて) 17  時 とき(corpus じ) 17  頂け ちょうけ(corpus いただけ) 16  下さい したさい(corpus ください) 15  幸いです しあわいです(corpus さいわいです) 15  新たな あたらたな(corpus あらたな) 15  大 おお(corpus だい) 14  お好み おすみ(corpus おこのみ) 13  応え おうえ(corpus こたえ) 13  年 ねん(corpus とし) 13  その他 そのほか(corpus そのた) 12  集 あつ(corpus しゅう) 12  紅葉 もみじ(corpus こうよう) 12
 == wiki: 82881 words with kanji; 141778 kanji in the text, 397 (0.28%) not in the font: 彙爬國隋諱嶼涅槃學徽簧藝瘡諧瞑擲祀瘍疇拼篆瀝扁鰓瀋渤焉殷應瓊
   teacher    against the corpus: right 98.2%, sound only 0.2%, wrong 1.6%, bare 0.0%
-  whole line against the corpus: right 94.5%, sound only 0.4%, wrong 3.1%, bare 2.0%
-  Chromium   against the corpus: right 91.8%, sound only 0.4%, wrong 3.8%, bare 4.0%
-  Chromium, words seen in training text (72184): right 92.1%, sound only 0.4%, wrong 3.7%, bare 3.8%
-  Chromium, words never seen (10697): right 89.4%, sound only 0.5%, wrong 4.5%, bare 5.6%
-  Chromium, wrong: 2521 where the teacher is right, 656 where it is not
+  whole line against the corpus: right 96.5%, sound only 0.3%, wrong 2.0%, bare 1.2%
+  Chromium   against the corpus: right 94.0%, sound only 0.3%, wrong 2.4%, bare 3.3%
+  Chromium, words seen in training text (72184): right 94.4%, sound only 0.3%, wrong 2.2%, bare 3.2%
+  Chromium, words never seen (10697): right 91.7%, sound only 0.5%, wrong 3.5%, bare 4.4%
+  Chromium, wrong: 1217 where the teacher is right, 739 where it is not
   most often wrong, teacher: 日本 にほん(corpus にっぽん) 172  言う ゆう(corpus いう) 106  他 ほか(corpus た) 21  その他 そのほか(corpus そのた) 20  英 いぎりす(corpus えい) 16  後 のち(corpus あと) 15  国 こく(corpus くに) 14  身体 からだ(corpus しんたい) 14  種 たね(corpus しゅ) 8  博士 はかせ(corpus はくし) 8  今日 きょう(corpus こんにち) 7  角 つの(corpus かく) 7  小 こ(corpus しょう) 6  方 かた(corpus ほう) 6  下 した(corpus もと) 6  音波 おとわ(corpus おんぱ) 6  役 やく(corpus えき) 6  島 じま(corpus とう) 5  中原 なかはら(corpus ちゅうげん) 5  施行 せこう(corpus しこう) 5  目 め(corpus もく) 5  国 くに(corpus こく) 5  一 いち(corpus ひとつ) 5  中間 なかま(corpus ちゅうかん) 4  数 かず(corpus すう) 4
-  most often wrong, Chromium: 日本 にほん(corpus にっぽん) 207  行う いう(corpus おこなう) 164  島 しま(corpus とう) 106  人 ひと(corpus じん) 94  行わ いわ(corpus おこなわ) 92  市 いち(corpus し) 81  行って いって(corpus おこなって) 55  日 にち(corpus か) 38  有する あする(corpus ゆうする) 31  次いで つぎいで(corpus ついで) 27  人 ひと(corpus にん) 26  国 くに(corpus こく) 26  海 うみ(corpus かい) 26  世 よ(corpus せい) 26  キリスト教 きりすとおし(corpus きりすときょう) 23  訳さ わけさ(corpus やくさ) 22  他 ほか(corpus た) 21  例えば れいえば(corpus たとえば) 20  朝 あさ(corpus ちょう) 19  称する たたする(corpus しょうする) 18  カリブ海 かりぶうみ(corpus かりぶかい) 18  巻 ま(corpus かん) 18  次ぐ つぎぐ(corpus つぐ) 17  国 こく(corpus くに) 17  長 なが(corpus ちょう) 17
+  most often wrong, Chromium: 日本 にほん(corpus にっぽん) 180  日 にち(corpus か) 38  次いで つぎいで(corpus ついで) 27  キリスト教 きりすとおし(corpus きりすときょう) 23  国 くに(corpus こく) 22  訳さ わけさ(corpus やくさ) 22  他 ほか(corpus た) 21  例えば れいえば(corpus たとえば) 20  海 うみ(corpus かい) 19  朝 あさ(corpus ちょう) 19  身体 からだ(corpus しんたい) 18  次ぐ つぎぐ(corpus つぐ) 17  英 いぎりす(corpus えい) 17  目 め(corpus もく) 17  長 なが(corpus ちょう) 16  カリブ海 かりぶうみ(corpus かりぶかい) 16  その他 そのほか(corpus そのた) 14  国 こく(corpus くに) 14  連邦 れんくに(corpus れんぽう) 14  通じて とおじて(corpus つうじて) 14  大 おお(corpus だい) 13  教 おし(corpus きょう) 12  か国 かくに(corpus かこく) 12  一 ひと(corpus いち) 11  今日 きょう(corpus こんにち) 11
 == per kanji, against the teacher
-  Tatoeba      whole line 90329 kanji: ruby on 99.2%, of it unlike the teacher 1.06%; compounds partly bare 0.5%
-  Tatoeba      Chromium   90329 kanji: ruby on 94.1%, of it unlike the teacher 2.69%; compounds partly bare 0.9%
-  web          whole line 141943 kanji: ruby on 98.5%, of it unlike the teacher 2.30%; compounds partly bare 1.7%
-  web          Chromium   141943 kanji: ruby on 96.2%, of it unlike the teacher 3.22%; compounds partly bare 2.1%
-  wiki         whole line 138535 kanji: ruby on 98.9%, of it unlike the teacher 2.20%; compounds partly bare 1.4%
-  wiki         Chromium   138535 kanji: ruby on 97.7%, of it unlike the teacher 2.76%; compounds partly bare 1.6%
+  Tatoeba      whole line 90329 kanji: ruby on 99.3%, of it unlike the teacher 0.98%; compounds partly bare 0.6%
+  Tatoeba      Chromium   90329 kanji: ruby on 92.2%, of it unlike the teacher 2.39%; compounds partly bare 0.9%
+  web          whole line 141943 kanji: ruby on 99.0%, of it unlike the teacher 1.56%; compounds partly bare 1.3%
+  web          Chromium   141943 kanji: ruby on 96.0%, of it unlike the teacher 2.30%; compounds partly bare 1.7%
+  wiki         whole line 138535 kanji: ruby on 99.4%, of it unlike the teacher 1.11%; compounds partly bare 1.1%
+  wiki         Chromium   138535 kanji: ruby on 98.2%, of it unlike the teacher 1.55%; compounds partly bare 1.1%
 
 == where the wrong ruby is (Chromium runs, per kanji, against the teacher)
-Tatoeba 90329 wrong 2290
-   2                   44.1% of kanji; wrong of shown 0.7%; bare 0.7%; share of all wrong 12%
-   2 after digit        1.0% of kanji; wrong of shown 7.1%; bare 9.4%; share of all wrong 3%
-   3+                  15.7% of kanji; wrong of shown 2.0%; bare 1.2%; share of all wrong 12%
-   3+ after digit       0.9% of kanji; wrong of shown 5.7%; bare 3.6%; share of all wrong 2%
-   single              36.8% of kanji; wrong of shown 5.0%; bare 14.0%; share of all wrong 62%
-   single after digit   1.5% of kanji; wrong of shown 17.2%; bare 5.6%; share of all wrong 10%
-    [(('人', 'ひと', 'じん'), 124), (('父', 'ちち', 'とう'), 106), (('母', 'はは', 'かあ'), 100), (('少', 'すこ', 'すく'), 35), (('行', 'い', 'おこな'), 34), (('足', 'あし', 'た'), 33), (('言', 'い', 'ゆ'), 32), (('年', 'ねん', 'とし'), 29), (('腹', 'はら', 'なか'), 25), (('好', 'す', 'この'), 22), (('方', 'かた', 'ほう'), 21), (('楽', 'たの', 'らく'), 20), (('方', 'かた', 'がた'), 20), (('降', 'ふ', 'お'), 19)] top 20 make up 50% of single wrong
-web 141943 wrong 4397
-   2                   40.7% of kanji; wrong of shown 1.0%; bare 1.1%; share of all wrong 13%
-   2 after digit        0.8% of kanji; wrong of shown 3.2%; bare 10.9%; share of all wrong 1%
-   3+                  37.9% of kanji; wrong of shown 3.0%; bare 1.5%; share of all wrong 36%
-   3+ after digit       1.3% of kanji; wrong of shown 3.9%; bare 1.6%; share of all wrong 2%
-   single              18.0% of kanji; wrong of shown 8.3%; bare 13.9%; share of all wrong 42%
-   single after digit   1.4% of kanji; wrong of shown 17.0%; bare 9.4%; share of all wrong 7%
-    [(('行', 'い', 'おこな'), 346), (('当', 'あ', 'とう'), 57), (('少', 'すこ', 'すく'), 54), (('行', 'い', 'おこ'), 33), (('用', 'もち', 'よう'), 32), (('方', 'かた', 'ほう'), 30), (('曲', 'ま', 'きょく'), 29), (('好', 'す', 'この'), 27), (('内', 'うち', 'ない'), 27), (('通', 'とお', 'つう'), 25), (('新', 'あたら', 'あら'), 21), (('新', 'あたら', 'しん'), 21), (('言', 'い', 'ゆ'), 20), (('年', 'ねん', 'とし'), 18)] top 20 make up 46% of single wrong
-wiki 138535 wrong 3741
-   2                   37.9% of kanji; wrong of shown 1.0%; bare 0.9%; share of all wrong 14%
-   2 after digit        0.5% of kanji; wrong of shown 2.2%; bare 4.8%; share of all wrong 0%
-   3+                  49.3% of kanji; wrong of shown 2.1%; bare 0.7%; share of all wrong 38%
-   3+ after digit       0.8% of kanji; wrong of shown 2.4%; bare 1.2%; share of all wrong 1%
-   single              10.5% of kanji; wrong of shown 13.1%; bare 14.2%; share of all wrong 43%
-   single after digit   1.1% of kanji; wrong of shown 10.1%; bare 7.2%; share of all wrong 4%
-    [(('行', 'い', 'おこな'), 337), (('言', 'い', 'ゆ'), 105), (('人', 'ひと', 'じん'), 91), (('島', 'しま', 'とう'), 83), (('称', 'たた', 'しょう'), 50), (('有', 'あ', 'ゆう'), 44), (('海', 'うみ', 'かい'), 38), (('教', 'おし', 'きょう'), 35), (('次', 'つぎ', 'つ'), 34), (('国', 'くに', 'こく'), 30), (('川', 'かわ', 'がわ'), 27), (('訳', 'わけ', 'やく'), 24), (('例', 'れい', 'たと'), 21), (('少', 'すこ', 'すく'), 19)] top 20 make up 64% of single wrong
+Tatoeba 90329 wrong 1990
+   2                   44.1% of kanji; wrong of shown 0.6%; bare 0.6%; share of all wrong 13%
+   2 after digit        1.0% of kanji; wrong of shown 6.9%; bare 8.5%; share of all wrong 3%
+   3+                  15.7% of kanji; wrong of shown 1.8%; bare 1.2%; share of all wrong 13%
+   3+ after digit       0.9% of kanji; wrong of shown 5.0%; bare 3.2%; share of all wrong 2%
+   single              36.8% of kanji; wrong of shown 4.8%; bare 19.0%; share of all wrong 65%
+   single after digit   1.5% of kanji; wrong of shown 9.4%; bare 14.1%; share of all wrong 5%
+    [(('父', 'ちち', 'とう'), 106), (('母', 'はは', 'かあ'), 100), (('足', 'あし', 'た'), 33), (('言', 'い', 'ゆ'), 32), (('年', 'ねん', 'とし'), 29), (('腹', 'はら', 'なか'), 25), (('好', 'す', 'この'), 22), (('方', 'かた', 'ほう'), 21), (('楽', 'たの', 'らく'), 20), (('方', 'かた', 'がた'), 20), (('分', 'わ', 'ぶん'), 19), (('降', 'ふ', 'お'), 19), (('熱', 'ねつ', 'あつ'), 17), (('消', 'け', 'き'), 17)] top 20 make up 44% of single wrong
+web 141943 wrong 3132
+   2                   40.7% of kanji; wrong of shown 0.8%; bare 0.7%; share of all wrong 15%
+   2 after digit        0.8% of kanji; wrong of shown 2.3%; bare 7.3%; share of all wrong 1%
+   3+                  37.9% of kanji; wrong of shown 2.2%; bare 1.1%; share of all wrong 37%
+   3+ after digit       1.3% of kanji; wrong of shown 2.5%; bare 1.1%; share of all wrong 1%
+   single              18.0% of kanji; wrong of shown 6.1%; bare 17.4%; share of all wrong 41%
+   single after digit   1.4% of kanji; wrong of shown 7.6%; bare 10.1%; share of all wrong 4%
+    [(('当', 'あ', 'とう'), 55), (('任', 'にん', 'まか'), 31), (('方', 'かた', 'ほう'), 30), (('用', 'もち', 'よう'), 30), (('好', 'す', 'この'), 27), (('通', 'とお', 'つう'), 25), (('新', 'あたら', 'あら'), 21), (('新', 'あたら', 'しん'), 20), (('言', 'い', 'ゆ'), 20), (('年', 'ねん', 'とし'), 18), (('関', 'かん', 'かか'), 18), (('応', 'おう', 'こた'), 17), (('中', 'なか', 'ちゅう'), 16), (('現', 'げん', 'あらわ'), 16)] top 20 make up 33% of single wrong
+wiki 138535 wrong 2109
+   2                   37.9% of kanji; wrong of shown 0.7%; bare 0.4%; share of all wrong 18%
+   2 after digit        0.5% of kanji; wrong of shown 1.3%; bare 2.6%; share of all wrong 0%
+   3+                  49.3% of kanji; wrong of shown 1.2%; bare 0.4%; share of all wrong 38%
+   3+ after digit       0.8% of kanji; wrong of shown 1.2%; bare 0.1%; share of all wrong 1%
+   single              10.5% of kanji; wrong of shown 6.9%; bare 13.0%; share of all wrong 41%
+   single after digit   1.1% of kanji; wrong of shown 3.6%; bare 5.5%; share of all wrong 2%
+    [(('言', 'い', 'ゆ'), 105), (('教', 'おし', 'きょう'), 35), (('海', 'うみ', 'かい'), 34), (('次', 'つぎ', 'つ'), 34), (('国', 'くに', 'こく'), 30), (('主', 'おも', 'しゅ'), 25), (('訳', 'わけ', 'やく'), 24), (('例', 'れい', 'たと'), 21), (('関', 'かん', 'かか'), 18), (('長', 'なが', 'ちょう'), 18), (('朝', 'あさ', 'ちょう'), 17), (('通', 'とお', 'つう'), 16), (('一', 'ひと', 'いち'), 15), (('目', 'め', 'もく'), 12)] top 20 make up 52% of single wrong

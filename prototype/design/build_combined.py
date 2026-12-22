@@ -118,6 +118,15 @@ if COMPLETE and HIDE and not SEGMENT and os.environ.get("BOTH_VIEWS"):
         table[k][1][rule] = r
     rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in table.items()}
     print(f"known compounds completed: {len(more)} rules")
+    # a dictionary word cut at its kana (巻き寿司 ずし) must not outvote how sentences read the compound: sentences decide
+    spoken = [d for d in train if len(d[0]) and d[0][-1] in "。！？!?．."]
+    rest = [d for d in train if not (len(d[0]) and d[0][-1] in "。！？!?．.")]
+    seen = views([(t, lab, None) for t, lab in spoken], True)
+    firm = complete(seen + views([(t, lab, None) for t, lab in rest], True), table, order, least=3, purity=0.7, sentences=range(len(seen)))
+    for (k, rule), r in firm.items():
+        table[k][1][rule] = r
+    rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in table.items()}
+    print(f"compounds read as sentences do: {len(firm)} rules")
 if os.environ.get("NAMES"):  # a file of names, taught on top without touching what ordinary text gets (names.py)
     from names import teach
 

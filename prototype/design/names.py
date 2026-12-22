@@ -25,14 +25,14 @@ def finish(model, sure, back, hide):
 
 
 def _teach(part):
-    ordinary, names, table, order, support, procs = G["args"]
+    ordinary, names, table, order, support, parts = G["args"]
     places = [t for t, o in enumerate(order) if o[1] == "s"]
     occ = defaultdict(list)  # kanji -> [reading wanted, template that decides now, keys, right now, is a name]
     for is_name, data in ((False, ordinary), (True, names)):
         for text, labels in data:
             for i, lab in enumerate(labels):
                 c = text[i]
-                if lab is None or ord(c) % procs != part or c not in table:
+                if lab is None or ord(c) % parts != part or c not in table:
                     continue
                 default, rules = table[c]
                 k = winner(rules, text, i, set(), order)
@@ -64,11 +64,11 @@ def _teach(part):
     return added
 
 
-def teach(ordinary, names, table, order, support=1, procs=4):
+def teach(ordinary, names, table, order, support=1, procs=4, parts=32):
     """ordinary, names: views -> {(kanji, (template, context)): reading}. support: names that must agree before one kanji beside is enough"""
-    G["args"] = ordinary, names, table, order, support, procs
+    G["args"] = ordinary, names, table, order, support, parts
     out = {}
-    with mp.get_context("fork").Pool(procs) as pool:
-        for d in pool.imap_unordered(_teach, range(procs)):
+    with mp.get_context("fork").Pool(procs, maxtasksperchild=4) as pool:
+        for d in pool.imap_unordered(_teach, range(parts)):
             out.update(d)
     return out

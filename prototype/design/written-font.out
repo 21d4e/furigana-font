@@ -1,0 +1,18 @@
+known words brought back: 77153 rules
+hidden: 45139 rules, 2047 defaults
+known compounds completed: 5635 rules
+compounds read as sentences do: 1622 rules
+names: 180539 rules
+learned 443167 rules for 6628 kanji from 475689 sentences in 595s
+GSUB: 695 lookups, 1813 subtables; largest: [(830, 691), (161, 688), (105, 690), (11, 689), (9, 692), (5, 694)]
+font: 3266 kanji, 30025 reading glyphs, 578 cells, 35470 glyphs; word rules 418062 (3329 any-kanji) in 2 lookups, skipped 12080; GSUB 8211478 bytes, ttf 13564176 bytes, woff2 3803224 bytes; compile 342s
+font == model (whole line): 89952/89952 characters in 19840 sentences
+font == Mecari on kanji: whole line 98.3%, Chromium runs 90.0% (89754 kanji)
+whole line: reading shown on 99.3% of 89754 kanji, 856 of them wrong (0.96%); runs of 2+ kanji: 24561, partly bare 97, all bare 108
+Chromium runs: reading shown on 92.2% of 89754 kanji, 1963 of them wrong (2.37%); runs of 2+ kanji: 24561, partly bare 188, all bare 167
+font == Mecari on kanji in runs of 3 or more (whole line): 97.88% of 14827, 314 wrong
+numbers like Mecari (whole line): 84.0% of 81; kanji after a number 98.3% of 59
+numbers like Mecari (Chromium runs): 84.0% of 81; kanji after a number 83.1% of 59
+glyphs per character after shaping: 3.000
+HarfBuzz rules on: 3.49 us/char
+HarfBuzz rules off: 0.10 us/char

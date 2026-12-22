@@ -14,12 +14,13 @@ node shot.js                                                          # Chromium
 
 ## GSUB 版のフォント（いまの既定）
 
-ふつうの文と語（Tatoeba、JMdict、SudachiDict）で学んだ規則に、地名・人名を足したもの。仕組みと成績は [design-stateful.md](../docs/design-stateful.md)。
+ふつうの文（Tatoeba、Wikipedia）と語（JMdict、SudachiDict）で学んだ規則に、地名・人名を足したもの。仕組みと成績は [design-stateful.md](../docs/design-stateful.md)。
 すべて `prototype/` で実行する。`build/` は Git に入れていない。
 
 ```bash
-sh design/build_font.sh                    # build/furigana.ttf と .woff2。約 8 分、メモリ 12 GB
-NAMES= sh design/build_font.sh build/small.ttf   # 地名・人名なし（WOFF2 で約 1.1 MB 小さい）
+sh design/build_font.sh                    # build/furigana.ttf と .woff2。約 20 分、メモリ 12 GB
+NAMES= sh design/build_font.sh build/small.ttf   # 地名・人名なし
+WIKI= sh design/build_font.sh build/tatoeba.ttf  # Wikipedia の文なし
 ```
 
 入力の作り方（一度だけ）。`mecari-cli` と `build/mecari-rs.bin` は [mecari-rs の README](feasibility/wasm/mecari-rs/README.md) の手順で作る。
@@ -44,10 +45,16 @@ CLI=feasibility/wasm/mecari-rs/target/release/mecari-cli
 .venv/bin/python design/dictionary.py --list RAW build/su.txt && $CLI build/mecari-rs.bin build/su.txt > build/su-rs.jsonl
 KANJIDIC=jamdict.db .venv/bin/python design/dictionary.py RAW build/labelled.jsonl build/su-rs.jsonl build/sudachi.jsonl
 
+# Wikipedia の文：wiki40b（CC BY-SA 3.0、135 MB）から 12 万文。other_text.py の試験の文（build/web.txt、build/wiki.txt）は除く
+curl -sSfL -o build/wiki40b https://storage.googleapis.com/tfds-data/datasets/wiki40b/ja/1.3.0/wiki40b-train.tfrecord-00000-of-00016
+.venv/bin/python design/wiki_text.py build/wiki40b 120000 build/wikipedia build/web build/wiki
+$CLI build/mecari-rs.bin build/wikipedia.txt > build/wikipedia.rs.jsonl
+.venv/bin/python design/other_text.py label build/labelled.jsonl jamdict.db build/wikipedia
+
 # 合わせる
 .venv/bin/python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/words-jc.jsonl build/words-jcn.jsonl build/sudachi-units.txt
 grep '"kind"' build/words-jcn.jsonl | grep -v '"kind": "common"' > build/names.jsonl
 ```
 
-配布の前に、辞書のライセンス（JMdict と KANJIDIC2 は CC BY-SA 4.0、SudachiDict は Apache-2.0）と Tatoeba の文（CC BY 2.0 FR）の扱いを確かめること。
+配布の前に、辞書のライセンス（JMdict と KANJIDIC2 は CC BY-SA 4.0、SudachiDict は Apache-2.0）と Tatoeba の文（CC BY 2.0 FR）、Wikipedia の文（CC BY-SA 3.0）の扱いを確かめること。
 Tatoeba の書き出しは日々変わるので、15 万文は取った日によって少し違う（測ったものは 2026-12-18）。
