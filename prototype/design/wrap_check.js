@@ -1,4 +1,4 @@
-// Used by wrap_check.py: the advance of every character (font units) and where each line starts, for several widths.
+// Used by wrap_check.py and marks.py (a character and its variation selector count as one): the advance of every character (font units) and where each line starts, for several widths.
 const { chromium } = require('playwright'); const fs = require('fs'); const [F, T] = process.argv.slice(2);
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), html = F + '.html';
@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const [F, 
       e.style.cssText = css; out[m] = { w: [], starts: [] };
       for (const t of texts) {
         e.textContent = t; const w = [], s = []; let top = null;
-        for (let i = 0; i < t.length; i++) { g.setStart(e.firstChild, i); g.setEnd(e.firstChild, i + 1); const r = g.getBoundingClientRect(); w.push(Math.round(r.width * 10)); if (top === null || r.top > top + 50) { s.push(i); top = r.top; } }
+        let at = 0; const cs = t.match(/.[\u{E0100}-\u{E01EF}]?/gsu); for (let i = 0; i < cs.length; i++) { g.setStart(e.firstChild, at); at += cs[i].length; g.setEnd(e.firstChild, at); const r = g.getBoundingClientRect(); w.push(Math.round(r.width * 10)); if (top === null || r.top > top + 50) { s.push(i); top = r.top; } }
         out[m].w.push(w); out[m].starts.push(s);
       }
     }

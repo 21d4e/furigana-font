@@ -54,6 +54,7 @@ t0 = time.time()
 guard = tuple(map(float, os.environ["GUARD"].split(","))) if os.environ.get("GUARD") else None  # support,purity (word_track.py)
 STRIP = os.environ.get("STRIP")  # take the cells out again once the readings are chosen: "lig" (character + cells -> character) or "null" (delete them)
 assert STRIP in (None, "", "lig", "null")
+MARKS = bool(os.environ.get("MARKS"))  # a variation selector after a kanji names its reading (marks.py)
 BARE = "?"  # the reading of a kanji shown without ruby because no rule is sure
 HIDE, HIDE_S = float(os.environ.get("HIDE") or 0.8), float(os.environ.get("HIDE_S") or 0.5)  # least score of a rule whose reading is shown (confidence.py); HIDE=0 shows every reading
 SEGMENT = bool(os.environ.get("SEGMENT"))  # cut the text into words on the tape (segmenter.py) and let rules see the cuts
@@ -132,13 +133,22 @@ for c in COUNTERS:  # everything the machine can say
     for r in sorted({read_counter(c, f) for f in F_COUNTER} - {""}):
         if r not in inv[c]:
             inv[c].append(r)
+if MARKS:  # every reading the teacher ever gave, and no reading at all
+    seen_readings = defaultdict(Counter)
+    for t, lab in train:
+        for c, r in zip(t, lab):
+            if r is not None:
+                seen_readings[c][r] += 1
+    for k in inv:
+        inv[k] += [r for r, _ in seen_readings[k].most_common() if r not in inv[k] and all(ord(c) in cmap for c in kana(r))]
+        inv[k] += [BARE] * (BARE not in inv[k])
 names = {}
 for k, rs in inv.items():
     for i, r in enumerate(rs):
         g = f"{u(k)}.def" if i == 0 else f"{u(k)}.r{i}"
         make(g, k, kana(r))
         names[g] = r
-    if k in COUNTERS or any(r[3] == rs[0] for r in rules[k][1:]):
+    if MARKS or k in COUNTERS or any(r[3] == rs[0] for r in rules[k][1:]):
         make(f"{u(k)}.keep", k, kana(rs[0]))  # same look as the default, but later rules leave it alone
         names[f"{u(k)}.keep"] = rs[0]
 for t in font["cmap"].tables:
@@ -213,6 +223,10 @@ fea.append("lookup EXPAND useExtension {")
 for cp in sorted(cmap):
     x = f" tX3.n tX2.n tX1.w{cost.get(chr(cp), unknown)}" if SEGMENT else ""
     fea.append(f"  sub {first(chr(cp))} by {first(chr(cp))} {fsym(chr(cp))} {nm('B', back0(chr(cp)))}{x};")
+if MARKS:  # a marked kanji is no number and no counter to the machine
+    for k in inv:
+        for g in variants(k)[1:]:
+            fea.append(f"  sub {g} by {g} {fsym('x')} {nm('B', back0('の'))}{f' tX3.n tX2.n tX1.w{cost.get(k, unknown)}' if SEGMENT else ''};")
 fea.append("} EXPAND;")
 SYM = lambda c: ("sym", fsym(c))  # noqa: E731  what a cell of the F track holds before the machine speaks
 Bt = Track("B", lambda v: nm("B", v)).add(B_ALL)
@@ -356,6 +370,21 @@ open(out_path + ".fea", "w").write("\n".join(fea))
 font.tables.pop("GSUB", None)
 t0 = time.time()
 addOpenTypeFeaturesFromString(font, "\n".join(fea))
+marks = {}
+if MARKS:
+    # Reading n of a kanji is chosen by the variation selector U+E01EF - n: from the far end, as the registered ideographic
+    # variation sequences count up from U+E0100, so that another font is not asked for another shape.
+    from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
+
+    uvs = defaultdict(list)
+    for k, rs in inv.items():
+        assert len(rs) <= 160, k
+        marks[k] = {r: 0xE01EF - i for i, r in enumerate(rs)}
+        for i in range(len(rs)):
+            uvs[0xE01EF - i].append((ord(k), f"{u(k)}.keep" if i == 0 else f"{u(k)}.r{i}"))
+    sub = CmapSubtable.newSubtable(14)
+    sub.platformID, sub.platEncID, sub.language, sub.cmap, sub.uvsDict = 0, 5, 0xFF, {}, dict(uvs)
+    font["cmap"].tables.append(sub)
 sizes = sorted(((len(lk.SubTable), i) for i, lk in enumerate(font["GSUB"].table.LookupList.Lookup)), reverse=True)  # the lookup list has room for about 6,000 subtables in all
 print(f"GSUB: {len(sizes)} lookups, {sum(n for n, _ in sizes)} subtables; largest: {sizes[:6]}", flush=True)
 font["hhea"].ascent = font["OS/2"].sTypoAscender = font["OS/2"].usWinAscent = ASCENT
@@ -374,7 +403,7 @@ if SEGMENT:
 print(f"font: {len(inv)} kanji, {len(names)} reading glyphs, {len(cells)} cells, {len(f2.getGlyphOrder())} glyphs; word rules {len(specific) + len(cut_rules) + n_star} "
       f"({n_star} any-kanji) in {nlookups} lookups, skipped {skipped}; GSUB {len(f2.reader['GSUB']) if False else len(TTFont(out_path).reader['GSUB'])} bytes, "
       f"ttf {os.path.getsize(out_path)} bytes, woff2 {os.path.getsize(out_path + '.woff2')} bytes; compile {build:.0f}s")  # fmt: skip
-json.dump({"names": names, "digits": digit_ruby}, open(out_path + ".names.json", "w"), ensure_ascii=False)
+json.dump({"names": names, "digits": digit_ruby, "marks": marks}, open(out_path + ".names.json", "w"), ensure_ascii=False)
 
 # ---- checks
 hbfont = hb.Font(hb.Face(hb.Blob.from_file_path(out_path)))

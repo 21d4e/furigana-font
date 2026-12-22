@@ -1,0 +1,12 @@
+Chromium 158.0.8127.88
+  another font draws the marked text like the plain text: true
+  same line breaks: 600/600
+  same line breaks, auto-phrase: 600/600
+  find a plain word whose text is marked (window.find): 16/16
+  JavaScript includes() finds it: 0 of 162
+  copied text keeps the marks: true
+  NFKC removes the marks: false
+  arrow key steps over kanji and mark together: true
+  Backspace after a marked kanji leaves: "川"
+  PDF text: plain line found: 75/100
+  PDF text: found once marks are dropped: 100/100
