@@ -58,6 +58,8 @@ MARKS = bool(os.environ.get("MARKS"))  # a variation selector after a kanji name
 BARE = "?"  # the reading of a kanji shown without ruby because no rule is sure
 HIDE = float(os.environ.get("HIDE") or 0.75)  # least score of a rule whose reading is shown: how often it is right in text it has not seen (crossfit.py); HIDE=0 shows every reading
 SPREAD = os.environ.get("SPREAD") != "0"  # a reading of several kanji (はっとり/2 on 服) is drawn over all of them; 0 = squeezed onto the first
+COMPLETE = os.environ.get("COMPLETE") != "0"  # teach known compounds the reading they lack on some kanji (complete.py)
+PAIR = os.environ.get("PAIR") != "0"  # two kanji standing alone show ruby on both or on neither
 DIGIT_RUBY = bool(os.environ.get("DIGIT_RUBY"))  # ruby on digits too (it opens gaps between them); without it the machine still reads them for the counters
 SEGMENT = bool(os.environ.get("SEGMENT"))  # cut the text into words on the tape (segmenter.py) and let rules see the cuts
 if SEGMENT:
@@ -106,6 +108,16 @@ if HIDE:  # a rule (or default) that is right too seldom shows the bare kanji in
             rules[k] = [x for x in rules[k] if x[:3] != (t, a, b)] + [(t, a, b, r)]
         print(f"known words brought back: {len(known)} rules")
     print(f"hidden: {sum(r[3] == BARE for rs in rules.values() for r in rs[1:])} rules, {sum(rs[0][3] == BARE for rs in rules.values())} defaults")
+if COMPLETE and HIDE and not SEGMENT and os.environ.get("BOTH_VIEWS"):
+    from complete import complete
+
+    order = [("raw", *t) for t in wt.TEMPLATES]
+    table = {k: [rs[0][3], {(t, (a, b)): r for t, a, b, r in rs[1:]}] for k, rs in rules.items()}
+    more = complete(views([(t, lab, None) for t, lab in train], True), table, order, purity=0.6)
+    for (k, rule), r in more.items():
+        table[k][1][rule] = r
+    rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in table.items()}
+    print(f"known compounds completed: {len(more)} rules")
 if os.environ.get("NAMES"):  # a file of names, taught on top without touching what ordinary text gets (names.py)
     from names import teach
 
@@ -184,6 +196,9 @@ span = lambda reading: int(reading.split("/")[1]) if "/" in reading else 1  # no
 if SPREAD:  # a reading of several kanji that finds no kanji after it is not shown
     for rs in inv.values():
         rs += [BARE] * (BARE not in rs and any(span(r) > 1 for r in rs))
+if HIDE and PAIR:
+    for rs in inv.values():
+        rs += [BARE] * (BARE not in rs)
 over = lambda r: span(r) if SPREAD else 1  # noqa: E731
 names = {}
 for k, rs in inv.items():
@@ -401,10 +416,36 @@ if SPREAD and any(span(r) > 1 for r in names.values()):
     spread = ["  lookup SPREAD useExtension { lookupflag IgnoreMarks;\n" + "\n".join(lines) + "\n  } SPREAD;"]
 
 
+if HIDE and PAIR:
+    bare_of = lambda k: f"{u(k)}.{'r%d' % inv[k].index(BARE) if inv[k][0] != BARE else 'def'}"  # noqa: E731
+    owner = {g: k for k, rs in inv.items() for g in (f"{u(k)}.def", f"{u(k)}.keep", *(f"{u(k)}.r{i}" for i in range(1, len(rs)))) if g in names}
+    ruby = [g for g, r in names.items() if kana(r)]
+    fea.append("lookup UNRUBY useExtension {\n" + "\n".join(f"  sub {g} by {bare_of(owner[g])};" for g in ruby) + "\n} UNRUBY;")
+    fea.append(f"@P_HAN = {cls(sorted(set(names) | set(cmap_plain.values())))};\n@P_RUBY = {cls(ruby)};")
+    fea.append(f"@P_BARE = {cls([g for g, r in names.items() if r == BARE] + [g for k, g in cmap_plain.items() if k not in inv])};")
+    spread.append("""  lookup PAIR useExtension { lookupflag IgnoreMarks;
+  ignore sub @P_HAN @P_RUBY' @P_HAN, @P_RUBY' @P_HAN @P_HAN, @P_HAN @P_HAN @P_RUBY';
+  sub @P_RUBY' lookup UNRUBY @P_BARE;
+  sub @P_BARE @P_RUBY' lookup UNRUBY;
+  } PAIR;""")
+
+
 def settle(text, said_):
-    """what SPREAD does to a line of readings"""
+    """what SPREAD and PAIR do to a line of readings"""
+    return paired(text, spread_out(text, said_))
+
+
+def paired(text, out):
+    if HIDE and PAIR:
+        for a, b in wt.runs(text):
+            if b - a == 2 and any(r in (None, BARE) for r in out[a:b]):
+                out[a:b] = [BARE if r and kana(r) else r for r in out[a:b]]
+    return out
+
+
+def spread_out(text, said_):
     out, i = list(said_), 0
-    while i < len(out) and spread:
+    while i < len(out) and muted:
         n = span(out[i] or "")
         if n > 1:
             if len(text) >= i + n and all(c in cmap_plain for c in text[i + 1 : i + n]):
