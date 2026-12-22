@@ -2,6 +2,7 @@
 
 usage: merge_words.py words.jsonl sudachi.jsonl raw_folder common.jsonl with_names.jsonl units.txt
   common.jsonl: JMdict's words and SudachiDict's common ones; with_names.jsonl: also its undivided names (split mode A; units.txt lists them)
+  the names alone, for build_combined.py's NAMES: grep '"kind"' with_names.jsonl | grep -v '"kind": "common"' > names.jsonl
 """
 
 import csv

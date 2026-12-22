@@ -1,0 +1,53 @@
+## names3
+known words brought back: 53594 rules
+hidden: 19849 rules, 1830 defaults
+names: 89793 rules
+learned 234059 rules for 6414 kanji from 358593 sentences in 258s
+GSUB: 675 lookups, 1395 subtables; largest: [(439, 673), (161, 670), (105, 672), (11, 671), (9, 674), (1, 669)]
+font: 3259 kanji, 22324 reading glyphs, 578 cells, 27769 glyphs; word rules 222264 (3196 any-kanji) in 2 lookups, skipped 6042; GSUB 4709464 bytes, ttf 9618472 bytes, woff2 2671056 bytes; compile 178s
+font == model (whole line): 89952/89952 characters in 19840 sentences
+font == Mecari on kanji: whole line 98.2%, Chromium runs 91.5% (89754 kanji)
+whole line: reading shown on 99.2% of 89754 kanji, 911 of them wrong (1.02%); runs of 2+ kanji: 24561, partly bare 281, all bare 16
+Chromium runs: reading shown on 94.0% of 89754 kanji, 2204 of them wrong (2.61%); runs of 2+ kanji: 24561, partly bare 609, all bare 47
+font == Mecari on kanji in runs of 3 or more (whole line): 97.57% of 14827, 360 wrong
+numbers like Mecari (whole line): 84.0% of 81; kanji after a number 94.9% of 59
+numbers like Mecari (Chromium runs): 84.0% of 81; kanji after a number 78.0% of 59
+glyphs per character after shaping: 3.000
+HarfBuzz rules on: 3.06 us/char
+HarfBuzz rules off: 0.14 us/char
+## names1
+known words brought back: 53588 rules
+hidden: 19849 rules, 1830 defaults
+names: 214430 rules
+learned 357919 rules for 6414 kanji from 358593 sentences in 237s
+GSUB: 682 lookups, 1624 subtables; largest: [(661, 680), (161, 677), (105, 679), (11, 678), (9, 681), (1, 676)]
+font: 3259 kanji, 27394 reading glyphs, 578 cells, 32839 glyphs; word rules 333637 (3196 any-kanji) in 2 lookups, skipped 11588; GSUB 6376446 bytes, ttf 11619196 bytes, woff2 3233796 bytes; compile 192s
+font == model (whole line): 89952/89952 characters in 19840 sentences
+font == Mecari on kanji: whole line 98.2%, Chromium runs 91.5% (89754 kanji)
+whole line: reading shown on 99.3% of 89754 kanji, 926 of them wrong (1.04%); runs of 2+ kanji: 24561, partly bare 271, all bare 14
+Chromium runs: reading shown on 94.0% of 89754 kanji, 2224 of them wrong (2.64%); runs of 2+ kanji: 24561, partly bare 590, all bare 45
+font == Mecari on kanji in runs of 3 or more (whole line): 97.50% of 14827, 370 wrong
+numbers like Mecari (whole line): 84.0% of 81; kanji after a number 94.9% of 59
+numbers like Mecari (Chromium runs): 84.0% of 81; kanji after a number 78.0% of 59
+glyphs per character after shaping: 3.000
+HarfBuzz rules on: 2.89 us/char
+HarfBuzz rules off: 0.09 us/char
+## words_check.py, every 8th word of sudachi.jsonl
+build/names3.ttf
+  learned, common (14547): right 96.5%, wrong 0.8%, partly bare 2.4%, all bare 0.2%
+  learned, other (14469): right 80.9%, wrong 8.5%, partly bare 10.4%, all bare 0.1%
+  learned, person (36211): right 31.3%, wrong 26.8%, partly bare 38.4%, all bare 3.4%
+  learned, place (32638): right 57.6%, wrong 15.1%, partly bare 26.6%, all bare 0.7%
+  not learned, common (1087): right 22.9%, wrong 37.6%, partly bare 35.1%, all bare 4.4%
+  not learned, other (1495): right 18.4%, wrong 43.9%, partly bare 36.9%, all bare 0.9%
+  not learned, person (11544): right 6.6%, wrong 43.1%, partly bare 45.6%, all bare 4.6%
+  not learned, place (12009): right 9.2%, wrong 42.2%, partly bare 47.5%, all bare 1.1%
+build/names1.ttf
+  learned, common (14547): right 96.6%, wrong 0.8%, partly bare 2.3%, all bare 0.2%
+  learned, other (14469): right 83.6%, wrong 10.1%, partly bare 6.2%, all bare 0.0%
+  learned, person (36211): right 69.7%, wrong 19.6%, partly bare 10.5%, all bare 0.1%
+  learned, place (32638): right 61.7%, wrong 22.2%, partly bare 16.1%, all bare 0.1%
+  not learned, common (1087): right 23.4%, wrong 41.1%, partly bare 32.2%, all bare 3.3%
+  not learned, other (1495): right 19.1%, wrong 53.1%, partly bare 27.2%, all bare 0.6%
+  not learned, person (11544): right 9.2%, wrong 52.8%, partly bare 34.2%, all bare 3.9%
+  not learned, place (12009): right 10.6%, wrong 53.4%, partly bare 35.3%, all bare 0.7%

@@ -1,0 +1,37 @@
+J+C 213711 words; p+n+o: 200914 names; 245 s
+== J+C alone: 138195 rules, 20535 kanji-reading pairs
+  sentences, whole line: shown 99.2% wrong 1.04%
+  sentences, Chromium runs: shown 93.9% wrong 2.60%
+  new words, JMdict (5000): right 62.6% wrong 10.4% bare 27.1%
+  new words, common (5000): right 57.9% wrong 11.6% bare 30.5%
+  new words, place, undivided (5000): right 12.4% wrong 14.9% bare 72.7%
+  new words, place, compound (5000): right 8.2% wrong 10.5% bare 81.3%
+  new words, person, undivided (5000): right 13.3% wrong 28.2% bare 58.6%
+  new words, person, compound (5000): right 8.0% wrong 25.0% bare 67.1%
+  new words, other, undivided (1720): right 27.2% wrong 24.0% bare 48.8%
+  new words, other, compound (5000): right 62.9% wrong 11.6% bare 25.5%
+  names it was taught: 16.5% as the teacher reads; 248 s
+== p+n+o taught, support 1, 192796 rules: 330056 rules, 29986 kanji-reading pairs
+  sentences, whole line: shown 99.2% wrong 1.05%
+  sentences, Chromium runs: shown 94.0% wrong 2.61%
+  new words, JMdict (5000): right 63.2% wrong 11.6% bare 25.2%
+  new words, common (5000): right 58.8% wrong 13.3% bare 27.9%
+  new words, place, undivided (5000): right 39.4% wrong 27.4% bare 33.2%
+  new words, place, compound (5000): right 36.2% wrong 38.1% bare 25.6%
+  new words, person, undivided (5000): right 24.0% wrong 31.0% bare 45.0%
+  new words, person, compound (5000): right 41.6% wrong 36.7% bare 21.7%
+  new words, other, undivided (1720): right 35.9% wrong 30.5% bare 33.6%
+  new words, other, compound (5000): right 75.8% wrong 14.5% bare 9.7%
+  names it was taught: 92.4% as the teacher reads; 273 s
+== p+n+o taught, support 3, 82091 rules: 220044 rules, 24725 kanji-reading pairs
+  sentences, whole line: shown 99.2% wrong 1.04%
+  sentences, Chromium runs: shown 93.9% wrong 2.59%
+  new words, JMdict (5000): right 62.8% wrong 10.6% bare 26.6%
+  new words, common (5000): right 58.6% wrong 11.8% bare 29.6%
+  new words, place, undivided (5000): right 31.5% wrong 24.1% bare 44.4%
+  new words, place, compound (5000): right 35.1% wrong 25.7% bare 39.2%
+  new words, person, undivided (5000): right 19.7% wrong 29.2% bare 51.0%
+  new words, person, compound (5000): right 16.8% wrong 34.1% bare 49.1%
+  new words, other, undivided (1720): right 32.2% wrong 25.8% bare 42.1%
+  new words, other, compound (5000): right 73.0% wrong 11.5% bare 15.5%
+  names it was taught: 55.3% as the teacher reads; 295 s

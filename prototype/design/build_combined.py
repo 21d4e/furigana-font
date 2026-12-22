@@ -104,6 +104,22 @@ if HIDE:  # a rule (or default) that is right too seldom shows the bare kanji in
             rules[k] = [x for x in rules[k] if x[:3] != (t, a, b)] + [(t, a, b, r)]
         print(f"known words brought back: {len(known)} rules")
     print(f"hidden: {sum(r[3] == BARE for rs in rules.values() for r in rs[1:])} rules, {sum(rs[0][3] == BARE for rs in rules.values())} defaults")
+if os.environ.get("NAMES"):  # a file of names, taught on top without touching what ordinary text gets (names.py)
+    from names import teach
+
+    from chromium_view import views
+
+    named = views([(t, lab, None) for t, lab in load(os.environ["NAMES"])], True)
+    for t, _ in named:
+        for c in filter(is_han, t):
+            rules.setdefault(c, [(-1, "", "", BARE)])
+    table = {k: [rs[0][3], {(t, (a, b)): r for t, a, b, r in rs[1:]}] for k, rs in rules.items()}
+    order = [("raw", *t) for t in wt.TEMPLATES]
+    more = teach(views([(t, lab, None) for t, lab in train], True), named, table, order, int(os.environ.get("NAME_SUPPORT") or 1))
+    for (k, rule), r in more.items():
+        table[k][1][rule] = r
+    rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in table.items()}
+    print(f"names: {len(more)} rules")
 print(f"learned {sum(len(v) - 1 for v in rules.values())} rules for {len(rules)} kanji from {len(train)} sentences in {time.time() - t0:.0f}s")
 
 font = TTFont(base_path)
