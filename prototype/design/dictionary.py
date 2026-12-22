@@ -5,11 +5,16 @@ usage: dictionary.py jamdict.db labelled.jsonl rust_tokens.jsonl out.jsonl
        dictionary.py --list jamdict.db words.txt
 Each line of out.jsonl is a line as teacher.js writes ("t", "s") with "same" (the teacher's reading is one of the dictionary's),
 "gold" (the dictionary's readings) and "alt" (the word split by the dictionary's reading, when it has exactly one), "common" (marked as a common word).
-JMdict is CC BY-SA 4.0 (EDRDG); jamdict-data 1.5 on PyPI holds the 2020 edition.
+A folder in place of jamdict.db is SudachiDict's source (small_lex.csv, core_lex.csv, notcore_lex.csv); then KANJIDIC=jamdict.db names the kanji readings,
+and "kind" says what the word is: common, place, person or other (names of works, firms ...). Conjugated forms are left out.
+SudachiDict is Apache-2.0 (with parts of UniDic, BSD, and NEologd). JMdict is CC BY-SA 4.0 (EDRDG); jamdict-data 1.5 on PyPI holds the 2020 edition.
 """
 
+import csv
+import glob
 import json
 import math
+import os
 import sqlite3
 import sys
 from collections import Counter, defaultdict
@@ -62,7 +67,7 @@ def splitter(kanji_freq, listed):
             total = sum(f.values()) + 1
             options = [(r, *((r.split("/")[0], int(r.split("/")[1])) if "/" in r else (r, 1)), -math.log(n / total)) for r, n in f.items() if r != "~"]
             known = {r for r, *_ in options}
-            options += [(r, r, 1, 8.0) for r in listed.get(c, ()) if r not in known]
+            options += [(r, r, 1, 8.0) for r in sorted(listed.get(c, ())) if r not in known]
             known |= listed.get(c, set())
             for k in (1, 2, 3):
                 if i + k <= len(w) and all(map(is_han, w[i : i + k])):
@@ -93,15 +98,29 @@ def pieces(word, labels, starts):
     return out
 
 
-if __name__ == "__main__":
-    if sys.argv[1] == "--list":
-        c = sqlite3.connect(f"file:{sys.argv[2]}?mode=ro", uri=True)
-        words = sorted({t for (t,) in c.execute("select text from Kanji") if 2 <= len(t) <= 8 and sum(map(is_han, t)) >= 2 and "\n" not in t})
-        open(sys.argv[3], "w").write("\n".join(words) + "\n")
-        sys.exit()
-    db, data, tokens, out = sys.argv[1:]
+def wanted(t):
+    return 2 <= len(t) <= 8 and sum(map(is_han, t)) >= 2 and "\n" not in t
+
+
+def sudachi(folder):
+    """word -> (readings, kind); a word that is also a common word keeps only the readings it has as one"""
+    out = {}
+    rank = {"common": 0, "place": 1, "person": 2, "other": 3}
+    for name in ("small", "core", "notcore"):
+        for r in csv.reader(open(glob.glob(f"{folder}/{name}_lex*.csv")[0], encoding="utf-8")):
+            t, pos, reading = r[4], r[5:11], r[11]
+            if not wanted(t) or pos[5] not in ("*", "終止形-一般") or not reading or pos[0] in ("記号", "補助記号"):
+                continue
+            kind = {"地名": "place", "人名": "person"}.get(pos[2], "other") if pos[1] == "固有名詞" else "common"
+            if t not in out or rank[kind] < rank[out[t][1]]:
+                out[t] = ({hira(reading)}, kind)
+            elif kind == out[t][1]:
+                out[t][0].add(hira(reading))
+    return out
+
+
+def jmdict(db):
     c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    c0 = c
     limit = defaultdict(set)
     for kid, t in c.execute("select kid, text from KNR"):  # a reading that belongs to some of the written forms only
         limit[kid].add(t)
@@ -111,11 +130,23 @@ if __name__ == "__main__":
     gold = defaultdict(set)
     for idseq, t in c.execute("select idseq, text from Kanji"):
         gold[t] |= {hira(r) for i, r in readings[idseq] if not limit[i] or t in limit[i]}
+    return {t: (g, None) for t, g in gold.items()}
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--list":
+        words = sorted(filter(wanted, (sudachi if os.path.isdir(sys.argv[2]) else jmdict)(sys.argv[2])))
+        open(sys.argv[3], "w").write("\n".join(words) + "\n")
+        sys.exit()
+    db, data, tokens, out = sys.argv[1:]
+    is_sudachi = os.path.isdir(db)
+    gold = (sudachi if is_sudachi else jmdict)(db)
+    c = sqlite3.connect(f"file:{os.environ['KANJIDIC'] if is_sudachi else db}?mode=ro", uri=True)
     for t, lab in load(data, 130000):
         for ch, x in zip(t, lab):
             if x is not None:
                 freq.setdefault(ch, Counter())[x] += 1
-    split = splitter(freq, kanjidic(c0))
+    split = splitter(freq, kanjidic(c))
     frequent = {t for (t,) in c.execute("select k.text from Kanji k join KJP p on p.kid = k.ID where p.text in ('ichi1', 'news1', 'spec1', 'gai1')")}
     stat = Counter()
     with open(out, "w", encoding="utf-8") as f:
@@ -135,11 +166,14 @@ if __name__ == "__main__":
             if False in labels:
                 stat["not split"] += 1
                 continue
-            g = gold[word]
+            g, kind = gold[word]
             same = canon(hira("".join(r for _, r, *_ in toks)).replace(" ", "")) in {canon(x) for x in g}
             stat["teacher agrees with the dictionary" if same else "teacher differs"] += 1
+            stat[f"{kind}: " + ("agrees" if same else "differs")] += kind is not None
             common = word in frequent
             rec = {"t": word, "common": common, "s": pieces(word, labels, starts), "same": same, "gold": sorted(g)}
+            if kind:
+                rec["kind"], rec["common"] = kind, False
             if not same and len(g) == 1:
                 alt = split(word, next(iter(g)))
                 if alt:
