@@ -1,6 +1,6 @@
 """Whole dictionary words shaped alone with the font itself, scored by the dictionary's readings.  usage: words_check.py words.jsonl font.ttf [font.ttf ...]
 
-learned: the teacher agrees with the dictionary, so the word was in the training text. not learned: the teacher disagrees (a hard set).
+learned: the teacher agrees (or would have: only if the font was built with that dictionary) with the dictionary, so the word was in the training text. not learned: the teacher disagrees (a hard set).
 """
 
 import json
@@ -31,7 +31,8 @@ for path in sys.argv[2:]:
         bare = [r in (None, "?") for r in got]
         kana = "".join("" if r in (None, "~", "?") else r.split("/")[0] for r in got)
         k = "all bare" if all(bare) else "partly bare" if any(bare) else "right" if canon(kana) in {canon(g) for g in d["gold"]} else "wrong"
-        for s in ("learned" if d["same"] else "not learned", *(["learned, common words"] if d["same"] and d["common"] else [])):
+        kind = f", {d['kind']}" if "kind" in d else ""  # SudachiDict's words
+        for s in (("learned" if d["same"] else "not learned") + kind, *(["learned, common words"] if d["same"] and d["common"] else [])):
             res[s][k] += 1
     print(path)
     for s, c in sorted(res.items()):

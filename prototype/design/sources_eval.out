@@ -1,0 +1,50 @@
+# sources_eval.py; J+C+P+N+O did not finish in 25 minutes
+== J: 133349 words, 93030 rules, 4888 kanji, 13406 kanji-reading pairs; 222 s
+  sentences, whole line: shown 99.3% wrong 1.08%
+  sentences, Chromium runs: shown 94.3% wrong 2.65%
+  new words, JMdict (9554): right 62.8% wrong 10.9% bare 26.3%
+  new words, common (7044): right 51.4% wrong 14.3% bare 34.4%
+  new words, place, undivided (8737): right 10.8% wrong 28.3% bare 60.8%
+  new words, place, compound (10000): right 7.3% wrong 26.1% bare 66.6%
+  new words, person, undivided (10000): right 12.9% wrong 28.9% bare 58.2%
+  new words, person, compound (10000): right 7.2% wrong 25.1% bare 67.8%
+  new words, other, undivided (1720): right 26.9% wrong 23.3% bare 49.9%
+  new words, other, compound (10000): right 53.7% wrong 14.9% bare 31.4%
+  231 s
+== C: 149826 words, 117087 rules, 5470 kanji, 16748 kanji-reading pairs; 240 s
+  sentences, whole line: shown 99.1% wrong 1.08%
+  sentences, Chromium runs: shown 93.9% wrong 2.65%
+  new words, JMdict (9554): right 58.7% wrong 10.4% bare 30.9%
+  new words, common (7044): right 55.7% wrong 11.2% bare 33.1%
+  new words, place, undivided (8737): right 11.0% wrong 14.8% bare 74.2%
+  new words, place, compound (10000): right 7.6% wrong 9.7% bare 82.8%
+  new words, person, undivided (10000): right 12.4% wrong 26.8% bare 60.8%
+  new words, person, compound (10000): right 7.4% wrong 21.5% bare 71.1%
+  new words, other, undivided (1720): right 25.8% wrong 22.6% bare 51.6%
+  new words, other, compound (10000): right 61.5% wrong 11.4% bare 27.0%
+  249 s
+== J+C: 213711 words, 138196 rules, 5636 kanji, 17712 kanji-reading pairs; 277 s
+  sentences, whole line: shown 99.2% wrong 1.04%
+  sentences, Chromium runs: shown 93.9% wrong 2.60%
+  new words, JMdict (9554): right 63.8% wrong 10.1% bare 26.1%
+  new words, common (7044): right 57.6% wrong 11.5% bare 30.9%
+  new words, place, undivided (8737): right 11.8% wrong 15.2% bare 73.1%
+  new words, place, compound (10000): right 8.5% wrong 10.3% bare 81.2%
+  new words, person, undivided (10000): right 13.3% wrong 28.0% bare 58.7%
+  new words, person, compound (10000): right 8.2% wrong 26.0% bare 65.8%
+  new words, other, undivided (1720): right 27.2% wrong 24.0% bare 48.8%
+  new words, other, compound (10000): right 63.5% wrong 11.2% bare 25.3%
+  285 s
+== J+C+p+n+o: 414625 words, 313109 rules, 6320 kanji, 28101 kanji-reading pairs; 436 s
+  sentences, whole line: shown 99.0% wrong 1.02%
+  sentences, Chromium runs: shown 92.5% wrong 2.55%
+  new words, JMdict (9554): right 59.9% wrong 11.9% bare 28.2%
+  new words, common (7044): right 54.1% wrong 13.8% bare 32.1%
+  new words, place, undivided (8737): right 50.2% wrong 27.0% bare 22.7%
+  new words, place, compound (10000): right 37.7% wrong 35.6% bare 26.7%
+  new words, person, undivided (10000): right 29.8% wrong 16.6% bare 53.6%
+  new words, person, compound (10000): right 40.9% wrong 26.5% bare 32.6%
+  new words, other, undivided (1720): right 31.2% wrong 28.8% bare 40.0%
+  new words, other, compound (10000): right 75.4% wrong 13.0% bare 11.6%
+  444 s
+FAILED J+C+P+N+O:1 124

@@ -1,0 +1,60 @@
+## jc
+known words brought back: 53597 rules
+hidden: 19849 rules, 1830 defaults
+learned 144528 rules for 5710 kanji from 358593 sentences in 227s
+GSUB: 651 lookups, 1198 subtables; largest: [(266, 649), (161, 646), (105, 648), (11, 647), (9, 650), (1, 645)]
+font: 3224 kanji, 18047 reading glyphs, 578 cells, 23492 glyphs; word rules 135939 (3196 any-kanji) in 2 lookups, skipped 4224; GSUB 2508798 bytes, ttf 7160364 bytes, woff2 2151204 bytes; compile 86s
+font == model (whole line): 89952/89952 characters in 19840 sentences
+font == Mecari on kanji: whole line 98.2%, Chromium runs 91.5% (89754 kanji)
+whole line: reading shown on 99.2% of 89754 kanji, 914 of them wrong (1.03%); runs of 2+ kanji: 24561, partly bare 296, all bare 18
+Chromium runs: reading shown on 93.9% of 89754 kanji, 2207 of them wrong (2.62%); runs of 2+ kanji: 24561, partly bare 630, all bare 50
+font == Mecari on kanji in runs of 3 or more (whole line): 97.48% of 14827, 374 wrong
+numbers like Mecari (whole line): 84.0% of 81; kanji after a number 94.9% of 59
+numbers like Mecari (Chromium runs): 84.0% of 81; kanji after a number 78.0% of 59
+glyphs per character after shaping: 3.000
+HarfBuzz rules on: 1.58 us/char
+HarfBuzz rules off: 0.10 us/char
+## jcn
+known words brought back: 218659 rules
+hidden: 26807 rules, 2389 defaults
+learned 336233 rules for 6414 kanji from 581266 sentences in 446s
+GSUB: 682 lookups, 1590 subtables; largest: [(627, 680), (161, 677), (105, 679), (11, 678), (9, 681), (1, 676)]
+font: 3259 kanji, 27654 reading glyphs, 578 cells, 33099 glyphs; word rules 316433 (3350 any-kanji) in 2 lookups, skipped 10702; GSUB 6082244 bytes, ttf 11333372 bytes, woff2 3173744 bytes; compile 198s
+font == model (whole line): 89952/89952 characters in 19840 sentences
+font == Mecari on kanji: whole line 98.1%, Chromium runs 90.1% (89754 kanji)
+whole line: reading shown on 99.1% of 89754 kanji, 909 of them wrong (1.02%); runs of 2+ kanji: 24561, partly bare 310, all bare 21
+Chromium runs: reading shown on 92.5% of 89754 kanji, 2124 of them wrong (2.56%); runs of 2+ kanji: 24561, partly bare 650, all bare 82
+font == Mecari on kanji in runs of 3 or more (whole line): 97.50% of 14827, 371 wrong
+numbers like Mecari (whole line): 84.0% of 81; kanji after a number 93.2% of 59
+numbers like Mecari (Chromium runs): 84.0% of 81; kanji after a number 59.3% of 59
+glyphs per character after shaping: 3.000
+HarfBuzz rules on: 2.55 us/char
+HarfBuzz rules off: 0.10 us/char
+## words_check.py, every 8th word of sudachi.jsonl (known.ttf = section 28; it learned none of SudachiDict)
+build/known.ttf
+  learned, common (14547): right 77.6%, wrong 6.8%, partly bare 13.8%, all bare 1.9%
+  learned, other (14469): right 56.9%, wrong 14.3%, partly bare 28.6%, all bare 0.3%
+  learned, person (36211): right 13.4%, wrong 26.4%, partly bare 56.3%, all bare 3.9%
+  learned, place (32638): right 9.4%, wrong 23.3%, partly bare 66.0%, all bare 1.3%
+  not learned, common (1087): right 20.6%, wrong 35.2%, partly bare 39.8%, all bare 4.3%
+  not learned, other (1495): right 15.5%, wrong 37.9%, partly bare 45.6%, all bare 1.1%
+  not learned, person (11544): right 4.4%, wrong 36.8%, partly bare 54.1%, all bare 4.7%
+  not learned, place (12009): right 4.3%, wrong 26.2%, partly bare 68.5%, all bare 1.0%
+build/jc.ttf
+  learned, common (14547): right 96.5%, wrong 0.8%, partly bare 2.4%, all bare 0.3%
+  learned, other (14469): right 65.8%, wrong 11.3%, partly bare 22.6%, all bare 0.2%
+  learned, person (36211): right 14.7%, wrong 24.7%, partly bare 56.1%, all bare 4.5%
+  learned, place (32638): right 11.5%, wrong 11.3%, partly bare 75.3%, all bare 1.9%
+  not learned, common (1087): right 22.6%, wrong 35.3%, partly bare 36.9%, all bare 5.2%
+  not learned, other (1495): right 16.1%, wrong 38.0%, partly bare 44.7%, all bare 1.2%
+  not learned, person (11544): right 4.4%, wrong 35.7%, partly bare 54.5%, all bare 5.5%
+  not learned, place (12009): right 2.6%, wrong 14.1%, partly bare 81.6%, all bare 1.8%
+build/jcn.ttf
+  learned, common (14547): right 96.0%, wrong 0.9%, partly bare 2.8%, all bare 0.3%
+  learned, other (14469): right 83.9%, wrong 8.7%, partly bare 7.4%, all bare 0.0%
+  learned, person (36211): right 69.6%, wrong 13.4%, partly bare 16.6%, all bare 0.4%
+  learned, place (32638): right 64.1%, wrong 19.2%, partly bare 16.6%, all bare 0.0%
+  not learned, common (1087): right 17.6%, wrong 42.9%, partly bare 36.4%, all bare 3.1%
+  not learned, other (1495): right 14.0%, wrong 51.0%, partly bare 33.8%, all bare 1.2%
+  not learned, person (11544): right 8.7%, wrong 39.0%, partly bare 43.4%, all bare 9.0%
+  not learned, place (12009): right 11.6%, wrong 57.6%, partly bare 30.2%, all bare 0.5%
