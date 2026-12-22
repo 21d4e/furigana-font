@@ -1,0 +1,15 @@
+known words brought back: 19433 rules
+hidden: 11379 rules, 1481 defaults
+learned 96654 rules for 4950 kanji from 271901 sentences in 208s
+GSUB: 619 lookups, 1080 subtables; largest: [(180, 617), (161, 614), (105, 616), (11, 615), (9, 618), (1, 613)]
+font: 3172 kanji, 14675 reading glyphs, 578 cells, 20120 glyphs; word rules 92620 (2985 any-kanji) in 2 lookups, skipped 1948; GSUB 1703654 bytes, ttf 6160496 bytes, woff2 1884468 bytes; compile 67s
+font == model (whole line): 89952/89952 characters in 19840 sentences
+font == Mecari on kanji: whole line 98.3%, Chromium runs 91.8% (89754 kanji)
+whole line: reading shown on 99.3% of 89754 kanji, 934 of them wrong (1.05%); runs of 2+ kanji: 24561, partly bare 296, all bare 17
+Chromium runs: reading shown on 94.3% of 89754 kanji, 2233 of them wrong (2.64%); runs of 2+ kanji: 24561, partly bare 561, all bare 43
+font == Mecari on kanji in runs of 3 or more (whole line): 97.52% of 14827, 367 wrong
+numbers like Mecari (whole line): 84.0% of 81; kanji after a number 94.9% of 59
+numbers like Mecari (Chromium runs): 84.0% of 81; kanji after a number 78.0% of 59
+glyphs per character after shaping: 3.000
+HarfBuzz rules on: 2.36 us/char
+HarfBuzz rules off: 0.15 us/char

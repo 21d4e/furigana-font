@@ -1,0 +1,39 @@
+"""Whole dictionary words shaped alone with the font itself, scored by the dictionary's readings.  usage: words_check.py words.jsonl font.ttf [font.ttf ...]
+
+learned: the teacher agrees with the dictionary, so the word was in the training text. not learned: the teacher disagrees (a hard set).
+"""
+
+import json
+import sys
+from collections import Counter, defaultdict
+
+import uharfbuzz as hb
+
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/feasibility/distill")
+from distill import is_han
+from kana import canon
+
+words = [d for d in map(json.loads, open(sys.argv[1], encoding="utf-8")) if all(map(is_han, d["t"]))]
+for path in sys.argv[2:]:
+    names = json.load(open(path + ".names.json"))["names"]
+    f = hb.Font(hb.Face(hb.Blob.from_file_path(path)))
+    order = [f.glyph_to_string(i) for i in range(f.face.glyph_count)]
+    have = set(f.face.unicodes)
+    res = defaultdict(Counter)
+    for d in words:
+        if not all(ord(c) in have for c in d["t"]):
+            continue
+        b = hb.Buffer()
+        b.add_str(d["t"])
+        b.guess_segment_properties()
+        hb.shape(f, b, {})
+        got = [names.get(order[g.codepoint]) for g in b.glyph_infos if not order[g.codepoint].startswith("t")]
+        bare = [r in (None, "?") for r in got]
+        kana = "".join("" if r in (None, "~", "?") else r.split("/")[0] for r in got)
+        k = "all bare" if all(bare) else "partly bare" if any(bare) else "right" if canon(kana) in {canon(g) for g in d["gold"]} else "wrong"
+        for s in ("learned" if d["same"] else "not learned", *(["learned, common words"] if d["same"] and d["common"] else [])):
+            res[s][k] += 1
+    print(path)
+    for s, c in sorted(res.items()):
+        n = c.total()
+        print(f"  {s} ({n}): " + ", ".join(f"{k} {c[k] / n:.1%}" for k in ("right", "wrong", "partly bare", "all bare")))

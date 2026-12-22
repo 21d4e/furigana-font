@@ -1,0 +1,30 @@
+36617 of 73820 rules in use were tried on unseen text; 90 s
+training text, s = 0.5 (now)
+   at 0.800: whole line shown 98.5% wrong 1.03%; Chromium runs shown 94.2% wrong 2.79%; new words right 71.9% wrong 22.2% bare 5.9%
+   at 0.840: whole line shown 97.3% wrong 0.90%; Chromium runs shown 92.6% wrong 2.43%; new words right 66.2% wrong 18.7% bare 15.2%
+   at 0.889: whole line shown 96.2% wrong 0.83%; Chromium runs shown 90.0% wrong 1.83%; new words right 64.8% wrong 17.7% bare 17.6%
+unseen text, by token, m = 0.5
+   at 0.740: whole line shown 98.0% wrong 0.95%; Chromium runs shown 94.2% wrong 2.83%; new words right 57.9% wrong 10.1% bare 31.9%
+   at 0.797: whole line shown 96.9% wrong 0.81%; Chromium runs shown 92.0% wrong 2.34%; new words right 51.1% wrong 6.6% bare 42.3%
+   at 0.831: whole line shown 95.8% wrong 0.74%; Chromium runs shown 90.0% wrong 1.94%; new words right 47.0% wrong 5.2% bare 47.8%
+unseen text, by token, m = 2
+   at 0.740: whole line shown 98.0% wrong 0.94%; Chromium runs shown 94.2% wrong 2.83%; new words right 57.9% wrong 10.2% bare 31.9%
+   at 0.797: whole line shown 96.9% wrong 0.81%; Chromium runs shown 92.0% wrong 2.34%; new words right 50.9% wrong 6.6% bare 42.5%
+   at 0.831: whole line shown 95.8% wrong 0.74%; Chromium runs shown 90.0% wrong 1.94%; new words right 47.0% wrong 5.2% bare 47.8%
+   at 0.750: whole line shown 97.9% wrong 0.93%; Chromium runs shown 93.5% wrong 2.62%; new words right 56.8% wrong 9.4% bare 33.7%
+unseen text, by token, m = 5
+   at 0.740: whole line shown 98.0% wrong 0.95%; Chromium runs shown 94.2% wrong 2.83%; new words right 58.1% wrong 10.4% bare 31.5%
+   at 0.797: whole line shown 97.0% wrong 0.81%; Chromium runs shown 92.0% wrong 2.33%; new words right 51.0% wrong 6.6% bare 42.5%
+   at 0.832: whole line shown 95.8% wrong 0.75%; Chromium runs shown 90.0% wrong 1.94%; new words right 46.8% wrong 5.2% bare 48.0%
+unseen text, by type, m = 0.5
+   at 0.504: whole line shown 98.7% wrong 1.15%; Chromium runs shown 96.5% wrong 3.56%; new words right 69.0% wrong 17.9% bare 13.0%
+   at 0.512: whole line shown 98.1% wrong 1.10%; Chromium runs shown 93.8% wrong 2.85%; new words right 68.9% wrong 17.4% bare 13.7%
+   at 0.512: whole line shown 98.1% wrong 1.10%; Chromium runs shown 93.8% wrong 2.85%; new words right 68.9% wrong 17.4% bare 13.7%
+unseen text, by type, m = 2
+   at 0.514: whole line shown 98.7% wrong 1.16%; Chromium runs shown 96.4% wrong 3.56%; new words right 69.2% wrong 17.8% bare 13.1%
+   at 0.542: whole line shown 98.0% wrong 1.10%; Chromium runs shown 93.2% wrong 2.75%; new words right 68.6% wrong 17.0% bare 14.4%
+   at 0.542: whole line shown 98.0% wrong 1.10%; Chromium runs shown 93.2% wrong 2.75%; new words right 68.6% wrong 17.0% bare 14.4%
+unseen text, by type, m = 5
+   at 0.527: whole line shown 98.8% wrong 1.18%; Chromium runs shown 96.4% wrong 3.52%; new words right 69.3% wrong 18.2% bare 12.5%
+   at 0.580: whole line shown 97.8% wrong 1.09%; Chromium runs shown 92.8% wrong 2.70%; new words right 67.3% wrong 16.0% bare 16.8%
+   at 0.580: whole line shown 97.8% wrong 1.09%; Chromium runs shown 92.8% wrong 2.70%; new words right 67.3% wrong 16.0% bare 16.8%

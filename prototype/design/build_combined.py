@@ -56,7 +56,7 @@ STRIP = os.environ.get("STRIP")  # take the cells out again once the readings ar
 assert STRIP in (None, "", "lig", "null")
 MARKS = bool(os.environ.get("MARKS"))  # a variation selector after a kanji names its reading (marks.py)
 BARE = "?"  # the reading of a kanji shown without ruby because no rule is sure
-HIDE, HIDE_S = float(os.environ.get("HIDE") or 0.8), float(os.environ.get("HIDE_S") or 0.5)  # least score of a rule whose reading is shown (confidence.py); HIDE=0 shows every reading
+HIDE = float(os.environ.get("HIDE") or 0.75)  # least score of a rule whose reading is shown: how often it is right in text it has not seen (crossfit.py); HIDE=0 shows every reading
 SEGMENT = bool(os.environ.get("SEGMENT"))  # cut the text into words on the tape (segmenter.py) and let rules see the cuts
 if SEGMENT:
     wdata = wt.load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in wt.load(p)]
@@ -75,18 +75,34 @@ if SEGMENT:
     rules = {k: [(-1, "", "", d)] + [(t, left, right, r) for (t, (left, right)), r in table.items()] for k, (d, table) in wmodel.items()}
 else:
     train = load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in load(p)]
-    if os.environ.get("BOTH_VIEWS"):
+    if HIDE and os.environ.get("BOTH_VIEWS"):
         from chromium_view import views
+        from crossfit import confirm, crossfit, scorer
 
-        train = views([(t, lab, None) for t, lab in train], True)
-    rules = learn(train, "any", int(min_gain), guard)
-if HIDE:  # a rule (or default) that was right too seldom in the training text shows the bare kanji instead of its reading
-    from confidence import score, tally
+        assert min_gain == "1"
+        model_, inside, own, like = crossfit([(t, lab, None) for t, lab in train], [("raw", *t) for t in wt.TEMPLATES], guard)
+        rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in table.items()] for k, (d, table) in model_.items()}
+        surely = scorer(inside, own, like, "token", 2)
+        known = confirm(views([(t, lab, None) for t, lab in train], True), model_, lambda key: surely(key) < HIDE, [("raw", *t) for t in wt.TEMPLATES])
+    else:
+        if os.environ.get("BOTH_VIEWS"):
+            from chromium_view import views
 
-    order, cut_of = (ORDER, lambda t: sg.segment(t, cost, unknown)) if SEGMENT else ([("raw", *t) for t in wt.TEMPLATES], lambda t: set())
-    counts = tally(train, cut_of, {k: (rs[0][3], {(t, (a, b)): r for t, a, b, r in rs[1:]}) for k, rs in rules.items()}, order)
-    unsure = lambda k, t, a, b: score(counts[k, None if t < 0 else (t, (a, b))], HIDE_S) < HIDE  # noqa: E731
+            train = views([(t, lab, None) for t, lab in train], True)
+        rules = learn(train, "any", int(min_gain), guard)
+if HIDE:  # a rule (or default) that is right too seldom shows the bare kanji instead of its reading
+    if SEGMENT or not os.environ.get("BOTH_VIEWS"):  # judged by the text it was learned from (docs/design-stateful.md, 24)
+        from confidence import score, tally
+
+        order, cut_of = (ORDER, lambda t: sg.segment(t, cost, unknown)) if SEGMENT else ([("raw", *t) for t in wt.TEMPLATES], lambda t: set())
+        counts = tally(train, cut_of, {k: (rs[0][3], {(t, (a, b)): r for t, a, b, r in rs[1:]}) for k, rs in rules.items()}, order)
+        surely = lambda key: score(counts[key], 0.5)  # noqa: E731
+    unsure = lambda k, t, a, b: surely((k, None if t < 0 else (t, (a, b)))) < HIDE  # noqa: E731
     rules = {k: [(t, a, b, BARE if r != "~" and unsure(k, t, a, b) else r) for t, a, b, r in rs] for k, rs in rules.items()}
+    if not SEGMENT and os.environ.get("BOTH_VIEWS"):  # the words we do know, that a hidden rule read right
+        for (k, (t, (a, b))), r in known.items():
+            rules[k] = [x for x in rules[k] if x[:3] != (t, a, b)] + [(t, a, b, r)]
+        print(f"known words brought back: {len(known)} rules")
     print(f"hidden: {sum(r[3] == BARE for rs in rules.values() for r in rs[1:])} rules, {sum(rs[0][3] == BARE for rs in rules.values())} defaults")
 print(f"learned {sum(len(v) - 1 for v in rules.values())} rules for {len(rules)} kanji from {len(train)} sentences in {time.time() - t0:.0f}s")
 
