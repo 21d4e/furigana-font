@@ -57,6 +57,8 @@ assert STRIP in (None, "", "lig", "null")
 MARKS = bool(os.environ.get("MARKS"))  # a variation selector after a kanji names its reading (marks.py)
 BARE = "?"  # the reading of a kanji shown without ruby because no rule is sure
 HIDE = float(os.environ.get("HIDE") or 0.75)  # least score of a rule whose reading is shown: how often it is right in text it has not seen (crossfit.py); HIDE=0 shows every reading
+SPREAD = os.environ.get("SPREAD") != "0"  # a reading of several kanji (はっとり/2 on 服) is drawn over all of them; 0 = squeezed onto the first
+DIGIT_RUBY = bool(os.environ.get("DIGIT_RUBY"))  # ruby on digits too (it opens gaps between them); without it the machine still reads them for the counters
 SEGMENT = bool(os.environ.get("SEGMENT"))  # cut the text into words on the tape (segmenter.py) and let rules see the cuts
 if SEGMENT:
     wdata = wt.load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in wt.load(p)]
@@ -138,16 +140,20 @@ def add(name, glyph, adv):
         font["vmtx"][name] = (EM, 0)
 
 
-def make(name, ch, ruby, widen=False):
-    """Base glyph with ruby above. Kanji keep their width and squeeze the kana; digits grow to fit them."""
+def make(name, ch, ruby, widen=False, over=1):
+    """Base glyph with ruby above. Kanji keep their width and squeeze the kana; digits grow to fit them. over: kanji the ruby lies on."""
     g, n = cmap[ord(ch)], len(ruby)
     w = hmtx[g][0]
-    k = 0.34 if widen else min(RUBY, w / (max(n, 1) * EM))
+    room = w * over
+    k = 0.34 if widen else min(RUBY, room / (max(n, 1) * EM))
     adv = max(w, round(n * EM * k) + 40) if widen else w
     pen = TTGlyphPen(GS)
     pen.addComponent(g, (1, 0, 0, 1, (adv - w) // 2, 0))
-    step = max(k * EM, adv / n) if n > 1 and not widen else k * EM
-    x0 = (adv - (step * (n - 1) + k * EM)) / 2
+    room = adv if widen else room
+    step = max(k * EM, room / n) if n > 1 and not widen else k * EM
+    if over > 1:
+        step = min(step, 1.6 * k * EM)  # もず on 百舌鳥 stays one word in the middle
+    x0 = (room - (step * (n - 1) + k * EM)) / 2
     for i, c in enumerate(ruby):
         pen.addComponent(cmap[ord(c)], (k, 0, 0, RUBY if not widen else k, round(x0 + i * step), RUBY_Y))
     add(name, pen.glyph(), adv)
@@ -174,15 +180,21 @@ if MARKS:  # every reading the teacher ever gave, and no reading at all
     for k in inv:
         inv[k] += [r for r, _ in seen_readings[k].most_common() if r not in inv[k] and all(ord(c) in cmap for c in kana(r))]
         inv[k] += [BARE] * (BARE not in inv[k])
+span = lambda reading: int(reading.split("/")[1]) if "/" in reading else 1  # noqa: E731
+if SPREAD:  # a reading of several kanji that finds no kanji after it is not shown
+    for rs in inv.values():
+        rs += [BARE] * (BARE not in rs and any(span(r) > 1 for r in rs))
+over = lambda r: span(r) if SPREAD else 1  # noqa: E731
 names = {}
 for k, rs in inv.items():
     for i, r in enumerate(rs):
         g = f"{u(k)}.def" if i == 0 else f"{u(k)}.r{i}"
-        make(g, k, kana(r))
+        make(g, k, kana(r), over=over(r))
         names[g] = r
     if MARKS or k in COUNTERS or any(r[3] == rs[0] for r in rules[k][1:]):
-        make(f"{u(k)}.keep", k, kana(rs[0]))  # same look as the default, but later rules leave it alone
+        make(f"{u(k)}.keep", k, kana(rs[0]), over=over(rs[0]))  # same look as the default, but later rules leave it alone
         names[f"{u(k)}.keep"] = rs[0]
+cmap_plain = {chr(c): g for c, g in cmap.items() if is_han(chr(c))}  # every kanji without ruby
 for t in font["cmap"].tables:
     if t.isUnicode():
         for k in inv:
@@ -294,7 +306,7 @@ for ch in DIGITS:
                 table[r][f].add(nm("B", b))
     for ruby, by_f in sorted(table.items()):
         g = f"{cmap[ord(ch)]}.r{len(digit_ruby)}"
-        make(g, ch, ruby, widen=True)
+        make(g, ch, ruby if DIGIT_RUBY else "", widen=DIGIT_RUBY)
         digit_ruby[g] = ruby
         digit_variants[ch].append(g)
         lk = single(cmap[ord(ch)], g)
@@ -373,6 +385,37 @@ if SEGMENT:
     seg_stats.update(cells=len(x_all), **{p.name: p.stats for p in seg_passes})
 everything = base_glyphs + list(names) + list(digit_ruby)
 fea.append(f"table GDEF {{ GlyphClassDef {cls(everything)}, , {cls(cells)}, ; }} GDEF;")
+spread, muted = [], {}  # muted: glyph without ruby -> "~", for kanji that lie under the ruby of the one before
+if SPREAD and any(span(r) > 1 for r in names.values()):
+    of = {g: k for k, rs in inv.items() for g in (f"{u(k)}.def", f"{u(k)}.keep", *(f"{u(k)}.r{i}" for i in range(1, len(rs)))) if g in names}
+    muted = {cmap_plain[k]: "~" for k in inv}
+    lead = defaultdict(list)
+    for g, r in names.items():
+        if span(r) > 1:
+            lead[span(r)].append(g)
+    fea.append("lookup MUTE useExtension {\n" + "\n".join(f"  sub {g} by {cmap_plain[of[g]]};" for g, r in names.items() if r != "~") + "\n} MUTE;")
+    fea.append("lookup ALONE useExtension {\n" + "\n".join(f"  sub {g} by {u(of[g])}.{'r%d' % inv[of[g]].index(BARE) if inv[of[g]][0] != BARE else 'def'};" for gs in lead.values() for g in gs) + "\n} ALONE;")
+    fea.append(f"@UNDER = {cls(sorted(set(names) | set(cmap_plain.values())))};")
+    lines = [f"  sub {cls(gs)}' {' '.join([chr(64) + chr(85) + 'NDER' + chr(39) + ' lookup MUTE'] * (n - 1))};" for n, gs in sorted(lead.items(), reverse=True)]
+    lines.append(f"  sub {cls(g for gs in lead.values() for g in gs)}' lookup ALONE;")
+    spread = ["  lookup SPREAD useExtension { lookupflag IgnoreMarks;\n" + "\n".join(lines) + "\n  } SPREAD;"]
+
+
+def settle(text, said_):
+    """what SPREAD does to a line of readings"""
+    out, i = list(said_), 0
+    while i < len(out) and spread:
+        n = span(out[i] or "")
+        if n > 1:
+            if len(text) >= i + n and all(c in cmap_plain for c in text[i + 1 : i + n]):
+                out[i + 1 : i + n] = [None if r is None else "~" for r in out[i + 1 : i + n]]
+                i += n - 1
+            else:
+                out[i] = BARE
+        i += 1
+    return out
+
+
 strip = []
 if STRIP == "null":
     strip = ["  lookup STRIP useExtension { lookupflag 0;\n" + "\n".join(f"  sub {c} by NULL;" for c in cells) + "\n  } STRIP;"]
@@ -396,6 +439,7 @@ for grp, flag in ((specific, "IgnoreMarks"), (cut_rules, "UseMarkFilteringSet @X
         nlookups += 1
         parts = ["\n".join(grp[at : at + CHUNK]) for at in range(0, len(grp), CHUNK)]
         fea.append(f"  lookup READINGS{nlookups} useExtension {{ lookupflag {flag};\n" + "\n  subtable;\n".join(parts) + f"\n  }} READINGS{nlookups};")
+fea += spread
 fea += strip
 fea.append("} rclt;")
 open(out_path + ".fea", "w").write("\n".join(fea))
@@ -419,6 +463,9 @@ if MARKS:
     font["cmap"].tables.append(sub)
 sizes = sorted(((len(lk.SubTable), i) for i, lk in enumerate(font["GSUB"].table.LookupList.Lookup)), reverse=True)  # the lookup list has room for about 6,000 subtables in all
 print(f"GSUB: {len(sizes)} lookups, {sum(n for n, _ in sizes)} subtables; largest: {sizes[:6]}", flush=True)
+for g in [*names, *digit_ruby]:  # the left bearing must be the outline's own left edge, or renderers shift the glyph
+    glyf[g].recalcBounds(glyf)
+    hmtx[g] = (hmtx[g][0], glyf[g].xMin)
 font["hhea"].ascent = font["OS/2"].sTypoAscender = font["OS/2"].usWinAscent = ASCENT
 for n in font["name"].names:
     if n.nameID in (1, 3, 4, 6):
@@ -435,7 +482,7 @@ if SEGMENT:
 print(f"font: {len(inv)} kanji, {len(names)} reading glyphs, {len(cells)} cells, {len(f2.getGlyphOrder())} glyphs; word rules {len(specific) + len(cut_rules) + n_star} "
       f"({n_star} any-kanji) in {nlookups} lookups, skipped {skipped}; GSUB {len(f2.reader['GSUB']) if False else len(TTFont(out_path).reader['GSUB'])} bytes, "
       f"ttf {os.path.getsize(out_path)} bytes, woff2 {os.path.getsize(out_path + '.woff2')} bytes; compile {build:.0f}s")  # fmt: skip
-json.dump({"names": names, "digits": digit_ruby, "marks": marks}, open(out_path + ".names.json", "w"), ensure_ascii=False)
+json.dump({"names": {**names, **muted}, "digits": digit_ruby, "marks": marks}, open(out_path + ".names.json", "w"), ensure_ascii=False)
 
 # ---- checks
 hbfont = hb.Font(hb.Face(hb.Blob.from_file_path(out_path)))
@@ -456,7 +503,11 @@ def shape(s, feats=None):
 
 
 def model(text):
-    """What the font should show: the machine where it speaks, the rule table elsewhere."""
+    """What the font should show: the machine where it speaks, the rule table elsewhere, long readings over their kanji."""
+    return settle(text, spoken(text))
+
+
+def spoken(text):
     machine = run(text)
     if SEGMENT:
         cut = sg.segment(text, cost, unknown)
@@ -484,7 +535,7 @@ def shown(text, whole):
     return shape(text) if whole else [g for a, b in chromium_runs(text) for g in shape(text[a:b])]
 
 
-said = lambda g: names.get(g, digit_ruby.get(g, ""))  # noqa: E731
+said = lambda g: names.get(g) or muted.get(g) or digit_ruby.get(g, "")  # noqa: E731
 test = [(t, lab) for t, lab in load(test_path, 20000, 130000) if all(ord(c) in cmap for c in t)]
 same = total = 0
 agree = {True: [0, 0], False: [0, 0]}

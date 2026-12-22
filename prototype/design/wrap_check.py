@@ -24,11 +24,18 @@ f = TTFont(path)
 cmap, hm = f.getBestCmap(), f["hmtx"]
 by = {}  # (character, advance) -> reading
 for g, r in names.items():
+    if "." not in g:  # a kanji under the ruby of the one before it: the base font's own glyph
+        continue
     ch, kind = chr(int(g[1:].split(".")[0], 16)), g.split(".")[1]
     adv = 1000 if kind == "def" else 1500 if kind == "keep" else 1000 + int(kind[1:])
     hm[g] = (adv, hm[g][1])
     assert (ch, adv) not in by
     by[ch, adv] = r
+    plain = f["glyf"][g].components[0].glyphName
+    if plain in names:
+        assert (ch, 1400) not in by or by[ch, 1400] == "~"
+        hm[plain] = (1400, hm[plain][1])
+        by[ch, 1400] = "~"
 f.save(probe)
 
 test = [(t, lab) for t, lab in load(data, 20000, 130000) if all(ord(c) in cmap for c in t) and not any(c.isdigit() for c in t)][:3000]
