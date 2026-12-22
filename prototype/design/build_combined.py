@@ -54,6 +54,8 @@ t0 = time.time()
 guard = tuple(map(float, os.environ["GUARD"].split(","))) if os.environ.get("GUARD") else None  # support,purity (word_track.py)
 STRIP = os.environ.get("STRIP")  # take the cells out again once the readings are chosen: "lig" (character + cells -> character) or "null" (delete them)
 assert STRIP in (None, "", "lig", "null")
+BARE = "?"  # the reading of a kanji shown without ruby because no rule is sure
+HIDE, HIDE_S = float(os.environ.get("HIDE") or 0), float(os.environ.get("HIDE_S") or 0.5)  # least score of a rule whose reading is shown (confidence.py)
 SEGMENT = bool(os.environ.get("SEGMENT"))  # cut the text into words on the tape (segmenter.py) and let rules see the cuts
 if SEGMENT:
     wdata = wt.load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in wt.load(p)]
@@ -72,7 +74,19 @@ if SEGMENT:
     rules = {k: [(-1, "", "", d)] + [(t, left, right, r) for (t, (left, right)), r in table.items()] for k, (d, table) in wmodel.items()}
 else:
     train = load(train_paths[0], 130000) + [s for p in train_paths[1:] for s in load(p)]
+    if os.environ.get("BOTH_VIEWS"):
+        from chromium_view import views
+
+        train = views([(t, lab, None) for t, lab in train], True)
     rules = learn(train, "any", int(min_gain), guard)
+if HIDE:  # a rule (or default) that was right too seldom in the training text shows the bare kanji instead of its reading
+    from confidence import score, tally
+
+    order, cut_of = (ORDER, lambda t: sg.segment(t, cost, unknown)) if SEGMENT else ([("raw", *t) for t in wt.TEMPLATES], lambda t: set())
+    counts = tally(train, cut_of, {k: (rs[0][3], {(t, (a, b)): r for t, a, b, r in rs[1:]}) for k, rs in rules.items()}, order)
+    unsure = lambda k, t, a, b: score(counts[k, None if t < 0 else (t, (a, b))], HIDE_S) < HIDE  # noqa: E731
+    rules = {k: [(t, a, b, BARE if r != "~" and unsure(k, t, a, b) else r) for t, a, b, r in rs] for k, rs in rules.items()}
+    print(f"hidden: {sum(r[3] == BARE for rs in rules.values() for r in rs[1:])} rules, {sum(rs[0][3] == BARE for rs in rules.values())} defaults")
 print(f"learned {sum(len(v) - 1 for v in rules.values())} rules for {len(rules)} kanji from {len(train)} sentences in {time.time() - t0:.0f}s")
 
 font = TTFont(base_path)
@@ -81,7 +95,7 @@ glyf, hmtx, GS = font["glyf"], font["hmtx"], font.getGlyphSet()
 base_glyphs = list(font.getGlyphOrder())
 EM, RUBY, RUBY_Y, ASCENT = 1000, 0.5, 940, 1400
 u = lambda c: f"u{ord(c):04X}"  # noqa: E731
-kana = lambda reading: "" if reading == "~" else reading.split("/")[0]  # noqa: E731
+kana = lambda reading: "" if reading in ("~", BARE) else reading.split("/")[0]  # noqa: E731
 
 
 def add(name, glyph, adv):
@@ -414,10 +428,18 @@ test = [(t, lab) for t, lab in load(test_path, 20000, 130000) if all(ord(c) in c
 same = total = 0
 agree = {True: [0, 0], False: [0, 0]}
 long_run = [0, 0]
+bare = {True: 0, False: 0}
+part = {True: [0, 0, 0], False: [0, 0, 0]}  # runs of 2+ kanji: all, with some but not all readings hidden, with all hidden
 for text, labels in test:
     want = model(text)
     for whole in (True, False):
         got = shown(text, whole)
+        for a, b in wt.runs(text):
+            h = sum(said(g) == BARE for g in got[a:b])
+            if b - a > 1:
+                part[whole][0] += 1
+                part[whole][1] += 0 < h < b - a
+                part[whole][2] += h == b - a
         for i, c in enumerate(text):
             if whole and want[i] is not None:
                 total += 1
@@ -425,11 +447,16 @@ for text, labels in test:
             if labels[i] is not None and c in inv:
                 agree[whole][1] += 1
                 agree[whole][0] += said(got[i]) == labels[i]
+                bare[whole] += said(got[i]) == BARE
                 if whole and sum(1 for _ in itertools.takewhile(is_han, text[i::-1])) + sum(1 for _ in itertools.takewhile(is_han, text[i + 1 :])) >= 3:
                     long_run[1] += 1
                     long_run[0] += said(got[i]) == labels[i]
 print(f"font == model (whole line): {same}/{total} characters in {len(test)} sentences")
 print(f"font == Mecari on kanji: whole line {agree[True][0] / agree[True][1]:.1%}, Chromium runs {agree[False][0] / agree[False][1]:.1%} ({agree[True][1]} kanji)")
+for whole, view in ((True, "whole line"), (False, "Chromium runs")):
+    ok, n = agree[whole]
+    print(f"{view}: reading shown on {1 - bare[whole] / n:.1%} of {n} kanji, {n - bare[whole] - ok} of them wrong ({(n - bare[whole] - ok) / (n - bare[whole]):.2%}); "
+          f"runs of 2+ kanji: {part[whole][0]}, partly bare {part[whole][1]}, all bare {part[whole][2]}")  # fmt: skip
 print(f"font == Mecari on kanji in runs of 3 or more (whole line): {long_run[0] / long_run[1]:.2%} of {long_run[1]}, {long_run[1] - long_run[0]} wrong")
 for whole in (True, False):  # numbers: the teacher's reading of a run of digits, and of the kanji after it
     num = num_ok = kan = kan_ok = 0

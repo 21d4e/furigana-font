@@ -1,0 +1,18 @@
+== plain
+Chromium 158.0.8127.88 - 600 paragraphs, 53670 characters
+Chromium, 10 em: 5766 lines, 543 breaks between two kanji (420 change a reading); 559 of 14753 kanji change (559 within 2 of a break); wrong reading shown 614 -> 1157, no reading shown 0 -> 0
+Chromium, 20 em: 3013 lines, 261 breaks between two kanji (201 change a reading); 273 of 14753 kanji change (273 within 2 of a break); wrong reading shown 614 -> 879, no reading shown 0 -> 0
+Chromium, 40 em: 1669 lines, 129 breaks between two kanji (99 change a reading); 137 of 14753 kanji change (137 within 2 of a break); wrong reading shown 614 -> 747, no reading shown 0 -> 0
+Chromium, 20 em, word-break: auto-phrase: 3243 lines, 14 breaks between two kanji (4 change a reading); 5 of 14753 kanji change (5 within 2 of a break); wrong reading shown 614 -> 615, no reading shown 0 -> 0
+== hide80
+Chromium 158.0.8127.88 - 600 paragraphs, 53670 characters
+Chromium, 10 em: 5760 lines, 545 breaks between two kanji (428 change a reading); 579 of 14753 kanji change (579 within 2 of a break); wrong reading shown 284 -> 766, no reading shown 670 -> 757
+Chromium, 20 em: 3012 lines, 262 breaks between two kanji (204 change a reading); 278 of 14753 kanji change (278 within 2 of a break); wrong reading shown 284 -> 518, no reading shown 670 -> 710
+Chromium, 40 em: 1669 lines, 131 breaks between two kanji (104 change a reading); 143 of 14753 kanji change (143 within 2 of a break); wrong reading shown 284 -> 408, no reading shown 670 -> 687
+Chromium, 20 em, word-break: auto-phrase: 3241 lines, 14 breaks between two kanji (5 change a reading); 6 of 14753 kanji change (6 within 2 of a break); wrong reading shown 284 -> 283, no reading shown 670 -> 669
+== hide90
+Chromium 158.0.8127.88 - 600 paragraphs, 53670 characters
+Chromium, 10 em: 5748 lines, 547 breaks between two kanji (436 change a reading); 598 of 14753 kanji change (598 within 2 of a break); wrong reading shown 181 -> 562, no reading shown 1161 -> 1363
+Chromium, 20 em: 3005 lines, 264 breaks between two kanji (210 change a reading); 291 of 14753 kanji change (291 within 2 of a break); wrong reading shown 181 -> 363, no reading shown 1161 -> 1263
+Chromium, 40 em: 1667 lines, 131 breaks between two kanji (106 change a reading); 146 of 14753 kanji change (146 within 2 of a break); wrong reading shown 181 -> 278, no reading shown 1161 -> 1206
+Chromium, 20 em, word-break: auto-phrase: 3231 lines, 14 breaks between two kanji (5 change a reading); 6 of 14753 kanji change (6 within 2 of a break); wrong reading shown 181 -> 180, no reading shown 1161 -> 1161

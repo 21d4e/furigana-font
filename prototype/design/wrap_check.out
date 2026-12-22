@@ -1,15 +1,15 @@
 Chromium 158.0.8127.88 - 600 paragraphs, 53670 characters
-Chromium, 10 em: 5813 lines, 574 breaks between two kanji (430 change a reading); 553 of 14753 kanji change (553 within 2 of a break); differ from Mecari 618 -> 1147
+Chromium, 10 em: 5813 lines, 574 breaks between two kanji (430 change a reading); 553 of 14753 kanji change (553 within 2 of a break); wrong reading shown 618 -> 1147, no reading shown 0 -> 0
     れが現|在まで 現: げん→あらわ  れが現|在まで 在: ざい→あ  最高傑|作です 作: さく→つく  察に嫌|疑をか 嫌: けん→きら  察に嫌|疑をか 疑: ぎ→うたが  れが規|則なの 則: そく→のっと
-  if whole lines were shaped one by one (HarfBuzz), 10 em: 5813 lines, 574 breaks between two kanji (347 change a reading); 486 of 14753 kanji change (486 within 2 of a break); differ from Mecari 210 -> 662
+  if whole lines were shaped one by one (HarfBuzz), 10 em: 5813 lines, 574 breaks between two kanji (347 change a reading); 486 of 14753 kanji change (486 within 2 of a break); wrong reading shown 210 -> 662, no reading shown 0 -> 0
     れが現|在まで 現: げん→あらわ  察に嫌|疑をか 嫌: けん→きら  への通|路だ。 通: つう→とお  への一|番の近 一: いち→ひと  校に遅|刻する 遅: ち→おく  きの列|車です 列: れっ→れつ
-Chromium, 20 em: 3027 lines, 290 breaks between two kanji (215 change a reading); 285 of 14753 kanji change (285 within 2 of a break); differ from Mecari 618 -> 893
+Chromium, 20 em: 3027 lines, 290 breaks between two kanji (215 change a reading); 285 of 14753 kanji change (285 within 2 of a break); wrong reading shown 618 -> 893, no reading shown 0 -> 0
     れが現|在まで 現: げん→あらわ  れが現|在まで 在: ざい→あ  察に嫌|疑をか 嫌: けん→きら  察に嫌|疑をか 疑: ぎ→うたが  への通|路だ。 通: つう→とお  いう人|達だか 達: たち→たっ
-  if whole lines were shaped one by one (HarfBuzz), 20 em: 3027 lines, 290 breaks between two kanji (177 change a reading); 240 of 14753 kanji change (240 within 2 of a break); differ from Mecari 210 -> 437
+  if whole lines were shaped one by one (HarfBuzz), 20 em: 3027 lines, 290 breaks between two kanji (177 change a reading); 240 of 14753 kanji change (240 within 2 of a break); wrong reading shown 210 -> 437, no reading shown 0 -> 0
     れが現|在まで 現: げん→あらわ  察に嫌|疑をか 嫌: けん→きら  への通|路だ。 通: つう→とお  いう人|達だか 達: たち→たっ  する最|善の方 最: さい→もっと  して成|功した 成: せい→な
-Chromium, 40 em: 1679 lines, 134 breaks between two kanji (98 change a reading); 126 of 14753 kanji change (126 within 2 of a break); differ from Mecari 618 -> 741
+Chromium, 40 em: 1679 lines, 134 breaks between two kanji (98 change a reading); 126 of 14753 kanji change (126 within 2 of a break); wrong reading shown 618 -> 741, no reading shown 0 -> 0
     本の正|確な写 正: せい→ただ  本の正|確な写 確: かく→たし  への通|路だ。 通: つう→とお  れる人|間なの 人: にん→ひと  れる人|間なの 間: げん→あいだ  と何曜|日にや 日: び→ひ
-  if whole lines were shaped one by one (HarfBuzz), 40 em: 1679 lines, 134 breaks between two kanji (79 change a reading); 109 of 14753 kanji change (109 within 2 of a break); differ from Mecari 210 -> 315
+  if whole lines were shaped one by one (HarfBuzz), 40 em: 1679 lines, 134 breaks between two kanji (79 change a reading); 109 of 14753 kanji change (109 within 2 of a break); wrong reading shown 210 -> 315, no reading shown 0 -> 0
     本の正|確な写 正: せい→ただ  への通|路だ。 通: つう→とお  長い間|探して 間: あいだ→ま  局の主|な頭痛 主: おも→しゅ  れる人|間なの 人: にん→ひと  れる人|間なの 間: げん→あいだ
-Chromium, 20 em, word-break: auto-phrase: 3267 lines, 17 breaks between two kanji (3 change a reading); 4 of 14753 kanji change (4 within 2 of a break); differ from Mecari 618 -> 620
+Chromium, 20 em, word-break: auto-phrase: 3267 lines, 17 breaks between two kanji (3 change a reading); 4 of 14753 kanji change (4 within 2 of a break); wrong reading shown 618 -> 620, no reading shown 0 -> 0
     ンの方|法が多 方: ほう→かた  は昨夜|書かれ 書: しょ→か  も一方|的だ。 方: ぽう→ぽー  も一方|的だ。 的: てき→まと

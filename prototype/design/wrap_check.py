@@ -55,7 +55,7 @@ def pieces(t, starts):
 
 
 def report(label, base, got, starts):
-    kan = changed = near = split = split_changed = was = now = lines = 0
+    kan = changed = near = split = split_changed = was = now = bare0 = bare1 = lines = 0
     ex = []
     for (t, lab), b, g, st in zip(paras, base, got, starts):
         lines += len(st)
@@ -69,8 +69,10 @@ def report(label, base, got, starts):
             kan += 1
             r0, r1 = by[c, b[i]], by[c, g[i]]
             if lab[i] is not None:
-                was += r0 != lab[i]
-                now += r1 != lab[i]
+                was += r0 not in (lab[i], "?")  # "?": shown without a reading (HIDE)
+                now += r1 not in (lab[i], "?")
+                bare0 += r0 == "?"
+                bare1 += r1 == "?"
             if r0 != r1:
                 changed += 1
                 n = min(st, key=lambda s: min(abs(i - s), abs(i - s + 1)))
@@ -80,7 +82,7 @@ def report(label, base, got, starts):
                     ex.append(f"{t[max(0, n - 3):n]}|{t[n:n + 3]} {c}: {r0}→{r1}")
         split_changed += len(hit)
     print(f"{label}: {lines} lines, {split} breaks between two kanji ({split_changed} change a reading); {changed} of {kan} kanji change "
-          f"({near} within 2 of a break); differ from Mecari {was} -> {now}")  # fmt: skip
+          f"({near} within 2 of a break); wrong reading shown {was} -> {now}, no reading shown {bare0} -> {bare1}")  # fmt: skip
     if ex:
         print("    " + "  ".join(ex))
 
