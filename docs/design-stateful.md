@@ -977,7 +977,7 @@ python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/wor
 
 ### 30. 地名・人名を後から足す
 
-`prototype/design/names.py`、`names_eval.py`、ビルドの `NAMES=build/names.jsonl`。記録は `names_eval.out`・`names-font.out`。2026-12-22 に測った。
+`prototype/design/names.py`、`names_eval.py`、ビルドの `NAMES=build/names.jsonl`（既定のフォントを作る `build_font.sh` では入る）。記録は `names_eval.out`・`names-font.out`。2026-12-22 に測った。
 
 29 では、固有名詞を一緒に学ばせるとふつうの文のルビが減った。そこで学習を 2 段に分けた。
 
@@ -1014,6 +1014,7 @@ python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/wor
 - **見立ては合っていた。** 規則と自信を固定すると、ふつうの文の成績は落ちない。
 - 「3 語以上」は大きさが半分で済むが、人名がほとんど読めない。足すなら「すべて」がよい。
 - **知らない名前では、ルビなしが誤りに変わる分もある**（地名の誤り 14.9% → 27.4%）。正しい読みの増え方（12.4% → 39.4%）のほうが大きい。
+- 同点の候補の選び方が実行ごとに変わり、ビルドのたびに規則が数本違っていた（戻す規則 53,588〜53,598 本）。直したあとの既定のフォントは、2 回作って作成日時のほかは同じになった。成績は上の「すべて」と同じ（規則 333,637 本、WOFF2 3,230,616 バイト）。
 - 「服部」はっとり のように字ごとに割れない読みは、最初の字の幅に詰めて描かれる。語全体に広げて載せるのは、ルビの置き方の課題として残る。
 
 ## 作り

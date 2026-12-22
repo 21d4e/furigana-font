@@ -8,7 +8,7 @@ Counted per occurrence ("token") or per different kanji run ("type": a common wo
 
 import multiprocessing as mp
 import zlib
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import word_track as wt
 from chromium_view import views
@@ -96,7 +96,7 @@ def restore(items, t, key, lab, size):
     here = [x for x in items if x[2].get(t) == key]
     fixes, left = {}, [x for x in here if x[0] != lab and x[1] <= t]
     for q in range(t + 1, size):
-        for k in {x[2][q] for x in left if q in x[2]}:
+        for k in sorted({x[2][q] for x in left if q in x[2]}):
             labs = {x[0] for x in items if x[2].get(q) == k and x[1] <= q}
             if len(labs) == 1:
                 fixes[q, k] = labs.pop()
@@ -139,7 +139,7 @@ def confirm(data, model, unsure, order, seen_in=None, least=2, purity=0.95, itse
                     want = [items[n][0] for n in ns if items[n][3]]
                     if not want or len(ns) < least:
                         continue
-                    lab = max(set(want), key=want.count)
+                    lab = Counter(want).most_common(1)[0][0]  # ties: the first seen, so that builds repeat
                     good = sum(items[n][0] == lab for n in ns)
                     fixes = {}
                     if good < purity * len(ns):
