@@ -18,7 +18,7 @@ node shot.js                                                          # Chromium
 すべて `prototype/` で実行する。`build/` は Git に入れていない。
 
 ```bash
-sh design/build_font.sh                    # build/furigana.ttf と .woff2。約 20 分、メモリ 12 GB
+sh design/build_font.sh                    # build/furigana.ttf と .woff2。約 30 分、メモリ 12 GB
 NAMES= sh design/build_font.sh build/small.ttf   # 地名・人名なし
 WIKI= sh design/build_font.sh build/tatoeba.ttf  # Wikipedia の文なし
 ```
@@ -54,6 +54,10 @@ $CLI build/mecari-rs.bin build/wikipedia.txt > build/wikipedia.rs.jsonl
 # 合わせる
 .venv/bin/python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/words-jc.jsonl build/words-jcn.jsonl build/sudachi-units.txt
 grep '"kind"' build/words-jcn.jsonl | grep -v '"kind": "common"' > build/names.jsonl
+
+# 名前の本当の読み（JMnedict、CC BY-SA 4.0）。誤って読みやすい所のルビを消すのに使う。1 割は試験用に分ける
+.venv/bin/python design/jmnedict.py jamdict.db build/labelled.jsonl \
+  build/labelled.jsonl,build/wikipedia.jsonl,build/words-jc.jsonl,build/names.jsonl build/jmnedict.jsonl build/jmnedict-test.json
 ```
 
 配布の前に、辞書のライセンス（JMdict と KANJIDIC2 は CC BY-SA 4.0、SudachiDict は Apache-2.0）と Tatoeba の文（CC BY 2.0 FR）、Wikipedia の文（CC BY-SA 3.0）の扱いを確かめること。

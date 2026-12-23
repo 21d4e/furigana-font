@@ -1,0 +1,191 @@
+# names_check.py jmnedict-test.json:13000:26368 (the finished fonts)
+furigana.ttf         32.3% / 37.0% / 30.7%  right / wrong / without some ruby, of 13368
+final.ttf            34.0% / 27.7% / 38.3%  right / wrong / without some ruby, of 13368
+
+# doubt_eval.py on the first half of the test names, which chose the setting: before (full), doubt.py alone (r<teach>_<support>_<hide>_<least>), then doubt_wide.py on top (w: after r0.75_2_0.75_2, v: after r0.75_5_0.75_3)
+right / wrong / without ruby, in %
+full.pkl
+   names, all                   32.63 / 34.02 / 33.35   of 13000
+   names, place                 37.42 / 38.14 / 24.44   of 4030
+   names, surname               14.77 / 25.28 / 59.94   of 704
+   names, person                48.12 / 34.65 / 17.23   of 2124
+   names, fem                   18.42 / 37.62 / 43.96   of 2525
+   names, masc                  41.96 / 29.24 / 28.79   of 448
+   Tatoeba, whole line          98.31 /  0.95 /  0.73   of 90405
+   Tatoeba, Chromium            90.03 /  2.18 /  7.78   of 90405
+   web, whole line              97.55 /  1.46 /  0.99   of 142129
+   web, Chromium                93.83 /  2.13 /  4.03   of 142129
+   wiki, whole line             98.41 /  1.00 /  0.60   of 138927
+   wiki, Chromium               96.81 /  1.42 /  1.77   of 138927
+r0.75_2_0.75_2.pkl
+   names, all                   35.27 / 31.96 / 32.77   of 13000
+   names, place                 39.73 / 35.16 / 25.11   of 4030
+   names, surname               16.05 / 25.57 / 58.38   of 704
+   names, person                48.12 / 32.39 / 19.49   of 2124
+   names, fem                   23.56 / 34.42 / 42.02   of 2525
+   names, masc                  50.89 / 26.12 / 22.99   of 448
+   Tatoeba, whole line          98.31 /  0.96 /  0.73   of 90405
+   Tatoeba, Chromium            90.03 /  2.19 /  7.78   of 90405
+   web, whole line              97.54 /  1.45 /  1.02   of 142129
+   web, Chromium                93.83 /  2.12 /  4.05   of 142129
+   wiki, whole line             98.40 /  1.00 /  0.60   of 138927
+   wiki, Chromium               96.81 /  1.42 /  1.77   of 138927
+r0.75_5_0.75_3.pkl
+   names, all                   33.70 / 32.06 / 34.24   of 13000
+   names, place                 38.19 / 35.43 / 26.38   of 4030
+   names, surname               14.77 / 24.57 / 60.65   of 704
+   names, person                47.88 / 32.34 / 19.77   of 2124
+   names, fem                   20.63 / 34.57 / 44.79   of 2525
+   names, masc                  45.76 / 27.46 / 26.79   of 448
+   Tatoeba, whole line          98.31 /  0.96 /  0.73   of 90405
+   Tatoeba, Chromium            90.03 /  2.18 /  7.78   of 90405
+   web, whole line              97.53 /  1.45 /  1.02   of 142129
+   web, Chromium                93.82 /  2.12 /  4.06   of 142129
+   wiki, whole line             98.41 /  1.00 /  0.60   of 138927
+   wiki, Chromium               96.81 /  1.42 /  1.77   of 138927
+r2_1_0.5_3.pkl
+   names, all                   32.28 / 31.88 / 35.85   of 13000
+   names, place                 37.07 / 35.66 / 27.27   of 4030
+   names, surname               14.77 / 24.86 / 60.37   of 704
+   names, person                47.60 / 32.72 / 19.68   of 2124
+   names, fem                   17.82 / 33.58 / 48.59   of 2525
+   names, masc                  41.96 / 27.01 / 31.03   of 448
+   Tatoeba, whole line          98.31 /  0.95 /  0.73   of 90405
+   Tatoeba, Chromium            90.03 /  2.18 /  7.78   of 90405
+   web, whole line              97.54 /  1.45 /  1.01   of 142129
+   web, Chromium                93.82 /  2.12 /  4.05   of 142129
+   wiki, whole line             98.40 /  0.99 /  0.60   of 138927
+   wiki, Chromium               96.81 /  1.41 /  1.78   of 138927
+r2_1_0.75_3.pkl
+   names, all                   31.69 / 31.49 / 36.82   of 13000
+   names, place                 36.20 / 35.09 / 28.71   of 4030
+   names, surname               14.63 / 24.57 / 60.80   of 704
+   names, person                46.33 / 32.11 / 21.56   of 2124
+   names, fem                   17.58 / 33.31 / 49.11   of 2525
+   names, masc                  41.74 / 27.01 / 31.25   of 448
+   Tatoeba, whole line          98.31 /  0.95 /  0.73   of 90405
+   Tatoeba, Chromium            90.03 /  2.18 /  7.78   of 90405
+   web, whole line              97.52 /  1.45 /  1.03   of 142129
+   web, Chromium                93.81 /  2.12 /  4.07   of 142129
+   wiki, whole line             98.40 /  0.99 /  0.61   of 138927
+   wiki, Chromium               96.81 /  1.41 /  1.78   of 138927
+w0.4.pkl
+   names, all                   34.51 / 26.18 / 39.32   of 13000
+   names, place                 39.40 / 32.66 / 27.94   of 4030
+   names, surname               15.48 / 18.61 / 65.91   of 704
+   names, person                47.50 / 29.90 / 22.60   of 2124
+   names, fem                   22.73 / 24.04 / 53.23   of 2525
+   names, masc                  49.11 / 18.75 / 32.14   of 448
+   Tatoeba, whole line          98.27 /  0.94 /  0.79   of 90405
+   Tatoeba, Chromium            89.90 /  2.16 /  7.95   of 90405
+   web, whole line              97.44 /  1.39 /  1.17   of 142129
+   web, Chromium                93.57 /  2.04 /  4.39   of 142129
+   wiki, whole line             98.31 /  0.98 /  0.71   of 138927
+   wiki, Chromium               96.60 /  1.40 /  2.00   of 138927
+w0.5.pkl
+   names, all                   33.99 / 24.68 / 41.33   of 13000
+   names, place                 39.31 / 31.99 / 28.71   of 4030
+   names, surname               14.77 / 15.77 / 69.46   of 704
+   names, person                47.69 / 29.14 / 23.16   of 2124
+   names, fem                   22.10 / 21.47 / 56.44   of 2525
+   names, masc                  47.99 / 17.19 / 34.82   of 448
+   Tatoeba, whole line          98.27 /  0.93 /  0.80   of 90405
+   Tatoeba, Chromium            89.88 /  2.14 /  7.99   of 90405
+   web, whole line              97.42 /  1.39 /  1.19   of 142129
+   web, Chromium                93.54 /  2.02 /  4.44   of 142129
+   wiki, whole line             98.28 /  0.97 /  0.75   of 138927
+   wiki, Chromium               96.56 /  1.39 /  2.05   of 138927
+w0.6.pkl
+   names, all                   33.23 / 23.42 / 43.35   of 13000
+   names, place                 38.91 / 31.56 / 29.53   of 4030
+   names, surname               13.49 / 14.35 / 72.16   of 704
+   names, person                47.60 / 28.48 / 23.92   of 2124
+   names, fem                   21.47 / 19.72 / 58.81   of 2525
+   names, masc                  45.54 / 13.84 / 40.62   of 448
+   Tatoeba, whole line          98.26 /  0.93 /  0.81   of 90405
+   Tatoeba, Chromium            89.85 /  2.12 /  8.02   of 90405
+   web, whole line              97.37 /  1.38 /  1.24   of 142129
+   web, Chromium                93.47 /  2.01 /  4.51   of 142129
+   wiki, whole line             98.27 /  0.96 /  0.78   of 138927
+   wiki, Chromium               96.51 /  1.38 /  2.11   of 138927
+w0.75.pkl
+   names, all                   31.75 / 22.06 / 46.19   of 13000
+   names, place                 37.99 / 30.50 / 31.51   of 4030
+   names, surname               11.22 / 12.22 / 76.56   of 704
+   names, person                46.70 / 27.54 / 25.75   of 2124
+   names, fem                   20.04 / 18.26 / 61.70   of 2525
+   names, masc                  41.74 / 12.50 / 45.76   of 448
+   Tatoeba, whole line          98.26 /  0.93 /  0.81   of 90405
+   Tatoeba, Chromium            89.83 /  2.10 /  8.06   of 90405
+   web, whole line              97.33 /  1.39 /  1.29   of 142129
+   web, Chromium                93.40 /  2.01 /  4.60   of 142129
+   wiki, whole line             98.22 /  0.95 /  0.83   of 138927
+   wiki, Chromium               96.44 /  1.37 /  2.19   of 138927
+v0.5.pkl
+   names, all                   32.05 / 23.82 / 44.14   of 13000
+   names, place                 37.64 / 31.89 / 30.47   of 4030
+   names, surname               13.21 / 14.49 / 72.30   of 704
+   names, person                47.08 / 28.63 / 24.29   of 2124
+   names, fem                   19.05 / 20.12 / 60.83   of 2525
+   names, masc                  41.52 / 14.51 / 43.97   of 448
+   Tatoeba, whole line          98.27 /  0.93 /  0.80   of 90405
+   Tatoeba, Chromium            89.87 /  2.12 /  8.01   of 90405
+   web, whole line              97.39 /  1.38 /  1.23   of 142129
+   web, Chromium                93.50 /  2.01 /  4.49   of 142129
+   wiki, whole line             98.28 /  0.96 /  0.76   of 138927
+   wiki, Chromium               96.55 /  1.38 /  2.07   of 138927
+v0.6.pkl
+   names, all                   31.37 / 22.70 / 45.93   of 13000
+   names, place                 37.25 / 31.32 / 31.44   of 4030
+   names, surname               12.07 / 12.78 / 75.14   of 704
+   names, person                46.70 / 27.92 / 25.38   of 2124
+   names, fem                   18.42 / 18.42 / 63.17   of 2525
+   names, masc                  39.73 / 13.39 / 46.88   of 448
+   Tatoeba, whole line          98.26 /  0.93 /  0.81   of 90405
+   Tatoeba, Chromium            89.85 /  2.11 /  8.04   of 90405
+   web, whole line              97.35 /  1.38 /  1.27   of 142129
+   web, Chromium                93.44 /  2.00 /  4.56   of 142129
+   wiki, whole line             98.26 /  0.95 /  0.79   of 138927
+   wiki, Chromium               96.50 /  1.37 /  2.13   of 138927
+x0.5.pkl
+   names, all                   34.01 / 24.81 / 41.18   of 13000
+   names, place                 39.38 / 32.16 / 28.46   of 4030
+   names, surname               14.77 / 15.77 / 69.46   of 704
+   names, person                47.74 / 29.28 / 22.98   of 2124
+   names, fem                   22.06 / 21.58 / 56.36   of 2525
+   names, masc                  47.99 / 17.19 / 34.82   of 448
+   Tatoeba, whole line          98.28 /  0.93 /  0.79   of 90405
+   Tatoeba, Chromium            89.99 /  2.15 /  7.86   of 90405
+   web, whole line              97.44 /  1.40 /  1.16   of 142129
+   web, Chromium                93.62 /  2.05 /  4.33   of 142129
+   wiki, whole line             98.30 /  0.98 /  0.72   of 138927
+   wiki, Chromium               96.61 /  1.40 /  1.98   of 138927
+
+# the second half, looked at once: before, and as adopted (x0.5 = w0.5 with known compounds completed again)
+right / wrong / without ruby, in %
+full.pkl
+   names, all                   33.43 / 34.09 / 32.48   of 13368
+   names, place                 38.63 / 38.20 / 23.17   of 4165
+   names, surname               17.57 / 27.20 / 55.23   of 717
+   names, person                49.45 / 35.27 / 15.28   of 2101
+   names, fem                   18.25 / 37.24 / 44.51   of 2680
+   names, masc                  45.26 / 27.16 / 27.58   of 475
+   Tatoeba, whole line          98.31 /  0.95 /  0.73   of 90405
+   Tatoeba, Chromium            90.03 /  2.18 /  7.78   of 90405
+   web, whole line              97.55 /  1.46 /  0.99   of 142129
+   web, Chromium                93.83 /  2.13 /  4.03   of 142129
+   wiki, whole line             98.41 /  1.00 /  0.60   of 138927
+   wiki, Chromium               96.81 /  1.42 /  1.77   of 138927
+x0.5.pkl
+   names, all                   35.05 / 24.57 / 40.38   of 13368
+   names, place                 40.36 / 32.41 / 27.23   of 4165
+   names, surname               17.02 / 15.76 / 67.22   of 717
+   names, person                49.45 / 27.89 / 22.66   of 2101
+   names, fem                   23.13 / 23.25 / 53.62   of 2680
+   names, masc                  48.42 / 18.74 / 32.84   of 475
+   Tatoeba, whole line          98.28 /  0.93 /  0.79   of 90405
+   Tatoeba, Chromium            89.99 /  2.15 /  7.86   of 90405
+   web, whole line              97.44 /  1.40 /  1.16   of 142129
+   web, Chromium                93.62 /  2.05 /  4.33   of 142129
+   wiki, whole line             98.30 /  0.98 /  0.72   of 138927
+   wiki, Chromium               96.61 /  1.40 /  1.98   of 138927

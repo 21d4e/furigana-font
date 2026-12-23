@@ -108,7 +108,8 @@ if HIDE:  # a rule (or default) that is right too seldom shows the bare kanji in
             rules[k] = [x for x in rules[k] if x[:3] != (t, a, b)] + [(t, a, b, r)]
         print(f"known words brought back: {len(known)} rules")
     print(f"hidden: {sum(r[3] == BARE for rs in rules.values() for r in rs[1:])} rules, {sum(rs[0][3] == BARE for rs in rules.values())} defaults")
-if COMPLETE and HIDE and not SEGMENT and os.environ.get("BOTH_VIEWS"):
+def compounds(rules):
+    """known compounds: teach the readings they lack, then let sentences decide how each is read (complete.py)"""
     from complete import complete
 
     order = [("raw", *t) for t in wt.TEMPLATES]
@@ -116,8 +117,6 @@ if COMPLETE and HIDE and not SEGMENT and os.environ.get("BOTH_VIEWS"):
     more = complete(views([(t, lab, None) for t, lab in train], True), table, order, purity=0.6)
     for (k, rule), r in more.items():
         table[k][1][rule] = r
-    rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in table.items()}
-    print(f"known compounds completed: {len(more)} rules")
     # a dictionary word cut at its kana (巻き寿司 ずし) must not outvote how sentences read the compound: sentences decide
     spoken = [d for d in train if len(d[0]) and d[0][-1] in "。！？!?．."]
     rest = [d for d in train if not (len(d[0]) and d[0][-1] in "。！？!?．.")]
@@ -125,8 +124,12 @@ if COMPLETE and HIDE and not SEGMENT and os.environ.get("BOTH_VIEWS"):
     firm = complete(seen + views([(t, lab, None) for t, lab in rest], True), table, order, least=3, purity=0.7, sentences=range(len(seen)))
     for (k, rule), r in firm.items():
         table[k][1][rule] = r
-    rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in table.items()}
-    print(f"compounds read as sentences do: {len(firm)} rules")
+    print(f"known compounds completed: {len(more)} rules; read as sentences do: {len(firm)} rules", flush=True)
+    return {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in table.items()}
+
+
+if COMPLETE and HIDE and not SEGMENT and os.environ.get("BOTH_VIEWS"):
+    rules = compounds(rules)
 if os.environ.get("NAMES"):  # a file of names, taught on top without touching what ordinary text gets (names.py)
     from names import teach
 
@@ -143,6 +146,25 @@ if os.environ.get("NAMES"):  # a file of names, taught on top without touching w
         table[k][1][rule] = r
     rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in table.items()}
     print(f"names: {len(more)} rules")
+    if os.environ.get("REAL_NAMES"):  # how names are really read (jmnedict.py) corrects what the rules do beside a kanji (doubt.py, doubt_wide.py)
+        from crossfit import confirm
+        from doubt import doubt
+        from doubt_wide import reliance, widen
+
+        real, ordinary = load(os.environ["REAL_NAMES"]), views([(t, lab, None) for t, lab in train], True) + named
+        ((beside, done),) = doubt(ordinary, real, table, [(0.75, 2, 0.75, 2)])
+        for (k, rule), r in beside.items():
+            table[k][1][rule] = r
+        careful, doubted = widen(table, reliance(real, table), 0.5)
+        returned = confirm(ordinary, careful, doubted.__contains__, order)
+        for k, rule in doubted:
+            careful[k][1][rule] = BARE
+        for (k, rule), r in returned.items():
+            careful[k][1][rule] = r
+        rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in rs.items()] for k, (d, rs) in careful.items()}
+        print(f"real names: beside one kanji {dict(done)}; {len(doubted)} wide readings doubted, {len(returned)} rules bring known words back")
+        del real, ordinary
+        rules = compounds(rules)  # 流行, 包丁: common words the correction hid
 print(f"learned {sum(len(v) - 1 for v in rules.values())} rules for {len(rules)} kanji from {len(train)} sentences in {time.time() - t0:.0f}s")
 
 font = TTFont(base_path)
