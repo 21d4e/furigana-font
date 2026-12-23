@@ -1,7 +1,7 @@
 """Ruby as glyphs of its own, and long ruby that leans over its neighbours.  usage: ruby_layout.py in.ttf out.ttf sentences.jsonl ...
 
 in.ttf comes from build_combined.py, where every kanji + reading is one glyph and the ruby is squeezed into the width of its kanji:
-three kana (わたし, しょう) get two thirds of their width. Three steps are added after the readings are settled:
+three kana (わたし, しょう) get two thirds of their width. Two steps are added after the readings are settled:
   RUBY    the glyph of a kanji with ruby -> the ruby (advance 0) + the kanji alone, under the same glyph name as before
   LEAN    ruby of 3 or more kana on one kanji takes a wider shape where there is room beside the kanji
 Room, in widths of the kanji: 0.25 over kana, punctuation, a kanji without ruby or with ruby of one kana (that leaves 0.25 free on each
