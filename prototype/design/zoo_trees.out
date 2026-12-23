@@ -1,0 +1,14 @@
+# zoo_trees.py tree:1 tree:3 tree:10 forest:20 (as printed)
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+tree:1, alone     397196 leaves         96.77 2.61        89.55 2.90        94.87 4.23        92.81 3.33       80.30 10.22       67.46 14.32       65.12 22.46
+tree:3, alone     244873 leaves         96.71 2.67        89.10 3.35        94.86 4.23        92.08 3.99       80.18 10.33       67.49 14.36       65.11 22.47
+tree:10, alone    117404 leaves         96.38 2.99        86.46 5.99        94.57 4.52        89.86 6.27       79.49 11.03       68.12 13.73       65.34 22.24
+forest:20, alone 7083211 leaves         96.67 2.30        89.56 2.89        94.82 3.61        92.80 2.93       79.09 11.30       63.84 13.33       64.07 21.16
+
+# boost:40
+boost:40: 8613365 leaves, 207s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+boost:40, alone                         97.93 1.44        89.42 2.95        96.82 2.27        93.14 2.98        81.81 8.70       69.91 11.94       68.62 18.97
+rules, then boost:40 > 0.8              98.47 1.06        90.29 2.30        97.73 1.64        94.04 2.34        86.63 7.78       71.81 18.38       70.95 22.42

@@ -1,0 +1,59 @@
+# zoo_nets.py data.npz <kind> 3 (all places)
+grnn epoch 1: loss 0.553, 542s
+grnn epoch 2: loss 0.205, 727s
+grnn epoch 3: loss 0.146, 1091s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+grnn, alone                             98.39 0.99        89.39 2.92        97.46 1.63        93.10 3.00        84.47 6.05        72.92 8.93       71.41 16.18
+rules, then grnn > 0.8                  98.48 1.06        90.32 2.29        97.80 1.65        94.09 2.34        87.42 7.04       73.19 17.80       71.43 22.03
+attn epoch 1: loss 0.550, 270s
+attn epoch 2: loss 0.216, 558s
+attn epoch 3: loss 0.149, 931s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+attn, alone                             98.24 1.14        89.45 2.98        97.28 1.82        92.93 3.16        84.12 6.40        72.55 9.30       70.33 17.25
+rules, then attn > 0.8                  98.47 1.07        90.32 2.30        97.78 1.65        94.08 2.37        87.47 7.26       73.32 17.94       71.25 22.24
+ternary epoch 1: loss 0.547, 256s
+ternary epoch 2: loss 0.241, 530s
+ternary epoch 3: loss 0.178, 798s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+ternary, alone                          98.20 1.18        89.11 3.34        96.92 2.18        92.45 3.62        83.79 6.73        72.36 9.49       70.61 16.98
+rules, then ternary > 0.8               98.50 1.06        90.31 2.32        97.79 1.66        94.06 2.35        87.31 7.00       72.78 17.68       71.25 21.90
+binary epoch 1: loss 0.698, 214s
+binary epoch 2: loss 0.389, 422s
+binary epoch 3: loss 0.305, 625s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+binary, alone                           96.17 3.21        85.98 6.41        94.41 4.68        89.09 7.03        80.72 9.79       67.67 14.18       65.50 22.09
+rules, then binary > 0.8                98.45 1.07        90.29 2.34        97.71 1.64        94.05 2.39        87.54 7.71       72.65 18.69       71.05 22.67
+poly epoch 1: loss 0.558, 1144s
+poly epoch 2: loss 0.184, 2188s
+poly epoch 3: loss 0.123, 3303s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+poly, alone                             98.24 1.14        88.60 3.85        97.26 1.83        92.95 3.20        84.09 6.42        72.22 9.63       70.50 17.08
+rules, then poly > 0.8                  98.48 1.06        90.31 2.31        97.77 1.64        94.06 2.34        87.36 7.45       73.29 18.24       71.42 22.43
+
+# the same with a fifth of the places: dwn was too slow for all of them
+binary epoch 1: loss 0.960, 45s
+binary epoch 2: loss 0.468, 89s
+binary epoch 3: loss 0.350, 135s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+binary, alone                           94.18 5.20        83.84 8.59        92.12 6.97        87.61 8.53       78.63 11.89       64.87 16.98       62.74 24.84
+rules, then binary > 0.8                98.43 1.07        90.29 2.33        97.68 1.66        94.02 2.37        86.68 7.47       70.75 18.41       70.32 22.21
+dwn epoch 1: loss 1.268, 223s
+dwn epoch 2: loss 0.936, 434s
+dwn epoch 3: loss 0.862, 629s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+dwn, alone                             69.73 29.64       62.92 29.53       74.44 24.65       70.48 25.55       69.06 21.45       53.36 28.49       51.71 35.87
+rules, then dwn > 0.8                   98.40 1.08        90.29 2.34        97.63 1.66        93.97 2.40        86.34 7.74       68.83 19.50       69.43 22.80
+grnn epoch 1: loss 0.868, 36s
+grnn epoch 2: loss 0.340, 70s
+grnn epoch 3: loss 0.255, 107s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+grnn, alone                             96.56 2.82        87.86 4.59        94.93 4.17        90.63 5.52        81.56 8.95       69.72 12.13       66.91 20.67
+rules, then grnn > 0.8                  98.45 1.06        90.29 2.31        97.72 1.65        94.01 2.35        86.54 6.77       70.92 17.43       70.23 21.47
