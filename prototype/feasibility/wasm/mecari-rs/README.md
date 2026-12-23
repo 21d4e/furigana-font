@@ -1,6 +1,6 @@
 # mecari-rs
 
-Mecari（github.com/google/mecari）の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直したもの。
+[Mecari](https://github.com/google/mecari)の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直したもの。
 Mecari のモデル `mecari_readings.bin` を変換したファイルを読み、文を語に区切って読みを付ける。
 `hb/` は、これを HarfBuzz の Wasm シェイパーで動かし、読みをルビとして描く入口。
 経緯と測った結果は `docs/feasibility-2-wasm-shaper.md` の 2f、2g（数と助数詞）、2h（ルビの置き方）、2i（金額）、2j（時刻と比）。

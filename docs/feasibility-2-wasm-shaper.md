@@ -87,7 +87,7 @@ Mecari を移植する前に、同じ形の処理を小さな Wasm で書き、H
 
 ### 2e: Mecari 本体をフォントの中で動かした（2026-12-18 に追記）
 
-公開デモ（google.github.io/mecari）の `mecari_wasm_wrapper.wasm` を作り替え、HarfBuzz の Wasm シェイパーで動かした。
+[公開デモ](https://google.github.io/mecari/)の `mecari_wasm_wrapper.wasm` を作り替え、HarfBuzz の Wasm シェイパーで動かした。
 Mecari をビルドし直してはいない。Bazel は依存ライブラリの取得が、このセッションの GitHub の権限で止まった。
 コードは `prototype/feasibility/wasm/mecari/`、出力の控えは `mecari.out`、描いた画像は `ruby.png`。
 
@@ -150,7 +150,7 @@ Mecari をビルドし直してはいない。Bazel は依存ライブラリの�
 ### 2f: Mecari の推論の中核を Rust で書き直した（2026-12-18 に追記）
 
 2e はデモの Wasm をそのまま使ったので、中を直せず、デモの更新にも弱い。そこで、Mecari のモデルファイルを読む推論の中核を、
-標準ライブラリなし（`no_std`）の Rust で書き直した。Mecari（github.com/google/mecari）と subako-nlp のソースを読んで写した。
+標準ライブラリなし（`no_std`）の Rust で書き直した。[Mecari](https://github.com/google/mecari)と subako-nlp のソースを読んで写した。
 コードは `prototype/feasibility/wasm/mecari-rs/`、詳しくはその `README.md`。
 
 ![HarfBuzz の Wasm シェイパーで Rust 版が付けたルビ](../prototype/feasibility/wasm/mecari-rs/ruby.png)
