@@ -57,8 +57,11 @@ Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助
 `prototype/` から。Python の環境（`.venv`、fontTools）は `prototype/README.md` のとおり。モデルは 2e と同じく公開デモから取る。
 
 ```bash
-curl -sSfL -o build/mecari_readings.bin.xz https://google.github.io/mecari/models/mecari_readings.bin.xz
+curl -sSfL -o build/mecari_readings.bin https://google.github.io/mecari/models/mecari_readings.bin
 ```
+
+公開デモの配布物は変わることがある。2026-12-23 に見ると `.bin.xz` は無く、無圧縮の `.bin`（17.8 MB）だけがあった。
+docs と `eval/README.md` の数字は前のモデル（17.3 MB）で測ったもので、今のモデルでは測り直していない。
 
 元にするフォント（さわらび明朝 1.082、Google Fonts の配布物）：
 
@@ -81,7 +84,7 @@ git clone --depth 1 https://github.com/abseil/gloop /tmp/gloop
 ```
 
 ```bash
-python3 feasibility/wasm/mecari-rs/tools/convert.py build/mecari_readings.bin.xz /tmp/mecari-tools build/mecari-rs.bin
+python3 feasibility/wasm/mecari-rs/tools/convert.py build/mecari_readings.bin /tmp/mecari-tools build/mecari-rs.bin
 ```
 
 ネイティブで解析する：

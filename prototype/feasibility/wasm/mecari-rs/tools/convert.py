@@ -1,6 +1,6 @@
 """Converts Mecari's readings model (mecari_readings.bin[.xz]) into the file the Rust engine reads.
 
-    python3 convert.py mecari_readings.bin.xz tools_dir out.bin
+    python3 convert.py mecari_readings.bin tools_dir out.bin
 
 tools_dir holds dump_dict, dump_trie and gen_unicode (build_tools.sh). The output keeps Mecari's node scorer as it is (the
 engine reads its flatbuffer, Elias-Fano keys and quantized weights directly) and re-encodes the parts the engine

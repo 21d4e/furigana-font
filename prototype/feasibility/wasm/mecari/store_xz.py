@@ -1,6 +1,6 @@
-# Re-packs an .xz file as an .xz with no compression: LZMA2 "uncompressed" chunks, a 4 KiB dictionary, no check.
+# Packs a file (plain, or an .xz) as an .xz with no compression: LZMA2 "uncompressed" chunks, a 4 KiB dictionary, no check.
 # The demo only reads models through its xz decompressor; this one costs little more than a copy to read, and
-# needs no 64 MiB dictionary. usage: python3 store_xz.py in.xz out.xz
+# needs no 64 MiB dictionary. usage: python3 store_xz.py in out.xz
 import lzma, struct, sys, zlib
 
 
@@ -17,7 +17,9 @@ def crc(b):
     return struct.pack('<I', zlib.crc32(b) & 0xffffffff)
 
 
-raw = lzma.decompress(open(sys.argv[1], 'rb').read())
+raw = open(sys.argv[1], 'rb').read()
+if raw[:6] == b'\xfd7zXZ\0':
+    raw = lzma.decompress(raw)
 flags = b'\0\0'                                      # check: none
 out = bytearray(b'\xfd7zXZ\0' + flags + crc(flags))
 hdr = bytes([2, 0x00, 0x21, 0x01, 0x00]) + b'\0\0\0'  # 12 bytes: one filter, LZMA2, dictionary 4 KiB
