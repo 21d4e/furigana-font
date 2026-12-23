@@ -652,9 +652,9 @@ HarfBuzz の Wasm シェイパーを使う。`run` は libiwasm に、`shape_jso
 
 ```bash
 curl -sSfLO https://google.github.io/mecari/mecari_wasm_wrapper.wasm
-curl -sSfL -o build/mecari_readings.bin https://github.com/google/mecari/releases/download/models-20261223/mecari_readings.bin
+curl -sSfL -o build/mecari_readings.bin.xz https://github.com/google/mecari/releases/download/models-20261217/mecari_readings.bin.xz
 curl -sSfL -o build/mecari_pron_aligner.bin https://google.github.io/mecari/models/mecari_pron_aligner.bin
-python3 feasibility/wasm/mecari/store_xz.py build/mecari_readings.bin build/mecari_readings.store.xz
+python3 feasibility/wasm/mecari/store_xz.py build/mecari_readings.bin.xz build/mecari_readings.store.xz
 python3 feasibility/wasm/mecari/build.py mecari_wasm_wrapper.wasm build/mecari-run.wasm --memory-pages 1152
 python3 feasibility/wasm/mecari/build.py mecari_wasm_wrapper.wasm build/mecari-hb.wasm -DHB --memory-pages 1152
 .venv/bin/python feasibility/wasm/mecari/make_font.py build/SawarabiMincho-Regular.ttf build/mecari-hb.wasm build/mecari_readings.store.xz build/mecari_pron_aligner.bin build/mecari.ttf
@@ -672,6 +672,8 @@ python3 feasibility/wasm/mecari/compare.py gold.jsonl out.jsonl
 ```
 
 `build.py` は、2026-12-18 に公開されていたデモ（3,898,491 バイト）に合わせてある。デモが更新されると、`sbrk` の変数の番地などが合わなくなり、止まる。
+**追記（2026-12-24）**：デモは 2026-12-23 に更新され（3,894,574 バイト）、`build.py` は止まるようになった。前のデモの Wasm の配布元は見つかっていないので、2e は今は作り直せない。
+モデルは、2e の数字を測った `models-20261217` を Releases から取る。
 
 2d は次のとおり（`prototype/` から。`meter` と `drive` は libiwasm と、Wasm つきでビルドした libharfbuzz にリンクする）。
 
