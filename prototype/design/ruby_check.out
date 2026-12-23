@@ -1,0 +1,18 @@
+Tatoeba, whole line: width differs in 0 lines, readings in 0
+   before 22870 rubies, 2503 of 3 or more kana, their width 66% {'0.50': '1%', '0.67': '99%'}; meet 0, past the ends of the line 0
+   after  22870 rubies, 2503 of 3 or more kana, their width 92% {'0.67': '5%', '0.75': '1%', '0.83': '37%', '1.00': '57%'}; meet 0, past the ends of the line 2
+Tatoeba, Chromium: width differs in 0 lines, readings in 0
+   before 21542 rubies, 2405 of 3 or more kana, their width 67% {'0.50': '1%', '0.67': '99%'}; meet 0, past the ends of the line 0
+   after  21542 rubies, 2405 of 3 or more kana, their width 81% {'0.62': '1%', '0.67': '5%', '0.71': '20%', '0.79': '17%', '0.83': '43%', '0.88': '6%', '0.96': '8%', '1.00': '1%'}; meet 0, past the ends of the line 2
+web.jsonl, whole line: width differs in 0 lines, readings in 0
+   before 49072 rubies, 5661 of 3 or more kana, their width 67% {'0.67': '99%'}; meet 0, past the ends of the line 8
+   after  49072 rubies, 5661 of 3 or more kana, their width 86% {'0.67': '11%', '0.71': '3%', '0.83': '52%', '0.88': '3%', '1.00': '30%'}; meet 0, past the ends of the line 336
+web.jsonl, Chromium: width differs in 0 lines, readings in 0
+   before 47615 rubies, 5448 of 3 or more kana, their width 67% {'0.50': '1%', '0.67': '99%'}; meet 0, past the ends of the line 8
+   after  47615 rubies, 5448 of 3 or more kana, their width 79% {'0.67': '12%', '0.71': '25%', '0.79': '21%', '0.83': '23%', '0.88': '7%', '0.96': '9%', '1.00': '3%'}; meet 0, past the ends of the line 330
+wiki.jsonl, whole line: width differs in 0 lines, readings in 0
+   before 65729 rubies, 7739 of 3 or more kana, their width 67% {'0.50': '1%', '0.67': '99%', '1.00': '1%'}; meet 0, past the ends of the line 69
+   after  65729 rubies, 7739 of 3 or more kana, their width 86% {'0.67': '12%', '0.71': '4%', '0.79': '1%', '0.83': '52%', '0.88': '2%', '1.00': '28%'}; meet 0, past the ends of the line 504
+wiki.jsonl, Chromium: width differs in 0 lines, readings in 0
+   before 64975 rubies, 7499 of 3 or more kana, their width 67% {'0.50': '1%', '0.67': '99%', '1.00': '1%'}; meet 0, past the ends of the line 68
+   after  64975 rubies, 7499 of 3 or more kana, their width 79% {'0.67': '13%', '0.71': '22%', '0.79': '23%', '0.83': '23%', '0.88': '9%', '0.96': '7%', '1.00': '3%'}; meet 0, past the ends of the line 501
