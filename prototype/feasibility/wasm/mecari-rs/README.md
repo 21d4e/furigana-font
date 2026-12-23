@@ -54,14 +54,14 @@ Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助
 
 ## 作り方
 
-`prototype/` から。Python の環境（`.venv`、fontTools）は `prototype/README.md` のとおり。モデルは 2e と同じく公開デモから取る。
+`prototype/` から。Python の環境（`.venv`、fontTools）は `prototype/README.md` のとおり。モデルは Mecari の配布物を使う。
 
 ```bash
-curl -sSfL -o build/mecari_readings.bin https://google.github.io/mecari/models/mecari_readings.bin
+curl -sSfL -o build/mecari_readings.bin https://github.com/google/mecari/releases/download/models-20261223/mecari_readings.bin
 ```
 
-公開デモの配布物は変わることがある。2026-12-23 に見ると `.bin.xz` は無く、無圧縮の `.bin`（17.8 MB）だけがあった。
-docs と `eval/README.md` の数字は前のモデル（17.3 MB）で測ったもので、今のモデルでは測り直していない。
+モデルは Mecari の [Releases](https://github.com/google/mecari/releases) の `models-20261223` に固定する。公開デモの URL は中身が予告なく変わるので使わない。
+docs と `eval/README.md` の表の数字は、前のモデル（`models-20261217` の `mecari_readings.bin.xz`）で測ったもの。今のモデルとの違いは `eval/README.md` の「新しいモデル」にある。
 
 元にするフォント（さわらび明朝 1.082、Google Fonts の配布物）：
 

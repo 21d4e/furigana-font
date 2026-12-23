@@ -652,7 +652,7 @@ HarfBuzz の Wasm シェイパーを使う。`run` は libiwasm に、`shape_jso
 
 ```bash
 curl -sSfLO https://google.github.io/mecari/mecari_wasm_wrapper.wasm
-curl -sSfL -o build/mecari_readings.bin https://google.github.io/mecari/models/mecari_readings.bin
+curl -sSfL -o build/mecari_readings.bin https://github.com/google/mecari/releases/download/models-20261223/mecari_readings.bin
 curl -sSfL -o build/mecari_pron_aligner.bin https://google.github.io/mecari/models/mecari_pron_aligner.bin
 python3 feasibility/wasm/mecari/store_xz.py build/mecari_readings.bin build/mecari_readings.store.xz
 python3 feasibility/wasm/mecari/build.py mecari_wasm_wrapper.wasm build/mecari-run.wasm --memory-pages 1152
