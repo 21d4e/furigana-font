@@ -59,7 +59,7 @@ grep '"kind"' build/words-jcn.jsonl | grep -v '"kind": "common"' > build/names.j
 git clone --depth 1 --filter=blob:none --sparse https://github.com/google/mozc MOZC && git -C MOZC sparse-checkout set src/data/dictionary_oss
 M=MOZC/src/data/dictionary_oss
 .venv/bin/python design/dictionary.py --list $M build/moz-all.txt
-.venv/bin/python -c "import json; have = {json.loads(l)['t'] for p in ('words', 'words-jcn', 'sudachi') for l in open(f'build/{p}.jsonl')}; print(*[w for w in open('build/moz-all.txt').read().split() if w not in have], sep='\\n')" > build/moz.txt
+.venv/bin/python -c "import json; have = {json.loads(l)['t'] for p in ('words', 'words-jcn', 'sudachi') for l in open(f'build/{p}.jsonl')}; print(*[w for w in open('build/moz-all.txt').read().split('\\n') if w not in have], sep='\\n')" > build/moz.txt
 $CLI build/mecari-rs.bin build/moz.txt > build/moz-rs.jsonl
 KANJIDIC=jamdict.db .venv/bin/python design/dictionary.py $M build/labelled.jsonl build/moz-rs.jsonl build/mozc.jsonl
 grep '"same": true' build/mozc.jsonl | grep '"kind": "common"' | cat build/words-jc.jsonl - > build/words-all.jsonl
