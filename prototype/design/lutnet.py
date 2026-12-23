@@ -1,0 +1,158 @@
+"""A network whose every step can be written as a small table, beside the rule table (after LogicNets, arXiv 2004.03021).
+
+usage: lutnet.py data.npz out.pt float|lut [epochs] [classes] [states]      data.npz: lutnet_data.py
+float  real numbers all the way: characters beside the kanji -> two layers -> a score for each reading of the kanji. The ceiling.
+lut    character -> one of `classes`; from the outside in, (state so far, class of the next character) -> one of `states`, three tables on
+       each side; (kanji, left state, right state) -> reading. Each choice is made hard while learning (straight-through), so a table
+       of whole numbers says exactly the same. In a font: a cell on each side, three passes each, and rules on the kanji's two cells.
+Both choose among the readings the kanji had in training. Beside: the share right and wrong of the rule table, of the network, and of the
+rule table with the network speaking only where the table shows nothing and the network is surer than t.
+"""
+
+import os
+import sys
+import time
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+W, D = 4, 96
+torch.manual_seed(0)
+
+
+def hard(logits, noise):
+    """the best choice as a one-hot vector, with the gradient of the soft one"""
+    soft = F.softmax(logits, -1)
+    best = (logits + noise * -torch.log(-torch.log(torch.rand_like(logits).clamp(1e-9, 1 - 1e-7))) if noise else logits).argmax(-1)
+    return F.one_hot(best, logits.shape[-1]).float() + soft - soft.detach(), best
+
+
+class Float(nn.Module):
+    def __init__(self, chars, pairs, *_):
+        super().__init__()
+        self.emb = nn.Embedding(chars, D)
+        self.net = nn.Sequential(nn.Linear(D * (2 * W + 1), 512), nn.ReLU(), nn.Linear(512, 192), nn.ReLU())
+        self.out, self.bias = nn.Embedding(pairs, 192), nn.Embedding(pairs, 1)
+
+    def forward(self, win, cand, noise=0):
+        h = self.net(self.emb(win).flatten(1))
+        return (self.out(cand) @ h[:, :, None])[..., 0] + self.bias(cand)[..., 0]
+
+
+class Lut(nn.Module):
+    def __init__(self, chars, pairs, classes, states):
+        super().__init__()
+        self.cls = nn.ModuleList(nn.Embedding(chars, classes) for _ in range(2))
+        self.incls = nn.ModuleList(nn.Linear(classes, 128, bias=False) for _ in range(2 * 3))
+        self.instate = nn.ModuleList(nn.Linear(states, 128, bias=False) for _ in range(2 * 3))
+        self.step = nn.ModuleList(nn.Sequential(nn.ReLU(), nn.Linear(128, 128), nn.ReLU(), nn.Linear(128, states)) for _ in range(2 * 3))
+        self.start = nn.Parameter(torch.zeros(2, states))
+        self.left, self.right, self.own = nn.Linear(states, 192, bias=False), nn.Linear(states, 192, bias=False), nn.Embedding(chars, 192)
+        self.mix = nn.Sequential(nn.ReLU(), nn.Linear(192, 192), nn.ReLU())
+        self.out, self.bias = nn.Embedding(pairs, 192), nn.Embedding(pairs, 1)
+        for c in self.cls:
+            nn.init.normal_(c.weight, std=0.5)
+
+    def states(self, win, noise=0):
+        ends = []
+        for side, order in enumerate(((W - 3, W - 2, W - 1), (W + 3, W + 2, W + 1))):
+            s = None
+            for d, at in enumerate(order):
+                x = self.incls[side * 3 + d](hard(self.cls[side](win[:, at]), noise)[0])
+                if s is not None:
+                    x = x + self.instate[side * 3 + d](s)
+                s, best = hard(self.step[side * 3 + d](x), noise)
+            ends.append((s, best))
+        return ends
+
+    def forward(self, win, cand, noise=0):
+        (left, _), (right, _) = self.states(win, noise)
+        h = self.mix(self.left(left) + self.right(right) + self.own(win[:, W]))
+        return (self.out(cand) @ h[:, :, None])[..., 0] + self.bias(cand)[..., 0]
+
+
+def main():
+    path, out, kind, *more = sys.argv[1:]
+    epochs, classes, states = [int(x) for x in more] + [6, 64, 64][len(more) :]
+    z = np.load(path)
+    cand = torch.from_numpy(z["cand"]).long()
+    pairs = int(cand.max()) + 1
+    last = int(os.environ.get("LAST", 0))  # learn from the last n places only (words and names come after the sentences)
+    win, y = z["train.win"][-last:], z["train.y"][-last:]
+    keep = y >= 0
+    # a place seen n times counts as sqrt(n): the rare places are what the network is for
+    both, n = np.unique(np.concatenate([win[keep].astype(np.int32), y[keep, None]], 1), axis=0, return_counts=True)
+    win, y, weight = torch.from_numpy(both[:, :-1]).long(), torch.from_numpy(both[:, -1]).long(), torch.from_numpy(np.sqrt(n)).float()
+    own = cand[win[:, W]]
+    target = (own == y[:, None]).float().argmax(1)
+    ok = (own == y[:, None]).any(1)
+    win, target, weight = win[ok], target[ok], weight[ok]
+    net = {"float": Float, "lut": Lut}[kind](len(cand), pairs, classes, states)
+    print(f"{kind}: {len(win)} different places, {sum(p.numel() for p in net.parameters())} numbers, {pairs} kanji+reading", flush=True)
+    opt = torch.optim.Adam(net.parameters(), 3e-3)
+    B = 8192
+    total = epochs * (len(win) // B + 1)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, 6e-3, total_steps=total, pct_start=0.15)
+    for e in range(epochs):
+        t0, run = time.time(), 0.0
+        order = torch.randperm(len(win))
+        noise = max(0.0, 0.5 * (1 - e / max(1, epochs - 2)))
+        w_all = win
+        for k in range(0, len(win), B):
+            at = order[k : k + B]
+            x = w_all[at]
+            if e < epochs:  # a neighbour is hidden now and then, as an unknown character
+                x = torch.where((torch.rand(x.shape) < 0.03) & (torch.arange(2 * W + 1) != W) & (x > 0), 1, x)
+            c = cand[x[:, W]]
+            logits = net(x, c.clamp(min=0), noise if kind == "lut" else 0).masked_fill(c < 0, -1e9)
+            loss = (F.cross_entropy(logits, target[at], reduction="none") * weight[at]).sum() / weight[at].sum()
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            opt.step()
+            sched.step()
+            run += float(loss.detach())
+        print(f"epoch {e + 1} ({time.time() - t0:.0f}s) loss {run / (len(win) // B + 1):.3f}", flush=True)
+    torch.save({"net": net.state_dict(), "kind": kind, "classes": classes, "states": states}, out)
+    report(net, z, cand)
+
+
+def answers(net, win, cand):
+    got, sure = [], []
+    net.eval()
+    with torch.no_grad():
+        for k in range(0, len(win), 16384):
+            x = torch.from_numpy(win[k : k + 16384]).long()
+            c = cand[x[:, W]]
+            p = F.softmax(net(x, c.clamp(min=0)).masked_fill(c < 0, -1e9), -1)
+            s, j = p.max(-1)
+            got.append(c.gather(1, j[:, None])[:, 0])
+            sure.append(s)
+    return torch.cat(got).numpy(), torch.cat(sure).numpy()
+
+
+def report(net, z, cand):
+    for name in dict.fromkeys(k.split(".")[0] for k in z.files if "." in k):
+        if name == "train":
+            continue
+        for v, view in enumerate(("whole", "Chromium")):
+            at = z[f"{name}.view"] == v
+            if name.startswith("unseen") and v:
+                continue
+            y, rule = z[f"{name}.y"][at], z[f"{name}.rule"][at]
+            got, sure = answers(net, z[f"{name}.win"][at], cand)
+            y = np.where(y < 0, -9, y)
+            say = lambda a: f"{np.mean(a == y):.2%} right {np.mean((a != y) & (a != -1)):.2%} wrong {np.mean(a == -1):.1%} bare"  # noqa: E731
+            print(f"{name}, {view} ({len(y)}): rules {say(rule)}; network {say(got)}")
+            bare = rule == -1
+            print("    where the rules show nothing, network surer than t: " + "; ".join(
+                f"{t}: +{((got == y) & bare & (sure > t)).sum()} right +{((got != y) & bare & (sure > t)).sum()} wrong" for t in (0.5, 0.7, 0.8, 0.9, 0.95)))  # fmt: skip
+            n_rule = np.mean(rule != -1)  # the network alone, showing as many readings as the rules do
+            cut = np.quantile(sure, 1 - n_rule)
+            print(f"    network alone, as many shown as the rules: {say(np.where(sure > cut, got, -1))}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
