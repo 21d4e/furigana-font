@@ -1,0 +1,18 @@
+3293 characters with two more cells (256 glyphs); 53659 answers for 3191 kanji in 39 subtables, 9299 left out (no glyph); ttf 13564176 -> 13960308 bytes
+ruby: 8351 shapes of 24985 kanji with ruby, 1016 of them with 8 wider ones; 52205 glyphs; ttf 14682840 bytes, woff2 4004988 bytes
+web.jsonl whole line {'ruby_changed': 0, 'as_tables': 194, 'no_glyph': 6, 'not_as_tables': 0, 'tidied': 18, 'width': 0}   right/wrong/bare {'before': [39022, 578, 347], 'after': [39076, 594, 277]}
+web.jsonl Chromium {'ruby_changed': 0, 'as_tables': 286, 'no_glyph': 1, 'not_as_tables': 0, 'tidied': 24, 'width': 0}   right/wrong/bare {'before': [37664, 780, 1503], 'after': [37692, 804, 1451]}
+labelled.jsonl whole line {'ruby_changed': 0, 'as_tables': 47, 'no_glyph': 3, 'not_as_tables': 0, 'tidied': 6, 'width': 0}   right/wrong/bare {'before': [19524, 164, 114], 'after': [19533, 172, 97]}
+labelled.jsonl Chromium {'ruby_changed': 0, 'as_tables': 69, 'no_glyph': 4, 'not_as_tables': 0, 'tidied': 16, 'width': 0}   right/wrong/bare {'before': [18278, 316, 1208], 'after': [18281, 333, 1188]}
+wiki.jsonl whole line {'ruby_changed': 0, 'as_tables': 213, 'no_glyph': 16, 'not_as_tables': 4, 'tidied': 14, 'width': 0}   right/wrong/bare {'before': [51690, 666, 348], 'after': [51754, 689, 261]}
+wiki.jsonl Chromium {'ruby_changed': 0, 'as_tables': 183, 'no_glyph': 8, 'not_as_tables': 5, 'tidied': 14, 'width': 0}   right/wrong/bare {'before': [50868, 889, 947], 'after': [50900, 908, 896]}
+names of another dictionary, before: 31.16% right 32.92% wrong 35.92% without some ruby, of 12000
+names of another dictionary, after: 34.08% right 37.30% wrong 28.62% without some ruby, of 12000
+HarfBuzz us/char, median of 5: {'before': 4.62, 'after': 6.69}
+# chromium_ab.js, three times
+same width: 800/800 lines; differing: []
+layout of 35493 characters, median of 5: furigana.ttf 180 ms, net.ttf 230 ms, rules off 25 ms
+same width: 800/800 lines; differing: []
+layout of 35493 characters, median of 5: furigana.ttf 191 ms, net.ttf 236 ms, rules off 26 ms
+same width: 800/800 lines; differing: []
+layout of 35493 characters, median of 5: furigana.ttf 196 ms, net.ttf 253 ms, rules off 27 ms
