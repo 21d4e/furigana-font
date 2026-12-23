@@ -7,6 +7,7 @@ Each line of out.jsonl is a line as teacher.js writes ("t", "s") with "same" (th
 "gold" (the dictionary's readings) and "alt" (the word split by the dictionary's reading, when it has exactly one), "common" (marked as a common word).
 A folder in place of jamdict.db is SudachiDict's source (small_lex.csv, core_lex.csv, notcore_lex.csv); then KANJIDIC=jamdict.db names the kanji readings,
 and "kind" says what the word is: common, place, person or other (names of works, firms ...). Conjugated forms are left out.
+A folder with dictionary00.txt is Mozc's (src/data/dictionary_oss), handled the same way; it is IPAdic (NAIST licence) with compounds Google added (BSD).
 SudachiDict is Apache-2.0 (with parts of UniDic, BSD, and NEologd). JMdict is CC BY-SA 4.0 (EDRDG); jamdict-data 1.5 on PyPI holds the 2020 edition.
 """
 
@@ -119,6 +120,29 @@ def sudachi(folder):
     return out
 
 
+def mozc(folder):
+    """word -> (readings, kind), as sudachi()"""
+    pos = dict(line.rstrip("\n").split(" ", 1) for line in open(f"{folder}/id.def", encoding="utf-8"))
+    out = {}
+    rank = {"common": 0, "place": 1, "person": 2, "other": 3}
+    for path in sorted(glob.glob(f"{folder}/dictionary0*.txt")):
+        for line in open(path, encoding="utf-8"):
+            reading, left, _, _, t, *_ = line.rstrip("\n").split("\t")
+            p = pos[left].split(",")
+            if not wanted(t) or p[0] in ("記号", "補助記号") or p[5] not in ("*", "基本形"):
+                continue
+            kind = {"地域": "place", "人名": "person"}.get(p[2], "other") if p[1] == "固有名詞" else "common"
+            if t not in out or rank[kind] < rank[out[t][1]]:
+                out[t] = ({hira(reading)}, kind)
+            elif kind == out[t][1]:
+                out[t][0].add(hira(reading))
+    return out
+
+
+def source(path):
+    return (jmdict if not os.path.isdir(path) else mozc if os.path.exists(f"{path}/dictionary00.txt") else sudachi)(path)
+
+
 def jmdict(db):
     c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     limit = defaultdict(set)
@@ -135,12 +159,12 @@ def jmdict(db):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--list":
-        words = sorted(filter(wanted, (sudachi if os.path.isdir(sys.argv[2]) else jmdict)(sys.argv[2])))
+        words = sorted(filter(wanted, source(sys.argv[2])))
         open(sys.argv[3], "w").write("\n".join(words) + "\n")
         sys.exit()
     db, data, tokens, out = sys.argv[1:]
     is_sudachi = os.path.isdir(db)
-    gold = (sudachi if is_sudachi else jmdict)(db)
+    gold = source(db)
     c = sqlite3.connect(f"file:{os.environ['KANJIDIC'] if is_sudachi else db}?mode=ro", uri=True)
     for t, lab in load(data, 130000):
         for ch, x in zip(t, lab):

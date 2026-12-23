@@ -55,10 +55,20 @@ $CLI build/mecari-rs.bin build/wikipedia.txt > build/wikipedia.rs.jsonl
 .venv/bin/python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/words-jc.jsonl build/words-jcn.jsonl build/sudachi-units.txt
 grep '"kind"' build/words-jcn.jsonl | grep -v '"kind": "common"' > build/names.jsonl
 
+# Mozc の辞書（IPAdic と、Google が足した複合語）。上の 2 つに無い語だけを足す
+git clone --depth 1 --filter=blob:none --sparse https://github.com/google/mozc MOZC && git -C MOZC sparse-checkout set src/data/dictionary_oss
+M=MOZC/src/data/dictionary_oss
+.venv/bin/python design/dictionary.py --list $M build/moz-all.txt
+.venv/bin/python -c "import json; have = {json.loads(l)['t'] for p in ('words', 'words-jcn', 'sudachi') for l in open(f'build/{p}.jsonl')}; print(*[w for w in open('build/moz-all.txt').read().split() if w not in have], sep='\\n')" > build/moz.txt
+$CLI build/mecari-rs.bin build/moz.txt > build/moz-rs.jsonl
+KANJIDIC=jamdict.db .venv/bin/python design/dictionary.py $M build/labelled.jsonl build/moz-rs.jsonl build/mozc.jsonl
+grep '"same": true' build/mozc.jsonl | grep '"kind": "common"' | cat build/words-jc.jsonl - > build/words-all.jsonl
+grep '"same": true' build/mozc.jsonl | grep -v '"kind": "common"' | cat build/names.jsonl - > build/names-all.jsonl
+
 # 名前の本当の読み（JMnedict、CC BY-SA 4.0）。誤って読みやすい所のルビを消すのに使う。1 割は試験用に分ける
 .venv/bin/python design/jmnedict.py jamdict.db build/labelled.jsonl \
   build/labelled.jsonl,build/wikipedia.jsonl,build/words-jc.jsonl,build/names.jsonl build/jmnedict.jsonl build/jmnedict-test.json
 ```
 
-配布の前に、辞書のライセンス（JMdict と KANJIDIC2 は CC BY-SA 4.0、SudachiDict は Apache-2.0）と Tatoeba の文（CC BY 2.0 FR）、Wikipedia の文（CC BY-SA 3.0）の扱いを確かめること。
+配布の前に、辞書のライセンス（JMdict と KANJIDIC2 は CC BY-SA 4.0、SudachiDict は Apache-2.0、Mozc の辞書は IPAdic の NAIST ライセンスと BSD ほか）と Tatoeba の文（CC BY 2.0 FR）、Wikipedia の文（CC BY-SA 3.0）の扱いを確かめること。
 Tatoeba の書き出しは日々変わるので、15 万文は取った日によって少し違う（測ったものは 2026-12-18）。
