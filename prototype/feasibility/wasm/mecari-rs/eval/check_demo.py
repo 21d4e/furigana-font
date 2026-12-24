@@ -55,7 +55,10 @@ def main(tag, teacher, work, n=300):
     src, out = os.path.join(work, 'demo.txt'), os.path.join(work, 'demo.jsonl')
     with open(src, 'w', encoding='utf-8') as f:
         f.write('\n'.join(asked) + '\n')
-    subprocess.run(['node', teacher, src, out, '0'], check=True, stderr=subprocess.DEVNULL)
+    run = subprocess.run(['node', teacher, src, out, '0'], capture_output=True, text=True)
+    if run.returncode:
+        print(f'demo: not compared: teacher.js failed\n{run.stderr[-2000:]}')
+        return 2
     demo = lines(out)
     cuts = readings = 0
     for d in demo:

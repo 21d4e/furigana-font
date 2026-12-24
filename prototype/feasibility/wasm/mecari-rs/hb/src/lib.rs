@@ -267,8 +267,11 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
             next += 1;
         }
         if next - first > 1 {
-            let kana: Vec<u32> = tokens[first..next].iter().flat_map(|t| &t.parts).flat_map(|p| kana_of(&p.pron)).collect();
-            if end as usize <= n && !kana.is_empty() {
+            let run = &tokens[first..next];
+            let kana: Vec<u32> = run.iter().flat_map(|t| &t.parts).flat_map(|p| kana_of(&p.pron)).collect();
+            // ⑴ and ⒈ are digits and symbols alone: no ruby
+            let letters = run.iter().any(|t| t.surface.chars().any(|c| takes_ruby(c as u32)));
+            if end > t.begin && end as usize <= n && letters && !kana.is_empty() {
                 out.push(Ruby { begin: t.begin as usize, end: end as usize, kana });
             }
             continue;

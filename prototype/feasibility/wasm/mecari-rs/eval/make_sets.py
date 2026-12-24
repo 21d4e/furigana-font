@@ -134,7 +134,7 @@ def stress():
         s = ''.join(chr(c) for c in block[::step] if chr(c) not in '"\\')   # shape_json does not escape these
         out += [s[i:i + 40] for i in range(0, len(s), 40)]
     # A character that becomes several words, one by one: in a row (㌘㌙) the words would run across the characters.
-    out += [f'昨日{chr(c)}の話' for c in range(0x3200, 0x3400)]
+    out += [f'昨日{chr(c)}の話' for c in (*range(0x2474, 0x249C), *range(0x3200, 0x3400))]
     return out + [
         'ﾊﾟｿｺﾝを使う。', '㍻31年と㋿元年', 'か\u3099くせいが来た', '葛\U000E0100城市の辻\U000E0101さん', '𠮷野家で𩸽を食べる',
         '👨\u200d👩\u200d👧と行く', '東京\u3000都\tに 行く', '、。、。', '漢', '々', '東京' * 1000, 'e\u0301cole の先生',

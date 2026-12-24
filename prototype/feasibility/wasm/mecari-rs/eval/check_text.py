@@ -11,6 +11,7 @@ Per set it counts, and prints the first few of:
   letters    letters of a reading that are not kana, so that the ruby would drop them
   drawn      lines whose ruby glyphs are not the kana of the readings that were placed
   missing    words with kanji and a reading, but no ruby on any of their kanji
+  extra      ruby over digits and symbols alone, which get none (〇 and emoji do get it)
   placement  readings over characters of a word without that reading
   overlap    pairs of readings that run into each other
 Exits with 1 if any is not 0.
@@ -46,19 +47,25 @@ def normal(text):
     return ''.join(t.split()).lower()
 
 
+def takes_ruby(c):
+    return ud.category(c)[0] == 'L' or c == '〇' or ord(c) > 0xffff
+
+
 def missing(tokens, spans):
-    """Words with kanji and a reading of which no kanji carries ruby. Only for lines that normalizing leaves as long
-    as they were, where the words can be found by counting."""
+    """Words with kanji and a reading of which no kanji carries ruby. The words are found by counting the letters
+    each character becomes (㍿ four); a line where they do not add up (か and a combining ゙) is passed over."""
     text = tokens['t']
-    solid = [i for i, c in enumerate(text) if not c.isspace()]
-    if sum(len(w[0]) for w in tokens['s']) != len(solid):
+    each = [normal(c) for c in text]
+    solid = [i for i, c in enumerate(each) for _ in c]
+    if [len(w[0]) for w in tokens['s']] != [len(normal(w[0])) for w in tokens['s']] or \
+            ''.join(normal(w[0]) for w in tokens['s']) != ''.join(each):
         return []
     covered = {i for b, e, _ in spans['r'] for i in range(b, e)}
     out, at = [], 0
     for word, reading, *_ in tokens['s']:
         where = solid[at:at + len(word)]
         at += len(word)
-        kanji = [i for i in where if KANJI.match(text[i])]
+        kanji = [i for i in where if KANJI.search(each[i])]
         if kanji and hira(reading) and not covered & set(kanji):
             out.append(f'{word} {reading}')
     return out
@@ -66,7 +73,7 @@ def missing(tokens, spans):
 
 def check(font, plain, kana_of, rows, tokens, spans):
     """{what: [example, ...]} over the lines of a set"""
-    bad = {k: [] for k in ('shaped', 'text', 'words', 'letters', 'drawn', 'missing', 'placement', 'overlap')}
+    bad = {k: [] for k in ('shaped', 'text', 'words', 'letters', 'drawn', 'missing', 'extra', 'placement', 'overlap')}
     for r, tk, sp in zip(rows, tokens, spans, strict=True):
         t = r['t']
         if not r['ok']:
@@ -86,6 +93,8 @@ def check(font, plain, kana_of, rows, tokens, spans):
         if drawn != hira(''.join(k for *_, k in sp['r'])):
             bad['drawn'].append(f'{t} | {drawn}')
         bad['missing'] += [f'{t} | {w}' for w in missing(tk, sp)]
+        if any(not any(map(takes_ruby, normal(t[b:e]))) for b, e, _ in sp['r']):
+            bad['extra'].append(t)
         # characters that normalizing removes would hide the word from placement()
         bare = {'t': tk['t'], 'r': [[b, e, k] for b, e, k in sp['r'] if normal(t[b:e]) == ud.normalize('NFKC', t[b:e]).lower()]}
         if placement([bare], [tk])[0]:

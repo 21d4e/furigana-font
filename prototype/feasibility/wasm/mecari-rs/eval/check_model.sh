@@ -1,13 +1,13 @@
 #!/bin/sh
 # Puts a released Mecari model into the font and checks everything but the readings themselves, which are the model's:
-#   format     the model has the format the engine knows (tools/convert.py)
 #   program    Mecari's program has not changed where the engine follows it (check_upstream.py)
+#   format     the model has the format the engine knows (tools/convert.py); stops here if not
 #   letters    the ruby is whole, over its own characters, and the text is untouched (check_text.py)
 #   demo       the engine reads as Mecari itself does with this model (check_demo.py)
 # usage, from prototype/:  sh feasibility/wasm/mecari-rs/eval/check_model.sh [models-YYYYMMDD]
 #   without a tag: the newest release.   TOOLS  where build_runtime.sh put its programs (default $HOME/mecari-runtime/bin)
 #   MECARI_TOOLS  where build_tools.sh put its programs (default /tmp/mecari-tools)
-# Writes build/mecari-rs.bin and build/mecari-rs.ttf. Exits with 1 if a check fails; runs them all first.
+# Writes build/mecari-rs.bin and build/mecari-rs.ttf. Exits with 1 if a check fails, after running the others.
 # Needs ../README.md's 作り方 once (.venv with uharfbuzz, the base font, the tools) and build/jpn_sentences.tsv.bz2.
 set -e
 HERE=feasibility/wasm/mecari-rs
@@ -18,6 +18,9 @@ CLONE=build/mecari-src
 git -C $CLONE fetch -q --tags origin
 TAG=${1:-$(git -C $CLONE tag -l 'models-*' | sort | tail -1)}
 echo "model: $TAG"
+
+bad=0
+python3 $HERE/eval/check_upstream.py $CLONE || bad=1
 
 MODEL=build/$TAG.bin
 if [ ! -s "$MODEL" ]; then # releases before models-20261223 have the .xz only; convert.py reads both
@@ -41,8 +44,6 @@ find $W/sets -name '*.txt' | xargs -P 4 -I{} sh -ec 's=$(basename {} .txt)
   $T/shape_json build/mecari-rs.ttf {} 4 2> /dev/null > $W/rs-shaped/$s.jsonl
   $T/meter $WASM build/mecari-rs.bin {} 2> $W/rs-spans/$s.err > $W/rs-spans/$s.jsonl'
 
-bad=0
-python3 $HERE/eval/check_upstream.py $CLONE || bad=1
 $PY $HERE/eval/check_text.py build/mecari-rs.ttf $W $W/sets/*.txt || bad=1
 $PY $HERE/eval/check_demo.py "$TAG" feasibility/distill/teacher.js $W || bad=1
 if [ $bad = 0 ]; then echo "all checks passed"; else echo "CHECKS FAILED: see above"; fi
