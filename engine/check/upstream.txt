@@ -1,0 +1,33 @@
+# The commit of github.com/google/mecari that the engine follows, then the files it was written from.
+# check_upstream.py lists what changed in them since. After following a change, move the commit.
+# The libraries it uses (gloop, subako_nlp, ICU) are not followed: check_demo.py shows if they make a difference.
+e6e47b6bf48fe26dff37d8eb224374674626a676
+mecari/base_analyzer.h
+mecari/base_japanese_analyzer.h
+mecari/base_japanese_lattice.h
+mecari/base_japanese_lattice_mecari.h
+mecari/char_category
+mecari/code_point_distances.h
+mecari/counter_suffix
+mecari/feature_adder.h
+mecari/input_normalization.cc
+mecari/input_normalization.h
+mecari/japanese_analyzer_linear_pron_only.h
+mecari/japanese_analyzer_with_linear_node_scorer.h
+mecari/japanese_feature_extractor.fbs
+mecari/japanese_feature_extractor.h
+mecari/japanese_feature_extractor_config.fbs
+mecari/japanese_lattice_mecari_pron_only.h
+mecari/japanese_lattice_populator.cc
+mecari/japanese_lattice_populator.fbs
+mecari/japanese_lattice_populator.h
+mecari/japanese_model_linear_pron_only.fbs
+mecari/japanese_text_analysis.cc
+mecari/japanese_text_analysis.h
+mecari/japanese_util.cc
+mecari/lexicon
+mecari/pron_type.h
+mecari/semiotic
+mecari/special_prons.h
+mecari/substring_distances.cc
+mecari/util.cc

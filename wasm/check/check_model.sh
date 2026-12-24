@@ -1,0 +1,45 @@
+#!/bin/sh
+# Puts a released Mecari model into the font and checks everything but the readings themselves, which are the model's:
+#   program    Mecari's program has not changed where the engine follows it (engine/check/check_upstream.py)
+#   format     the model has the format the engine knows (engine/tools/convert.py); stops here if not
+#   letters    the ruby is whole, over its own characters, and the text is untouched (check_text.py)
+#   demo       the engine reads as Mecari itself does with this model (engine/check/check_demo.py)
+# usage:  sh wasm/check/check_model.sh [models-YYYYMMDD]     (default: the newest release)
+#   RUNTIME  where build_runtime.sh put its programs (default build/runtime)
+# Writes what build_font.sh writes. Exits with 1 if a check fails, after running the others.
+# Needs build_font.sh's 準備, build_runtime.sh run once, node with playwright, and uharfbuzz in .venv.
+set -e
+cd "$(dirname "$0")/../.."
+export PY=.venv/bin/python CLI=engine/target/release/mecari-cli W=build/check MODEL=build/engine-model.bin
+export T=${RUNTIME:-build/runtime}/bin WASM=wasm/target/wasm32-unknown-unknown/release/mecari_hb.wasm
+CLONE=build/mecari
+mkdir -p build
+[ -d $CLONE ] || git clone -q --filter=blob:none https://github.com/google/mecari $CLONE
+git -C $CLONE fetch -q --tags origin
+TAG=${1:-$(git -C $CLONE tag -l 'models-*' | sort | tail -1)}
+echo "model: $TAG"
+
+bad=0
+python3 engine/check/check_upstream.py $CLONE || bad=1
+sh wasm/build_font.sh "$TAG"
+echo "format: known"
+(cd engine && cargo build -q --release --features std)
+
+SENTENCES=build/jpn_sentences.tsv.bz2
+if [ ! -s $SENTENCES ]; then
+  curl -sSfL -o $SENTENCES.part https://downloads.tatoeba.org/exports/per_language/jpn/jpn_sentences.tsv.bz2
+  mv $SENTENCES.part $SENTENCES
+fi
+rm -rf $W
+mkdir -p $W/rs $W/rs-shaped $W/rs-spans
+$PY wasm/check/make_sets.py $SENTENCES $MODEL $W/sets > /dev/null
+# shellcheck disable=SC2016 # the inner shell expands these
+find $W/sets -name '*.txt' | xargs -P 4 -I{} sh -ec 's=$(basename {} .txt)
+  $CLI $MODEL {} 2> /dev/null > $W/rs/$s.jsonl
+  $T/shape_json build/furigana-wasm.ttf {} 4 2> /dev/null > $W/rs-shaped/$s.jsonl
+  $T/meter $WASM $MODEL {} 2> $W/rs-spans/$s.err > $W/rs-spans/$s.jsonl'
+
+$PY wasm/check/check_text.py build/furigana-wasm.ttf $W $W/sets/*.txt || bad=1
+$PY engine/check/check_demo.py "$TAG" $W || bad=1
+if [ $bad = 0 ]; then echo "all checks passed"; else echo "CHECKS FAILED: see above"; fi
+exit $bad
