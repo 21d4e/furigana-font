@@ -37,28 +37,34 @@ def tokens(pieces):
     return out
 
 
+def kanji_words(d):
+    """(at, word, reading, part of a longer compound?) for each word with kanji; words after a digit are left out"""
+    t, toks = d["t"], tokens(d["s"])
+    for k, (at, w, r) in enumerate(toks):
+        if not HAN.search(w) or re.search("[0-9０-９]", w) or k and DIGIT.search(toks[k - 1][1]):
+            continue
+        end = at + len(w)
+        yield at, w, r, bool(at > 0 and HAN.match(t[at - 1]) or HAN.match(w[-1]) and end < len(t) and HAN.match(t[end]))
+
+
 def gather(job):
     name, path = job
     n, count, show = 0, Counter(), defaultdict(list)
     for line in open(path, encoding="utf-8"):
         d = json.loads(line)
-        toks = tokens(d["s"])
-        for k, (at, w, r) in enumerate(toks):
-            if not HAN.search(w) or re.search("[0-9０-９]", w) or k and DIGIT.search(toks[k - 1][1]):
-                continue
+        t = d["t"]
+        for at, w, r, joined in kanji_words(d):
             n += 1
-            t, end = d["t"], at + len(w)
-            joined = at > 0 and bool(HAN.match(t[at - 1])) or HAN.match(w[-1]) and end < len(t) and bool(HAN.match(t[end]))  # part of a longer compound
-            key = w, r, bool(joined)
+            end = at + len(w)
+            key = w, r, joined
             count[key] += 1
             if len(show[key]) < 3:
                 show[key].append((d["t"][max(0, at - 12) : at], w, d["t"][at + len(w) : at + len(w) + 12], name))
     return name, n, count, dict(show)
 
 
-def main(db, out_path, *args):
-    people = args[args.index("--") + 1 :] if "--" in args else []
-    files = args[: args.index("--")] if "--" in args else args
+def judging(db):
+    """judge(word, reading, joined to other kanji) -> kind of doubt or None, and the readings the dictionaries list"""
     level = usual(db)
     listed = defaultdict(Counter)
     import sqlite3
@@ -102,6 +108,13 @@ def main(db, out_path, *args):
             return "nowhere"
         return "nowhere" if lv == 0 else None
 
+    return judge, listed
+
+
+def main(db, out_path, *args):
+    people = args[args.index("--") + 1 :] if "--" in args else []
+    files = args[: args.index("--")] if "--" in args else args
+    judge, listed = judging(db)
     count, where, show, total, kinds = Counter(), defaultdict(Counter), defaultdict(list), Counter(), {}
     of_word, everywhere, sample = defaultdict(Counter), defaultdict(Counter), defaultdict(list)
     with ProcessPoolExecutor(3) as pool:

@@ -66,6 +66,13 @@ $CLI build/mecari-rs.bin build/novel-train.txt > build/novel-train.rs.jsonl
 .venv/bin/python design/novel_train.py blend jamdict.db build/labelled.jsonl build/novel-train build/novel-taught.jsonl
 WIKI="build/wikipedia.jsonl build/novel-taught.jsonl" sh design/build_font.sh build/novel.ttf
 
+# 怪しい読みを探し、人が決めた答え（design/review_answers.json）を学習データの写しに反映する
+.venv/bin/python design/doubtful.py jamdict.db build/doubtful.json tatoeba=build/labelled.jsonl wikipedia=build/wikipedia.jsonl web=build/cc.jsonl web-words=build/cc-words.jsonl novels=build/novel-taught.jsonl -- build/web build/wiki build/genre/news-pud build/genre/news-gsd
+.venv/bin/python design/review_page.py build/doubtful.json design/review_advice.txt build/review.json
+mkdir -p build/clean
+.venv/bin/python design/review_apply.py jamdict.db build/doubtful.json build/review.json design/review_answers.json build/labelled.jsonl=build/clean/labelled.jsonl build/wikipedia.jsonl=build/clean/wikipedia.jsonl build/cc.jsonl=build/clean/cc.jsonl build/novel-taught.jsonl=build/clean/novel-taught.jsonl
+TALK=build/clean/labelled.jsonl WIKI="build/clean/wikipedia.jsonl build/clean/cc.jsonl" sh design/build_font.sh build/clean.ttf
+
 # 合わせる
 .venv/bin/python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/words-jc.jsonl build/words-jcn.jsonl build/sudachi-units.txt
 grep '"kind"' build/words-jcn.jsonl | grep -v '"kind": "common"' > build/names.jsonl

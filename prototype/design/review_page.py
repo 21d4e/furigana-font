@@ -64,4 +64,5 @@ def main(src, advice, out):
     print("bare", len(bare), sum(n for _, n in bare))
 
 
-main(*sys.argv[1:])
+if __name__ == "__main__":
+    main(*sys.argv[1:])

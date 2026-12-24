@@ -5,11 +5,12 @@ set -e
 OUT=${1:-build/furigana.ttf}
 NAMES=${NAMES-build/names-all.jsonl}
 WIKI=${WIKI-build/wikipedia.jsonl}
+TALK=${TALK-build/labelled.jsonl}  # Tatoeba
 REAL_NAMES=${REAL_NAMES-build/jmnedict.jsonl}  # names with their dictionary readings: where they are often misread, no ruby
-for f in build/SawarabiMincho-Regular.ttf build/labelled.jsonl build/words-all.jsonl build/number_table.json $NAMES $WIKI $REAL_NAMES; do
+for f in build/SawarabiMincho-Regular.ttf $TALK build/words-all.jsonl build/number_table.json $NAMES $WIKI $REAL_NAMES; do
   [ -s "$f" ] || { echo "missing: $f (see README.md)" >&2; exit 1; }
 done
 export NAMES REAL_NAMES BOTH_VIEWS=1 DISPATCH=40 GUARD=10,0.9 NUMBER_TABLE=build/number_table.json
 BASE=${OUT%.ttf}-base.ttf  # every kanji + reading one glyph; ruby_layout.py then sets the ruby
-.venv/bin/python -u design/build_combined.py build/SawarabiMincho-Regular.ttf "$BASE" 1 build/labelled.jsonl build/labelled.jsonl build/words-all.jsonl $WIKI
-.venv/bin/python design/ruby_layout.py "$BASE" "$OUT" build/labelled.jsonl $WIKI
+.venv/bin/python -u design/build_combined.py build/SawarabiMincho-Regular.ttf "$BASE" 1 "$TALK" "$TALK" build/words-all.jsonl $WIKI
+.venv/bin/python design/ruby_layout.py "$BASE" "$OUT" "$TALK" $WIKI
