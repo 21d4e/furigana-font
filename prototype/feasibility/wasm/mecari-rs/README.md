@@ -1,6 +1,6 @@
 # mecari-rs
 
-Mecari（github.com/google/mecari）の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直したもの。
+[Mecari](https://github.com/google/mecari)の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直したもの。
 Mecari のモデル `mecari_readings.bin` を変換したファイルを読み、文を語に区切って読みを付ける。
 `hb/` は、これを HarfBuzz の Wasm シェイパーで動かし、読みをルビとして描く入口。
 経緯と測った結果は `docs/feasibility-2-wasm-shaper.md` の 2f、2g（数と助数詞）、2h（ルビの置き方）、2i（金額）、2j（時刻と比）。
@@ -38,7 +38,7 @@ Mecari のモデル `mecari_readings.bin` を変換したファイルを読み�
 | `tools/make_font.py` | フォントに `Wasm`・`Mrs `（モデル）・ルビのグリフ（4 つの幅）・`Rby `（かなからルビのグリフへの表）を足す |
 | `tools/meter.c` | HarfBuzz の関数の代わりを持つ WAMR の実行器。`shape` 1 回ごとの命令数と時間を測る |
 | `tools/compare_tokens.py`, `tools/compare_lattice.py`, `tools/check_features.py` | 移植版（`../mecari/`）との比べ合わせ |
-| `eval/` | docs の数字の測り直し：測る道具の作り方、文の組、全部の組を動かして比べるスクリプト（`eval/README.md`） |
+| `eval/` | モデルの入れ替えと検査（`check_model.sh`）、docs の数字の測り直し：測る道具の作り方、文の組、全部の組を動かして比べるスクリプト（`eval/README.md`） |
 
 ## 書き直していないもの
 
@@ -47,18 +47,26 @@ Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助
 英字をかなに直す処理（foreign_to_kana）、絵文字、NFKC での未知語の変換、文の中の空白の扱い。
 大文字と小文字は、Unicode の完全な変換ではなく小文字化で代えた。
 ルビは語ごとに付け、Mecari の読みの割り当てのモデル（漢字 1 字ずつに分けるもの）は使わない。
-ルビは漢字と英字に載せ、かな・空白・算用数字・記号には載せない（2p。100万 のように数字と漢字が 1 語なら 万 にだけ まん を載せ、
+ルビは漢字と英字に載せ、かな・空白・算用数字・記号・絵文字には載せない（2p。100万 のように数字と漢字が 1 語なら 万 にだけ まん を載せ、
 12:00p.m. のように英字と数字だけの語には載せない。大5.9.4 のように元号の字で始まる日付は 大 に たいしょう だけを載せる）。読みが字幅より長いときは、隣の仮名や約物にルビ 1 字分まで掛け、
 足りなければ幅を詰めたルビの字形（80%・65%・50%）を使い、それでも足りない分だけ親文字の字間を広げる
 （`docs/feasibility-2-wasm-shaper.md` の 2h）。
 
+## モデルの入れ替え
+
+Mecari が新しいモデルを出したら、`eval/check_model.sh` で入れ替える。フォントを作り、本家のプログラムやモデルの形式が変わっていないか、
+ルビの文字に誤りがないかを調べる。読みの良し悪しはモデルの責務とし、調べない（`eval/README.md` の「モデルを入れ替える」）。
+
 ## 作り方
 
-`prototype/` から。Python の環境（`.venv`、fontTools）は `prototype/README.md` のとおり。モデルは 2e と同じく公開デモから取る。
+`prototype/` から。Python の環境（`.venv`、fontTools）は `prototype/README.md` のとおり。モデルは Mecari の配布物を使う。
 
 ```bash
-curl -sSfL -o build/mecari_readings.bin.xz https://google.github.io/mecari/models/mecari_readings.bin.xz
+curl -sSfL -o build/mecari_readings.bin https://github.com/google/mecari/releases/download/models-20261223/mecari_readings.bin
 ```
+
+モデルは Mecari の [Releases](https://github.com/google/mecari/releases) の `models-20261223` に固定する。公開デモの URL は中身が予告なく変わるので使わない。
+docs と `eval/README.md` の表の数字は、前のモデル（`models-20261217` の `mecari_readings.bin.xz`）で測ったもの。今のモデルとの違いは `eval/README.md` の「新しいモデル」にある。
 
 元にするフォント（さわらび明朝 1.082、Google Fonts の配布物）：
 
@@ -81,7 +89,7 @@ git clone --depth 1 https://github.com/abseil/gloop /tmp/gloop
 ```
 
 ```bash
-python3 feasibility/wasm/mecari-rs/tools/convert.py build/mecari_readings.bin.xz /tmp/mecari-tools build/mecari-rs.bin
+python3 feasibility/wasm/mecari-rs/tools/convert.py build/mecari_readings.bin /tmp/mecari-tools build/mecari-rs.bin
 ```
 
 ネイティブで解析する：

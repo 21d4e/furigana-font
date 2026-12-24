@@ -87,7 +87,7 @@ Mecari を移植する前に、同じ形の処理を小さな Wasm で書き、H
 
 ### 2e: Mecari 本体をフォントの中で動かした（2026-12-18 に追記）
 
-公開デモ（google.github.io/mecari）の `mecari_wasm_wrapper.wasm` を作り替え、HarfBuzz の Wasm シェイパーで動かした。
+[公開デモ](https://google.github.io/mecari/)の `mecari_wasm_wrapper.wasm` を作り替え、HarfBuzz の Wasm シェイパーで動かした。
 Mecari をビルドし直してはいない。Bazel は依存ライブラリの取得が、このセッションの GitHub の権限で止まった。
 コードは `prototype/feasibility/wasm/mecari/`、出力の控えは `mecari.out`、描いた画像は `ruby.png`。
 
@@ -150,7 +150,7 @@ Mecari をビルドし直してはいない。Bazel は依存ライブラリの�
 ### 2f: Mecari の推論の中核を Rust で書き直した（2026-12-18 に追記）
 
 2e はデモの Wasm をそのまま使ったので、中を直せず、デモの更新にも弱い。そこで、Mecari のモデルファイルを読む推論の中核を、
-標準ライブラリなし（`no_std`）の Rust で書き直した。Mecari（github.com/google/mecari）と subako-nlp のソースを読んで写した。
+標準ライブラリなし（`no_std`）の Rust で書き直した。[Mecari](https://github.com/google/mecari)と subako-nlp のソースを読んで写した。
 コードは `prototype/feasibility/wasm/mecari-rs/`、詳しくはその `README.md`。
 
 ![HarfBuzz の Wasm シェイパーで Rust 版が付けたルビ](../prototype/feasibility/wasm/mecari-rs/ruby.png)
@@ -652,7 +652,7 @@ HarfBuzz の Wasm シェイパーを使う。`run` は libiwasm に、`shape_jso
 
 ```bash
 curl -sSfLO https://google.github.io/mecari/mecari_wasm_wrapper.wasm
-curl -sSfL -o build/mecari_readings.bin.xz https://google.github.io/mecari/models/mecari_readings.bin.xz
+curl -sSfL -o build/mecari_readings.bin.xz https://github.com/google/mecari/releases/download/models-20261217/mecari_readings.bin.xz
 curl -sSfL -o build/mecari_pron_aligner.bin https://google.github.io/mecari/models/mecari_pron_aligner.bin
 python3 feasibility/wasm/mecari/store_xz.py build/mecari_readings.bin.xz build/mecari_readings.store.xz
 python3 feasibility/wasm/mecari/build.py mecari_wasm_wrapper.wasm build/mecari-run.wasm --memory-pages 1152
@@ -672,6 +672,8 @@ python3 feasibility/wasm/mecari/compare.py gold.jsonl out.jsonl
 ```
 
 `build.py` は、2026-12-18 に公開されていたデモ（3,898,491 バイト）に合わせてある。デモが更新されると、`sbrk` の変数の番地などが合わなくなり、止まる。
+**追記（2026-12-24）**：デモは 2026-12-23 に更新され（3,894,574 バイト）、`build.py` は止まるようになった。前のデモの Wasm の配布元は見つかっていないので、2e は今は作り直せない。
+モデルは、2e の数字を測った `models-20261217` を Releases から取る。
 
 2d は次のとおり（`prototype/` から。`meter` と `drive` は libiwasm と、Wasm つきでビルドした libharfbuzz にリンクする）。
 

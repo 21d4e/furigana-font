@@ -1,5 +1,6 @@
 // Label text with the public Mecari demo (runs in this Chromium, offline after load).
-// usage: node teacher.js sentences.txt out.jsonl   -> one line per sentence: {"t": text, "s": [[base, reading, w], ...]}
+// usage: node teacher.js sentences.txt out.jsonl [chars]   -> one line per sentence: {"t": text, "s": [[base, reading, w], ...]}
+// chars: how much text the demo reads at once (default 6000; 0: one sentence, so that none changes the next one's reading)
 // w = 1 when the piece starts a word of the teacher (one <ruby> element of the demo is one word)
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -62,12 +63,12 @@ const fs = require('fs');
       if (need < 0) break;
     }
     batch = []; size = 0;
-    if (done % 5000 < 300) console.error(`done=${done} failed=${failed}`);
+    if (done && done % 5000 < (process.argv[4] === '0' ? 1 : 300)) console.error(`done=${done} failed=${failed}`);
   };
   for (const line of lines) {
     if (/\s/.test(line)) continue;
     batch.push(line); size += line.length;
-    if (size > 6000) await flush();
+    if (size > +(process.argv[4] || 6000)) await flush();
   }
   await flush();
   out.end();

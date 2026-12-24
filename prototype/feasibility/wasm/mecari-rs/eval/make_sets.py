@@ -4,6 +4,8 @@ usage: python3 make_sets.py jpn_sentences.tsv.bz2 mecari-rs.bin outdir
 
 - eval, num2000, money900, datetat58: Tatoeba sentences, by the IDs in sets/ (Tatoeba's text is CC BY 2.0 FR, so
   only the IDs are kept here). A sentence deleted from Tatoeba since 2026-12-18 is left out, with a warning.
+- stress: every kanji of the main block, a sample of the rarer ones, symbols and compatibility characters (㍿ ㋀ ｶﾞ),
+  and lines that are hard to keep in step with their ruby. For check_text.py: the readings mean nothing.
 - time1000, date1000: generated (seeded) sentences with times of day, and with fractions and dates. time1000 draws
   time zones from section TZON of the converted model, so it needs the model.
 
@@ -17,6 +19,7 @@ import os
 import random
 import struct
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -123,6 +126,24 @@ def date1000():
     return out
 
 
+def stress():
+    blocks = [(range(0x4E00, 0xA000), 1), (range(0x3400, 0x4DC0), 20), (range(0x20000, 0x2A6E0), 200),
+              (range(0x21, 0x7F), 1), (range(0xA1, 0x250), 1), (range(0x2010, 0x2C00), 1), (range(0x3001, 0x3100), 1),
+              (range(0xF900, 0xFB00), 1), (range(0xFF01, 0xFFF0), 1)]
+    out = []
+    for block, step in blocks:
+        s = ''.join(chr(c) for c in block[::step] if chr(c) not in '"\\')   # shape_json does not escape these
+        out += [s[i:i + 40] for i in range(0, len(s), 40)]
+    # A character that becomes several words, one by one: in a row (㌘㌙) the words would run across the characters.
+    out += [f'昨日{chr(c)}の話' for c in (*range(0x2474, 0x249C), *range(0x3200, 0x3400))]
+    out += [f'犬{chr(c)}が好き' for c in range(0x1F000, 0x1FB00) if unicodedata.category(chr(c)) == 'So']
+    out += [f'犬{e}が好き' for e in ('❤\ufe0f', '👍\U0001F3FD', '🇯🇵', '🅿\ufe0f', '1\ufe0f\u20e3', '🏴\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F')]
+    return out + [
+        'ﾊﾟｿｺﾝを使う。', '㍻31年と㋿元年', 'か\u3099くせいが来た', '葛\U000E0100城市の辻\U000E0101さん', '𠮷野家で𩸽を食べる',
+        '👨\u200d👩\u200d👧と行く', '東京\u3000都\tに 行く', '、。、。', '漢', '々', '東京' * 1000, 'e\u0301cole の先生',
+        '明日ﾞ', '（株）山田', '㈱山田', '山田㍿です。', '１００㎏の荷物', 'ｱｲｳ漢字ｴｵ', '\u200b漢\u200d字', '日本\u2060語']
+
+
 def main():
     src, model, outdir = sys.argv[1:4]
     os.makedirs(outdir, exist_ok=True)
@@ -130,6 +151,7 @@ def main():
     sets = {name: from_ids(text, name) for name in ['eval', 'num2000', 'money900', 'datetat58']}
     sets['time1000'] = time1000(zones_of(model))
     sets['date1000'] = date1000()
+    sets['stress'] = stress()
     for name, lines in sets.items():
         with open(os.path.join(outdir, name + '.txt'), 'w', encoding='utf-8') as f:
             f.write(''.join(t + '\n' for t in lines))

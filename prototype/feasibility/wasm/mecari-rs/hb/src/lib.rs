@@ -149,12 +149,18 @@ fn is_digit_or_symbol(c: u32) -> bool {
         0x21..=0x7E | 0xA1..=0xBF | 0xD7 | 0xF7 | 0xFF01..=0xFF5E | 0xFFE0..=0xFFEE => true,
         0x2000..=0x2BFF => true, // punctuation, super/subscripts, currency, number forms, arrows, math, shapes
         0x3000..=0x3004 | 0x3008..=0x303F => true, // CJK punctuation (but 々 〆 〇)
+        _ if is_picture(c) => true,
         _ => false,
     }
 }
-/// Characters that take a reading: not kana, not white space, not a digit or a symbol.
+/// Emoji and other pictures.
+fn is_picture(c: u32) -> bool {
+    (0x1F000..=0x1FBFF).contains(&c)
+}
+/// Characters that take a reading: not kana, not white space, not a digit or a symbol, nor what only picks a shape of
+/// the character before it (❤ and U+FE0F, the tags of a flag).
 fn takes_ruby(c: u32) -> bool {
-    is_kanji(c) && !is_digit_or_symbol(c)
+    is_kanji(c) && !is_digit_or_symbol(c) && !matches!(c, 0xFE00..=0xFE0F | 0xE0000..=0xE01EF)
 }
 fn is_latin_letter(c: u32) -> bool {
     matches!(c, 0x41..=0x5A | 0x61..=0x7A | 0xFF21..=0xFF3A | 0xFF41..=0xFF5A)
@@ -253,7 +259,29 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
     let mut out = Vec::new();
     // Each word says where it is in the text: the analyzer drops the white space between words, and normalizing
     // can change the number of characters (ｶﾞ ガ, ㍻ 平成).
-    for t in an.analyze(text) {
+    let tokens = an.analyze(text);
+    let mut next = 0;
+    while next < tokens.len() {
+        let t = &tokens[next];
+        // One character can hold several words (㍿ 株式 会社, ㋀ 1 月): their readings go over it together. Only the last
+        // of them ends after the character; the others end where they begin.
+        let first = next;
+        let mut end = t.end;
+        next += 1;
+        while next < tokens.len() && (tokens[next].begin < end || end <= t.begin) {
+            end = core::cmp::max(end, tokens[next].end);
+            next += 1;
+        }
+        if next - first > 1 {
+            let run = &tokens[first..next];
+            let kana: Vec<u32> = run.iter().flat_map(|t| &t.parts).flat_map(|p| kana_of(&p.pron)).collect();
+            // ⑴ and ⒈ are digits and symbols alone: no ruby
+            let letters = run.iter().any(|t| t.surface.chars().any(|c| takes_ruby(c as u32)));
+            if end > t.begin && end as usize <= n && letters && !kana.is_empty() {
+                out.push(Ruby { begin: t.begin as usize, end: end as usize, kana });
+            }
+            continue;
+        }
         let base: Vec<u32> = t.surface.chars().map(|c| c as u32).collect();
         let len = base.len();
         let at = t.begin as usize;
@@ -336,6 +364,9 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
             push_ruby(&mut out, &base, at, kana);
         }
     }
+    // Some pictures are normalized to kanji and letters (🈵 満, 🅿 P): none over them alone, either.
+    let chars: Vec<u32> = text.chars().map(|c| c as u32).collect();
+    out.retain(|r| !chars[r.begin..r.end].iter().all(|&c| is_picture(c)));
     out
 }
 
