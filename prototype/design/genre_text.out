@@ -1,0 +1,45 @@
+== news-pud: 4135 words with kanji; 6548 kanji in the text, 16 (0.24%) not in the font: 瘍躊躇膀胱疼矮贔咎嘲
+  teacher    against the corpus: right 98.8%, sound only 0.2%, wrong 1.0%, bare 0.0%
+  whole line against the corpus: right 97.1%, sound only 0.2%, wrong 1.7%, bare 0.9%
+  Chromium   against the corpus: right 91.3%, sound only 0.3%, wrong 2.7%, bare 5.7%
+  Chromium, words seen in training text (4042): right 91.3%, sound only 0.3%, wrong 2.7%, bare 5.7%
+  Chromium, words never seen (93): right 92.5%, sound only 0.0%, wrong 1.1%, bare 6.5%
+  Chromium, wrong: 88 where the teacher is right, 23 where it is not
+== news-gsd: 66958 words with kanji; 107759 kanji in the text, 251 (0.23%) not in the font: 國藝翔遽惧捏彗鸞聘會祀跋窩嘲槓堡榜邁殲摯熾殷夭鍼焉扈蠣聯穆篩
+  teacher    against the corpus: right 97.7%, sound only 0.4%, wrong 1.9%, bare 0.0%
+  whole line against the corpus: right 95.3%, sound only 0.4%, wrong 2.5%, bare 1.8%
+  Chromium   against the corpus: right 89.9%, sound only 0.4%, wrong 3.1%, bare 6.6%
+  Chromium, words seen in training text (59972): right 90.2%, sound only 0.3%, wrong 2.9%, bare 6.5%
+  Chromium, words never seen (6986): right 86.7%, sound only 1.1%, wrong 5.4%, bare 6.9%
+  Chromium, wrong: 1361 where the teacher is right, 743 where it is not
+== novels: 3324 words with kanji; 71191 kanji in the text, 688 (0.97%) not in the font: 靄毫賤艘皺藪聯婢壺嗅屏譚呶頸攘拵氈厩媚躊躇檜徨飜框齎聳闊穢鰊
+  teacher    against the corpus: right 71.4%, sound only 1.5%, wrong 26.4%, bare 0.8%
+  whole line against the corpus: right 55.3%, sound only 1.5%, wrong 23.7%, bare 19.5%
+  Chromium   against the corpus: right 48.5%, sound only 1.1%, wrong 24.3%, bare 26.1%
+  Chromium, words seen in training text (1976): right 50.5%, sound only 0.8%, wrong 28.8%, bare 19.9%
+  Chromium, words never seen (1348): right 45.5%, sound only 1.6%, wrong 17.7%, bare 35.2%
+  Chromium, wrong: 246 where the teacher is right, 561 where it is not
+== web: 88743 words with kanji; 144405 kanji in the text, 188 (0.13%) not in the font: 檜瘍贅祀璧瞼蓼薔薇鍼廣莢與條壺瀑謗濱贔嚥鍮疥癬嗜祓翔摯瘤髑髏
+  teacher    against the corpus: right 98.0%, sound only 0.4%, wrong 1.6%, bare 0.0%
+  whole line against the corpus: right 95.6%, sound only 0.4%, wrong 2.3%, bare 1.7%
+  Chromium   against the corpus: right 89.8%, sound only 0.5%, wrong 3.0%, bare 6.7%
+  Chromium, words seen in training text (81509): right 89.9%, sound only 0.4%, wrong 2.8%, bare 6.9%
+  Chromium, words never seen (7234): right 88.3%, sound only 1.1%, wrong 5.7%, bare 4.9%
+  Chromium, wrong: 1918 where the teacher is right, 773 where it is not
+== per kanji, against the teacher
+  Tatoeba      whole line 90329 kanji: ruby on 99.3%, of it unlike the teacher 0.93%; compounds partly bare 0.5%
+  Tatoeba      Chromium   90329 kanji: ruby on 92.1%, of it unlike the teacher 2.32%; compounds partly bare 0.9%
+  news-pud     whole line 6241 kanji: ruby on 99.5%, of it unlike the teacher 1.09%; compounds partly bare 0.8%
+  news-pud     Chromium   6241 kanji: ruby on 96.3%, of it unlike the teacher 1.90%; compounds partly bare 1.1%
+  news-gsd     whole line 104344 kanji: ruby on 98.9%, of it unlike the teacher 1.40%; compounds partly bare 1.7%
+  news-gsd     Chromium   104344 kanji: ruby on 95.9%, of it unlike the teacher 2.08%; compounds partly bare 2.1%
+  novels       whole line 69653 kanji: ruby on 96.2%, of it unlike the teacher 4.36%; compounds partly bare 4.0%
+  novels       Chromium   69653 kanji: ruby on 90.6%, of it unlike the teacher 6.03%; compounds partly bare 4.5%
+  web          whole line 141943 kanji: ruby on 99.0%, of it unlike the teacher 1.37%; compounds partly bare 1.4%
+  web          Chromium   141943 kanji: ruby on 95.8%, of it unlike the teacher 2.14%; compounds partly bare 1.9%
+  news-sites   whole line 87764 kanji: ruby on 99.1%, of it unlike the teacher 1.27%; compounds partly bare 1.3%
+  news-sites   Chromium   87764 kanji: ruby on 95.8%, of it unlike the teacher 1.99%; compounds partly bare 1.6%
+  web-novels   whole line 7389 kanji: ruby on 98.1%, of it unlike the teacher 1.61%; compounds partly bare 1.9%
+  web-novels   Chromium   7389 kanji: ruby on 92.8%, of it unlike the teacher 2.74%; compounds partly bare 2.5%
+  cc-test      whole line 79576 kanji: ruby on 98.9%, of it unlike the teacher 1.32%; compounds partly bare 1.4%
+  cc-test      Chromium   79576 kanji: ruby on 94.8%, of it unlike the teacher 2.26%; compounds partly bare 1.9%

@@ -240,7 +240,8 @@ if __name__ == "__main__":
                 return all(m[0] in known for m in re.finditer(r"[一-鿿㐀-䶿々]+", s))
 
         for p in prefixes:
-            score(path, Seen(), p)
+            if any(json.loads(x)["g"] for x in open(p + ".gold.jsonl", encoding="utf-8")):  # pages without readings by people: below only
+                score(path, Seen(), p)
         print("== per kanji, against the teacher")
         score_kanji(path, "Tatoeba", load(data, 20000, 130000))
         for p in prefixes:

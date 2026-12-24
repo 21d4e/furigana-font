@@ -42,7 +42,9 @@ def piece(job):
     return pages, seen, where
 
 
-if sys.argv[1] != "--label":
+if __name__ != "__main__":
+    pass
+elif sys.argv[1] != "--label":
     slices, least, out, taught = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4].split(",")
     known = {r for p in taught for line in open(p, encoding="utf-8") for r in RUN.findall(json.loads(line)["t"])}
     skip = [(int(f), *map(int, r.split("-"))) for f, r in (x.split(":") for x in sys.argv[5].split(","))] if len(sys.argv) > 5 else []
