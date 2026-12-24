@@ -136,8 +136,8 @@ def stress():
         out += [s[i:i + 40] for i in range(0, len(s), 40)]
     # A character that becomes several words, one by one: in a row (㌘㌙) the words would run across the characters.
     out += [f'昨日{chr(c)}の話' for c in (*range(0x2474, 0x249C), *range(0x3200, 0x3400))]
-    out += [f'犬{chr(c)}が好き' for c in range(0x1F300, 0x1FB00) if unicodedata.category(chr(c)) == 'So']
-    out += [f'犬{e}が好き' for e in ('❤\ufe0f', '👍\U0001F3FD', '🇯🇵', '1\ufe0f\u20e3', '🏴\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F')]
+    out += [f'犬{chr(c)}が好き' for c in range(0x1F000, 0x1FB00) if unicodedata.category(chr(c)) == 'So']
+    out += [f'犬{e}が好き' for e in ('❤\ufe0f', '👍\U0001F3FD', '🇯🇵', '🅿\ufe0f', '1\ufe0f\u20e3', '🏴\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F')]
     return out + [
         'ﾊﾟｿｺﾝを使う。', '㍻31年と㋿元年', 'か\u3099くせいが来た', '葛\U000E0100城市の辻\U000E0101さん', '𠮷野家で𩸽を食べる',
         '👨\u200d👩\u200d👧と行く', '東京\u3000都\tに 行く', '、。、。', '漢', '々', '東京' * 1000, 'e\u0301cole の先生',

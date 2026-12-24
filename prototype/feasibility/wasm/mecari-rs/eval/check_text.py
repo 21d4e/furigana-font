@@ -11,7 +11,7 @@ Per set it counts, and prints the first few of:
   letters    letters of a reading that are not kana, so that the ruby would drop them
   drawn      lines whose ruby glyphs are not the kana of the readings that were placed
   missing    words with kanji and a reading, but no ruby on any of their kanji
-  extra      ruby over digits and symbols alone, which get none (〇 does)
+  extra      ruby over digits and symbols alone, which get none (〇 does), or over emoji alone, 🈵 too
   placement  readings over characters of a word without that reading
   overlap    pairs of readings that run into each other
 Exits with 1 if any is not 0.
@@ -31,6 +31,7 @@ from convert import REPLACEMENTS  # noqa: E402
 
 SILENT = re.compile(r'sil-\w+|[∅* ]')          # Mecari's marks for no sound
 KANA = re.compile('[\u3041-\u3096ー]*')
+PICTURE = re.compile('[\U0001f000-\U0001fbff]')
 KATAKANA = re.compile('[\u30a1-\u30ff]+')
 
 
@@ -65,7 +66,7 @@ def missing(tokens, spans):
     for word, reading, *_ in tokens['s']:
         where = solid[at:at + len(word)]
         at += len(word)
-        kanji = [i for i in where if KANJI.search(each[i])]
+        kanji = [i for i in where if KANJI.search(each[i]) and not PICTURE.match(text[i])]
         if kanji and hira(reading) and not covered & set(kanji):
             out.append(f'{word} {reading}')
     return out
@@ -93,7 +94,7 @@ def check(font, plain, kana_of, rows, tokens, spans):
         if drawn != hira(''.join(k for *_, k in sp['r'])):
             bad['drawn'].append(f'{t} | {drawn}')
         bad['missing'] += [f'{t} | {w}' for w in missing(tk, sp)]
-        if any(not any(map(takes_ruby, normal(t[b:e]))) for b, e, _ in sp['r']):
+        if any(not any(map(takes_ruby, normal(PICTURE.sub('', t[b:e])))) for b, e, _ in sp['r']):
             bad['extra'].append(t)
         # characters that normalizing removes would hide the word from placement()
         bare = {'t': tk['t'], 'r': [[b, e, k] for b, e, k in sp['r'] if normal(t[b:e]) == ud.normalize('NFKC', t[b:e]).lower()]}

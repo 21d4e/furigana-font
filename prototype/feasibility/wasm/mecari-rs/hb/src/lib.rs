@@ -149,9 +149,13 @@ fn is_digit_or_symbol(c: u32) -> bool {
         0x21..=0x7E | 0xA1..=0xBF | 0xD7 | 0xF7 | 0xFF01..=0xFF5E | 0xFFE0..=0xFFEE => true,
         0x2000..=0x2BFF => true, // punctuation, super/subscripts, currency, number forms, arrows, math, shapes
         0x3000..=0x3004 | 0x3008..=0x303F => true, // CJK punctuation (but 々 〆 〇)
-        0x1F000..=0x1FBFF => true, // emoji and other pictures
+        _ if is_picture(c) => true,
         _ => false,
     }
+}
+/// Emoji and other pictures.
+fn is_picture(c: u32) -> bool {
+    (0x1F000..=0x1FBFF).contains(&c)
 }
 /// Characters that take a reading: not kana, not white space, not a digit or a symbol, nor what only picks a shape of
 /// the character before it (❤ and U+FE0F, the tags of a flag).
@@ -360,6 +364,9 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
             push_ruby(&mut out, &base, at, kana);
         }
     }
+    // Some pictures are normalized to kanji and letters (🈵 満, 🅿 P): none over them alone, either.
+    let chars: Vec<u32> = text.chars().map(|c| c as u32).collect();
+    out.retain(|r| !chars[r.begin..r.end].iter().all(|&c| is_picture(c)));
     out
 }
 
