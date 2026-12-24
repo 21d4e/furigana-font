@@ -57,3 +57,22 @@ right wrong, % of kanji                    Tatoeba  Tatoeba Chromium            
 rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
 grnn, alone                             96.56 2.82        87.86 4.59        94.93 4.17        90.63 5.52        81.56 8.95       69.72 12.13       66.91 20.67
 rules, then grnn > 0.8                  98.45 1.06        90.29 2.31        97.72 1.65        94.01 2.35        86.54 6.77       70.92 17.43       70.23 21.47
+
+# grnn trained again, 3 epochs, then 6 epochs
+grnn epoch 1: loss 0.553, 189s
+grnn epoch 2: loss 0.205, 416s
+grnn epoch 3: loss 0.146, 661s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+grnn, alone                             98.41 0.97        89.62 2.68        97.45 1.64        93.14 2.93        84.46 6.05        72.93 8.92       71.37 16.21
+rules, then grnn > 0.8                  98.49 1.06        90.32 2.29        97.80 1.65        94.08 2.35        87.45 7.02       73.21 17.79       71.41 22.06
+grnn epoch 1: loss 0.636, 192s
+grnn epoch 2: loss 0.226, 421s
+grnn epoch 3: loss 0.160, 665s
+grnn epoch 4: loss 0.120, 858s
+grnn epoch 5: loss 0.093, 1069s
+grnn epoch 6: loss 0.079, 1263s
+right wrong, % of kanji                    Tatoeba  Tatoeba Chromium               web      web Chromium      unseen-words      unseen-names        real-names
+rules                                   98.35 1.03        90.20 2.25        97.52 1.57        93.89 2.26        84.61 5.91       65.41 16.45       67.32 20.26
+grnn, alone                             98.61 0.77        90.06 2.34        97.75 1.35        93.70 2.40        84.65 5.87        73.34 8.51       71.87 15.71
+rules, then grnn > 0.8                  98.51 1.06        90.35 2.33        97.84 1.66        94.14 2.37        88.21 7.88       75.01 18.69       72.41 22.98
