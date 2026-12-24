@@ -1,0 +1,20 @@
+right / wrong                                        web     web, Chromium      unseen-words
+rule table                                 97.62%  1.52%     94.13%  2.21%     84.61%  5.91%
+1 network , real numbers                   95.14%  4.00%     88.63%  7.71%     80.87%  9.65%
+2 networks, real numbers                   95.81%  3.33%     89.83%  6.51%     81.76%  8.75%
+3 networks, real numbers                   95.76%  3.38%     89.94%  6.38%     81.91%  8.60%
+4 networks, real numbers                   95.68%  3.46%     89.73%  6.55%     81.79%  8.72%
+5 networks, real numbers                   95.62%  3.52%     89.57%  6.77%     81.70%  8.81%
+6 networks, real numbers                   95.68%  3.46%     89.76%  6.57%     81.74%  8.77%
+1 network , 8 levels                       95.14%  4.00%     88.63%  7.71%     80.87%  9.65%
+2 networks, 8 levels                       95.77%  3.37%     89.72%  6.62%     81.68%  8.83%
+3 networks, 8 levels                       95.80%  3.35%     89.88%  6.46%     81.92%  8.60%
+4 networks, 8 levels                       95.71%  3.43%     89.82%  6.52%     81.80%  8.72%
+5 networks, 8 levels                       95.64%  3.50%     89.56%  6.78%     81.75%  8.76%
+6 networks, 8 levels                       95.71%  3.44%     89.75%  6.59%     81.75%  8.76%
+1 network , 16 levels                      95.14%  4.00%     88.63%  7.71%     80.87%  9.65%
+2 networks, 16 levels                      95.79%  3.35%     89.72%  6.62%     81.69%  8.82%
+3 networks, 16 levels                      95.78%  3.36%     89.87%  6.47%     81.92%  8.59%
+4 networks, 16 levels                      95.70%  3.44%     89.81%  6.53%     81.81%  8.71%
+5 networks, 16 levels                      95.64%  3.51%     89.56%  6.78%     81.74%  8.77%
+6 networks, 16 levels                      95.70%  3.44%     89.75%  6.59%     81.76%  8.76%
