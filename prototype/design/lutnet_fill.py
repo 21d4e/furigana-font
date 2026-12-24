@@ -1,4 +1,4 @@
-"""Would the networks of lutnet.py help the font as it is? They read what the font leaves without ruby, where a kanji stands beside.
+"""Would the networks of lutnet.py and zoo_nets.py help the font as it is? They read what the font leaves without ruby, where a kanji stands beside.
 
 usage: lutnet_fill.py font.ttf data.npz names.json:start:end|names.json:: name=texts.jsonl:start:end ... -- net.pt ...
 font.ttf: with its .names.json; shaped by HarfBuzz. A network speaks where it is surer than t. The font's own bar for showing a reading is
@@ -21,8 +21,9 @@ cutat = sys.argv.index("--")
 font, data, names_spec, *sets = sys.argv[1:cutat]
 paths, sys.argv = sys.argv[cutat + 1 :], sys.argv[:1]
 from lutnet import Float, Lut, W, answers  # noqa: E402
+from zoo_nets import Net  # noqa: E402
 
-torch.set_num_threads(4)
+torch.set_num_threads(2)
 z = np.load(data)
 cand, says = torch.from_numpy(z["cand"]).long(), [str(x)[1:] for x in z["kana"]]
 chars = {str(c): i + 2 for i, c in enumerate(z["chars"])}
@@ -30,6 +31,11 @@ shape = reader(font)[0]
 nets = []
 for p in paths:
     d = torch.load(p)
+    if "net" not in d:  # zoo_nets.py: <data>-<kind>.pt
+        net = Net(p.rsplit("-", 1)[1][:-3], len(cand), len(says))
+        net.load_state_dict(d)
+        nets.append((p.rsplit("/", 1)[-1][:-3], net))
+        continue
     net = {"float": Float, "lut": Lut}[d["kind"]](len(cand), len(says), d.get("classes"), d.get("states"))
     net.load_state_dict(d["net"])
     nets.append((p.rsplit("/", 1)[-1][:-3], net))
