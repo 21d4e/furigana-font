@@ -110,3 +110,30 @@ unseen-words, whole (34489): rules 84.61% right 5.91% wrong 9.5% bare; network 8
 unseen-names, whole (49523): rules 65.41% right 16.45% wrong 18.1% bare; network 75.40% right 24.51% wrong 0.1% bare
     where the rules show nothing, network surer than t: 0.5: +5186 right +1770 wrong; 0.7: +3252 right +644 wrong; 0.8: +1889 right +260 wrong; 0.9: +740 right +80 wrong; 0.95: +335 right +31 wrong
     network alone, as many shown as the rules: 67.43% right 14.40% wrong 18.2% bare
+
+# lutnet.py lut 6 1024 1024 (2026-12-24, 4 threads)
+lut: 4198374 different places, 23856683 numbers, 28587 kanji+reading
+epoch 1 (791s) loss 1.123
+epoch 2 (780s) loss 0.635
+epoch 3 (714s) loss 0.495
+epoch 4 (826s) loss 0.439
+epoch 5 (406s) loss 0.403
+epoch 6 (507s) loss 0.391
+Tatoeba, whole (90405): rules 98.35% right 1.03% wrong 0.6% bare; network 92.35% right 7.65% wrong 0.0% bare
+    where the rules show nothing, network surer than t: 0.5: +324 right +161 wrong; 0.7: +235 right +71 wrong; 0.8: +190 right +47 wrong; 0.9: +129 right +33 wrong; 0.95: +89 right +20 wrong
+    network alone, as many shown as the rules: 92.14% right 7.24% wrong 0.6% bare
+Tatoeba, Chromium (90405): rules 90.20% right 2.25% wrong 7.5% bare; network 85.62% right 14.38% wrong 0.0% bare
+    where the rules show nothing, network surer than t: 0.5: +2842 right +1773 wrong; 0.7: +1360 right +794 wrong; 0.8: +516 right +385 wrong; 0.9: +58 right +23 wrong; 0.95: +18 right +7 wrong
+    network alone, as many shown as the rules: 82.11% right 10.34% wrong 7.6% bare
+web, whole (142129): rules 97.52% right 1.57% wrong 0.9% bare; network 91.58% right 8.42% wrong 0.0% bare
+    where the rules show nothing, network surer than t: 0.5: +726 right +394 wrong; 0.7: +540 right +207 wrong; 0.8: +432 right +149 wrong; 0.9: +284 right +78 wrong; 0.95: +180 right +44 wrong
+    network alone, as many shown as the rules: 91.27% right 7.82% wrong 0.9% bare
+web, Chromium (142129): rules 93.89% right 2.26% wrong 3.9% bare; network 87.06% right 12.94% wrong 0.0% bare
+    where the rules show nothing, network surer than t: 0.5: +1935 right +1800 wrong; 0.7: +1022 right +624 wrong; 0.8: +334 right +290 wrong; 0.9: +103 right +57 wrong; 0.95: +35 right +18 wrong
+    network alone, as many shown as the rules: 85.50% right 10.65% wrong 3.9% bare
+unseen-words, whole (34489): rules 84.61% right 5.91% wrong 9.5% bare; network 82.63% right 17.24% wrong 0.1% bare
+    where the rules show nothing, network surer than t: 0.5: +1356 right +1081 wrong; 0.7: +788 right +492 wrong; 0.8: +512 right +259 wrong; 0.9: +252 right +100 wrong; 0.95: +142 right +50 wrong
+    network alone, as many shown as the rules: 78.82% right 11.69% wrong 9.5% bare
+unseen-names, whole (49523): rules 65.41% right 16.45% wrong 18.1% bare; network 74.79% right 25.12% wrong 0.1% bare
+    where the rules show nothing, network surer than t: 0.5: +4977 right +2020 wrong; 0.7: +3138 right +831 wrong; 0.8: +2050 right +424 wrong; 0.9: +880 right +170 wrong; 0.95: +348 right +71 wrong
+    network alone, as many shown as the rules: 66.51% right 15.29% wrong 18.2% bare
