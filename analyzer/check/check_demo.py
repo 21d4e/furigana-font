@@ -1,10 +1,10 @@
-"""Tells whether the Rust engine reads as Mecari itself does with the same model, by asking the public demo.
+"""Tells whether the Rust analyzer reads as Mecari itself does with the same model, by asking the public demo.
 
 usage: python3 check_demo.py MODEL_TAG WORKDIR [N]
 
 Gives the demo N sentences (default 300, drawn with a fixed seed from the sets run into WORKDIR/rs), one at a time,
 because what stands before a sentence can change its first word. Exits with 1 if a word of kanji and digits reads
-differently, or the text is cut into other words: the engine then does something other than Mecari's program, whatever
+differently, or the text is cut into other words: the analyzer then does something other than Mecari's program, whatever
 the model. (The demo shows no reading over kana, so words with kana in them are compared by the cuts alone.)
 If the demo runs another model than MODEL_TAG (models/version.json), nothing can be told; exits with 2.
 Needs node, playwright and google.github.io.
@@ -69,7 +69,7 @@ def main(tag, work, n=300):
         cuts += cut
         readings += read[0] != read[1]
         if cut or read[0] != read[1]:
-            print(f"  {d['t']}\n    engine: {' '.join('/'.join(w) for w in a)}\n    demo:   {' '.join('/'.join(w) for w in b)}")
+            print(f"  {d['t']}\n    analyzer: {' '.join('/'.join(w) for w in a)}\n    demo:   {' '.join('/'.join(w) for w in b)}")
     print(f'demo: {len(demo)} of {len(asked)} sentences compared; words cut differently in {cuts}, read differently in {readings}')
     return int(bool(cuts or readings or len(demo) != len(asked)))
 

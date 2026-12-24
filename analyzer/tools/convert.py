@@ -1,9 +1,9 @@
-"""Converts Mecari's readings model (mecari_readings.bin[.xz]) into the file the Rust engine reads.
+"""Converts Mecari's readings model (mecari_readings.bin[.xz]) into the file the Rust analyzer reads.
 
     python3 convert.py mecari_readings.bin tools_dir out.bin
 
 tools_dir holds dump_dict, dump_trie and gen_unicode (build_tools.sh). The output keeps Mecari's node scorer as it is (the
-engine reads its flatbuffer, Elias-Fano keys and quantized weights directly) and re-encodes the parts the engine
+analyzer reads its flatbuffer, Elias-Fano keys and quantized weights directly) and re-encodes the parts the analyzer
 would otherwise need marisa-trie, gloop and ICU for:
 
   FEAT  Mecari's node scorer (JapaneseFeatureExtractorData), byte for byte
@@ -62,24 +62,24 @@ def vec(b, t, i):
     return v + 4, u32(b, v)
 
 
-# What the engine knows of the model's format: the tables it reads, with how many fields each had when it was written,
+# What the analyzer knows of the model's format: the tables it reads, with how many fields each had when it was written,
 # and the feature extractor's version (the features differ from version to version).
 FIELDS = {'analyzer': 2, 'lattice populator': 8, 'node scorer': 2, 'feature extractor config': 3}
 FEATURE_VERSION = 3
 
 
 def check_format(tables, version):
-    """Stops at a model in a format the engine was not written for: it would run, and read wrong."""
+    """Stops at a model in a format the analyzer was not written for: it would run, and read wrong."""
     new = []
     for name, (b, t) in tables.items():
         vt = t - i32(b, t)
         n = (struct.unpack_from('<H', b, vt)[0] - 4) // 2
         if n > FIELDS[name]:
-            new.append(f'{name} has {n} fields, the engine knows {FIELDS[name]}')
+            new.append(f'{name} has {n} fields, the analyzer knows {FIELDS[name]}')
     if version != FEATURE_VERSION:
-        new.append(f'feature extractor version {version}, the engine knows {FEATURE_VERSION}')
+        new.append(f'feature extractor version {version}, the analyzer knows {FEATURE_VERSION}')
     if new:
-        raise SystemExit('the model has a new format; the engine has to follow it first:\n  ' + '\n  '.join(new))
+        raise SystemExit('the model has a new format; the analyzer has to follow it first:\n  ' + '\n  '.join(new))
 
 
 def uleb(n):

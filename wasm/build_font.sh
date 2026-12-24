@@ -1,10 +1,10 @@
 #!/bin/sh
 # Builds the Wasm font: build/furigana-wasm.ttf, from a released Mecari model.
-# usage:  sh wasm/build_font.sh [models-YYYYMMDD]     (default: the release in engine/model.txt)
+# usage:  sh wasm/build_font.sh [models-YYYYMMDD]     (default: the release in analyzer/model.txt)
 # Needs, once, wasm/README.md's 準備: .venv, build/tools and Rust's wasm32-unknown-unknown.
 set -e
 cd "$(dirname "$0")/.."
-TAG=${1:-$(cat engine/model.txt)}
+TAG=${1:-$(cat analyzer/model.txt)}
 mkdir -p build
 
 BASE=build/SawarabiMincho-Regular.ttf
@@ -19,8 +19,8 @@ if [ ! -s "$MODEL" ]; then # releases before models-20261223 have the .xz only; 
   mv "$MODEL.part" "$MODEL"
 fi
 
-.venv/bin/python engine/tools/convert.py "$MODEL" "${TOOLS:-build/tools}" build/engine-model.bin > /dev/null
+.venv/bin/python analyzer/tools/convert.py "$MODEL" "${TOOLS:-build/tools}" build/analyzer-model.bin > /dev/null
 (cd wasm && RUSTFLAGS="-C link-arg=--initial-memory=33554432 -C link-arg=--max-memory=33554432" \
   cargo build -q --release --target wasm32-unknown-unknown)
 .venv/bin/python wasm/make_font.py $BASE wasm/target/wasm32-unknown-unknown/release/mecari_hb.wasm \
-  build/engine-model.bin build/furigana-wasm.ttf
+  build/analyzer-model.bin build/furigana-wasm.ttf

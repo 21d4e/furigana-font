@@ -10,4 +10,4 @@
 | `gsub/check/` | 検査と測定 |
 | `docs/gsub-*.md` | 設計と、測った結果 |
 
-文と辞書の語に読みを付ける先生には、`engine/` の `mecari-cli` と `engine/check/ask_demo.js` を使う。Wasm 版の `wasm/` には依存させない。
+文と辞書の語に読みを付ける先生には、`analyzer/` の `mecari-cli` と `analyzer/check/ask_demo.js` を使う。Wasm 版の `wasm/` には依存させない。

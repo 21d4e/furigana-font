@@ -1,6 +1,6 @@
 # Wasm 版
 
-[エンジン](../engine/README.md)を HarfBuzz の Wasm シェイパーで動かし、読みをルビとして描くフォント。モデルもフォントの中に入れる。
+[解析器](../analyzer/README.md)を HarfBuzz の Wasm シェイパーで動かし、読みをルビとして描くフォント。モデルもフォントの中に入れる。
 配布するフォントではなく、実演用。`-Dwasm=enabled` でビルドした HarfBuzz だけで動き、ふつうのブラウザでは、ルビのない元のフォントとして表示される。
 
 ![HarfBuzz の Wasm シェイパーで付けたルビ](images/ruby.png)
@@ -15,7 +15,7 @@ Linux で、一度だけ。リポジトリのいちばん上で実行する。
 ```bash
 uv venv .venv && uv pip install --python .venv/bin/python fonttools uharfbuzz
 sudo apt-get install -y libabsl-dev libmarisa-dev libicu-dev
-sh engine/tools/build_tools.sh
+sh analyzer/tools/build_tools.sh
 rustup target add wasm32-unknown-unknown
 ```
 
@@ -26,7 +26,7 @@ sh wasm/build_font.sh
 ```
 
 `build/furigana-wasm.ttf` ができる。モデルと元のフォント（さわらび明朝）は、なければ取ってくる。
-モデルは `engine/model.txt` に書いたリリースに固定してある。公開デモの URL は中身が予告なく変わるので使わない。
+モデルは `analyzer/model.txt` に書いたリリースに固定してある。公開デモの URL は中身が予告なく変わるので使わない。
 
 ## モデルを入れ替える
 
@@ -34,7 +34,7 @@ sh wasm/build_font.sh
 sh wasm/check/check_model.sh
 ```
 
-いちばん新しいモデルでフォントを作り、検査する。通ったら `engine/model.txt` をそのモデルに書き換える。詳しくは [check/README.md](check/README.md)。
+いちばん新しいモデルでフォントを作り、検査する。通ったら `analyzer/model.txt` をそのモデルに書き換える。詳しくは [check/README.md](check/README.md)。
 
 ## ルビの置き方
 

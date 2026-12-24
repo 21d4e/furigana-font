@@ -1,4 +1,4 @@
-// Writes the Unicode properties the engine needs, from ICU:
+// Writes the Unicode properties the analyzer needs, from ICU:
 //   runs.tsv: start  general_category  script  flags   (one line per run of equal values)
 //   norm.tsv: code_point  replacement (UTF-8, may be empty)   (input normalization, per code point)
 // flags: 1 = white space (u_isUWhiteSpace), 2 = Katakana block, 4 = has Latin script (uscript_hasScript)

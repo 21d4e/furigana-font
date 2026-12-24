@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the programs convert.py uses, into $OUT (default build/tools at the top of the repository). Run once, on Linux.
-#   usage: sh engine/tools/build_tools.sh
+#   usage: sh analyzer/tools/build_tools.sh
 #   apt-get install libabsl-dev libmarisa-dev libicu-dev
 # dump_dict reads Mecari's dictionary (marisa tries + gloop's ShrunkArray); gen_unicode writes ICU's properties.
 # dump_trie prints the salient context tokens (a marisa trie in the feature extractor config).

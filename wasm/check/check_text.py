@@ -1,5 +1,5 @@
 """Looks for mistakes in the letters of the ruby, whatever the model: not whether a reading is right, but whether the
-font draws the reading the engine gave, whole, over its own characters, and leaves the text alone.
+font draws the reading the analyzer gave, whole, over its own characters, and leaves the text alone.
 
 usage: python3 check_text.py FONT WORKDIR SET.txt [SET.txt ...]
 
@@ -24,7 +24,7 @@ import unicodedata as ud
 import uharfbuzz as hb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(HERE, '../../engine/check'), os.path.join(HERE, '../../engine/tools')]
+sys.path[:0] = [HERE, os.path.join(HERE, '../../analyzer/check'), os.path.join(HERE, '../../analyzer/tools')]
 from convert import REPLACEMENTS  # noqa: E402
 from readings import KANJI, hira, lines  # noqa: E402
 from ruby import RubyFont, placement  # noqa: E402
@@ -36,7 +36,7 @@ KATAKANA = re.compile('[\u30a1-\u30ff]+')
 
 
 def normal(text):
-    """The text as the engine sees it, for comparing: normalized, without spaces and case."""
+    """The text as the analyzer sees it, for comparing: normalized, without spaces and case."""
     t = ud.normalize('NFKC', ''.join(REPLACEMENTS.get(ord(c), c) for c in text))
     t = ''.join(REPLACEMENTS.get(ord(c), c) for c in t)
     return ''.join(t.split()).lower()

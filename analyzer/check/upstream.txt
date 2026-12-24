@@ -1,4 +1,4 @@
-# The commit of github.com/google/mecari that the engine follows, then the files it was written from.
+# The commit of github.com/google/mecari that the analyzer follows, then the files it was written from.
 # check_upstream.py lists what changed in them since. After following a change, move the commit.
 # The libraries it uses (gloop, subako_nlp, ICU) are not followed: check_demo.py shows if they make a difference.
 e6e47b6bf48fe26dff37d8eb224374674626a676

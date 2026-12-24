@@ -6,7 +6,7 @@ import unicodedata as ud
 
 from fontTools.ttLib import TTFont
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../engine/check'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../analyzer/check'))
 from readings import hira  # noqa: E402
 
 

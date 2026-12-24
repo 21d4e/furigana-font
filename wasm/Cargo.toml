@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 path = "src/lib.rs"
 
 [dependencies]
-mecari-rs = { path = "../engine" }
+mecari-rs = { path = "../analyzer" }
 talc = { version = "4", default-features = false, features = ["lock_api"] }
 
 [profile.release]

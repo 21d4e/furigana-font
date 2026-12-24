@@ -1,9 +1,9 @@
-"""Tells when Mecari's program has changed in the parts the Rust engine was written from.
+"""Tells when Mecari's program has changed in the parts the Rust analyzer was written from.
 
 usage: python3 check_upstream.py CLONE [REF]
 
 CLONE is a clone of github.com/google/mecari (made there if missing, and fetched). upstream.txt names the commit the
-engine follows and the files. Lists the changes from it to REF (default: main) and exits with 1 if there are any:
+analyzer follows and the files. Lists the changes from it to REF (default: main) and exits with 1 if there are any:
 read them, follow in src/ what changes the readings model, then put the new commit in upstream.txt.
 Tests, build files and the programs that only make a model (*_builder*, *_main.cc, tools/) are left out.
 """

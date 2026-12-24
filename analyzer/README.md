@@ -1,9 +1,10 @@
-# 読みを付けるエンジン（mecari-rs）
+# 読みの解析器（mecari-rs）
 
-[Mecari](https://github.com/google/mecari)の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直したもの。
-Mecari のモデル `mecari_readings.bin` を変換したファイルを読み、文を語に区切って読みを付ける。フォントには依存しない。
+Mecari のモデルで文を語に区切り、読みを付ける解析器。
+[Mecari](https://github.com/google/mecari)の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直した。
+Mecari のモデル `mecari_readings.bin` を変換したファイルを使う。フォントには依存しない。
 
-保守するのはこのエンジンだけで、Mecari の更新にはモデルの入れ替えで追いつく（[wasm/check/](../wasm/check/README.md)）。
+保守するのはこの解析器だけで、Mecari の更新にはモデルの入れ替えで追いつく（[wasm/check/](../wasm/check/README.md)）。
 
 ## 使い方
 
@@ -11,23 +12,23 @@ Mecari のモデル `mecari_readings.bin` を変換したファイルを読み�
 
 ```bash
 sudo apt-get install -y libabsl-dev libmarisa-dev libicu-dev
-sh engine/tools/build_tools.sh
+sh analyzer/tools/build_tools.sh
 ```
 
 モデルを変換する。使うモデルは `model.txt` に書いてある（Mecari の [Releases](https://github.com/google/mecari/releases)）。
 `wasm/build_font.sh` も、これと同じことをする。
 
 ```bash
-TAG=$(cat engine/model.txt)
+TAG=$(cat analyzer/model.txt)
 curl -sSfL -o build/$TAG.bin https://github.com/google/mecari/releases/download/$TAG/mecari_readings.bin
-python3 engine/tools/convert.py build/$TAG.bin build/tools build/engine-model.bin
+python3 analyzer/tools/convert.py build/$TAG.bin build/tools build/analyzer-model.bin
 ```
 
 1 行 1 文のファイルに読みを付ける：
 
 ```bash
-(cd engine && cargo build --release --features std)
-engine/target/release/mecari-cli build/engine-model.bin lines.txt > tokens.jsonl
+(cd analyzer && cargo build --release --features std)
+analyzer/target/release/mecari-cli build/analyzer-model.bin lines.txt > tokens.jsonl
 ```
 
 ## 中身
@@ -46,7 +47,7 @@ engine/target/release/mecari-cli build/engine-model.bin lines.txt > tokens.jsonl
 | `src/bin/cli.rs` | 1 行 1 文を解析して JSON で出す（`--features std`）。`DEBUG=1` で候補と特徴も出す |
 | `tools/convert.py` | Mecari のモデルを変換する。知らない形式のモデルなら止まる |
 | `tools/dump_dict.cc`, `tools/dump_trie.cc`, `tools/gen_unicode.cc`, `tools/build_tools.sh` | 変換に使う道具（Mecari の辞書、特徴の目印の語と通貨・タイムゾーンの記号、ICU の表を書き出す） |
-| `check/check_upstream.py`, `check/upstream.txt` | Mecari のプログラムのうち、エンジンが写した所が変わっていないかを見る |
+| `check/check_upstream.py`, `check/upstream.txt` | Mecari のプログラムのうち、解析器が写した所が変わっていないかを見る |
 | `check/check_demo.py`, `check/ask_demo.js` | 公開デモ（本家のプログラム）と読みが同じかを見る |
 
 ## 書き直していないもの

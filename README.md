@@ -19,7 +19,7 @@
 
 | 場所 | 中身 |
 | --- | --- |
-| [engine/](engine/README.md) | 文を語に区切って読みを付けるエンジン（Rust）と、Mecari のモデルの変換。2 つのフォントで共用する。Wasm 版はフォントに入れ、GSUB 版は規則を作るときの先生に使う |
+| [analyzer/](analyzer/README.md) | Mecari のモデルで文を語に区切り、読みを付ける解析器（Rust）と、そのモデルの変換。2 つのフォントで共用する。Wasm 版はフォントに入れ、GSUB 版は規則を作るときの先生に使う |
 | [wasm/](wasm/README.md) | Wasm 版のフォントと、その検査 |
 | [gsub/](gsub/README.md) | GSUB 版の場所。まだ空 |
 | [docs/](docs) | 調べたことと測った結果 |
@@ -30,5 +30,5 @@
 ## ライセンス
 
 - このリポジトリ全体のライセンスは、まだ決めていない。
-- `engine/` は、Mecari（Copyright Google LLC、Apache License 2.0）のプログラムを Rust に書き直したもの。全文は [engine/LICENSE](engine/LICENSE)。
+- `analyzer/` は、Mecari（Copyright Google LLC、Apache License 2.0）のプログラムを Rust に書き直したもの。全文は [analyzer/LICENSE](analyzer/LICENSE)。
 - 作ったフォントには、さわらび明朝（SIL Open Font License 1.1）と、Mecari のモデル（Apache License 2.0）が入る。

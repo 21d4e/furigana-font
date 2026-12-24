@@ -1,16 +1,16 @@
 # Wasm 版の実験の記録
 
 Mecari を HarfBuzz の Wasm シェイパーで動かせるかを調べ、いまの Wasm 版になるまでの記録（2026-12-16 から）。
-いまの作り方と使い方は [wasm/README.md](../wasm/README.md) と [engine/README.md](../engine/README.md) にある。
+いまの作り方と使い方は [wasm/README.md](../wasm/README.md) と [analyzer/README.md](../analyzer/README.md) にある。
 
 本文は書いた時点のまま残す。出てくる `prototype/` のパスは、整理する前の[試作の版](https://github.com/21d4e/furigana-font/tree/8798f6812527168afb6eae8ef8a315056ed03561/prototype/feasibility/wasm)のもの。
 いまの場所は次のとおり。2a〜2e の試作（移植版を含む）は `main` には入れていない。
 
 | 本文 | いま |
 | --- | --- |
-| `prototype/feasibility/wasm/mecari-rs/src/`、`tools/convert.py` | `engine/src/`、`engine/tools/convert.py` |
+| `prototype/feasibility/wasm/mecari-rs/src/`、`tools/convert.py` | `analyzer/src/`、`analyzer/tools/convert.py` |
 | `prototype/feasibility/wasm/mecari-rs/hb/`、`tools/make_font.py` | `wasm/src/`、`wasm/make_font.py` |
-| `prototype/feasibility/wasm/mecari-rs/eval/` | `wasm/check/`、`engine/check/` |
+| `prototype/feasibility/wasm/mecari-rs/eval/` | `wasm/check/`、`analyzer/check/` |
 
 2026-12-16 に調べた。結論は「技術的には動かせる見込みだが、配布するフォントの手段にはならない」。
 仕組みと上限を小さな Wasm で確かめ、Mecari の大きさと速さを公開デモで測った。
