@@ -12,13 +12,13 @@
   Chromium, words seen in training text (59972): right 90.2%, sound only 0.3%, wrong 2.9%, bare 6.5%
   Chromium, words never seen (6986): right 86.7%, sound only 1.1%, wrong 5.4%, bare 6.9%
   Chromium, wrong: 1361 where the teacher is right, 743 where it is not
-== novels: 3324 words with kanji; 71191 kanji in the text, 688 (0.97%) not in the font: 靄毫賤艘皺藪聯婢壺嗅屏譚呶頸攘拵氈厩媚躊躇檜徨飜框齎聳闊穢鰊
-  teacher    against the corpus: right 71.4%, sound only 1.5%, wrong 26.4%, bare 0.8%
-  whole line against the corpus: right 55.3%, sound only 1.5%, wrong 23.7%, bare 19.5%
-  Chromium   against the corpus: right 48.5%, sound only 1.1%, wrong 24.3%, bare 26.1%
-  Chromium, words seen in training text (1976): right 50.5%, sound only 0.8%, wrong 28.8%, bare 19.9%
-  Chromium, words never seen (1348): right 45.5%, sound only 1.6%, wrong 17.7%, bare 35.2%
-  Chromium, wrong: 246 where the teacher is right, 561 where it is not
+== novels: 2900 words with kanji; 71191 kanji in the text, 688 (0.97%) not in the font: 靄毫賤艘皺藪聯婢壺嗅屏譚呶頸攘拵氈厩媚躊躇檜徨飜框齎聳闊穢鰊
+  teacher    against the corpus: right 79.3%, sound only 1.6%, wrong 18.4%, bare 0.7%
+  whole line against the corpus: right 62.3%, sound only 1.7%, wrong 17.4%, bare 18.7%
+  Chromium   against the corpus: right 54.7%, sound only 1.2%, wrong 18.3%, bare 25.9%
+  Chromium, words seen in training text (1776): right 56.2%, sound only 0.8%, wrong 22.5%, bare 20.5%
+  Chromium, words never seen (1124): right 52.2%, sound only 1.7%, wrong 11.7%, bare 34.4%
+  Chromium, wrong: 214 where the teacher is right, 316 where it is not
 == web: 88743 words with kanji; 144405 kanji in the text, 188 (0.13%) not in the font: 檜瘍贅祀璧瞼蓼薔薇鍼廣莢與條壺瀑謗濱贔嚥鍮疥癬嗜祓翔摯瘤髑髏
   teacher    against the corpus: right 98.0%, sound only 0.4%, wrong 1.6%, bare 0.0%
   whole line against the corpus: right 95.6%, sound only 0.4%, wrong 2.3%, bare 1.7%

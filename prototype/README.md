@@ -55,7 +55,7 @@ $CLI build/mecari-rs.bin build/wikipedia.txt > build/wikipedia.rs.jsonl
 mkdir -p build/genre; T=build/labelled.jsonl,build/wikipedia.jsonl
 .venv/bin/python design/genre_text.py ud PUD/ja_pud-ud-test.conllu build/genre/news-pud $T n
 .venv/bin/python design/genre_text.py ud GSD/ja_gsd-ud-train.conllu,GSD/ja_gsd-ud-dev.conllu,GSD/ja_gsd-ud-test.conllu build/genre/news-gsd $T
-.venv/bin/python design/genre_text.py aozora AOZORA 6000 build/genre/novels
+PYTHONPATH=design:feasibility/distill .venv/bin/python design/genre_text.py aozora AOZORA 6000 build/genre/novels jamdict.db
 PYTHONPATH=design .venv/bin/python design/genre_text.py sites 108 6000 build/genre $T
 for p in news-pud news-gsd novels news-sites web-novels; do $CLI build/mecari-rs.bin build/genre/$p.txt > build/genre/$p.rs.jsonl; .venv/bin/python design/other_text.py label build/labelled.jsonl jamdict.db build/genre/$p; done
 

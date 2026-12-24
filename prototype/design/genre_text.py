@@ -2,8 +2,9 @@
 
 usage: genre_text.py ud file.conllu[,file.conllu...] out-prefix trained.jsonl[,...] [start-of-sent_id]
          UD_Japanese-GSD (news and blogs, CC BY-SA 4.0), UD_Japanese-PUD (sent_id n... = news, CC BY-SA 3.0); readings corrected by people
-       genre_text.py aozora folder count out-prefix
-         https://github.com/aozorahack/aozorabunko_text ; works in today's spelling only; the ruby in the books is the reading by people
+       genre_text.py aozora folder count out-prefix jamdict.db
+         https://github.com/aozorahack/aozorabunko_text ; works in today's spelling only; the ruby in the books is the reading by people;
+         readings no dictionary knows (扉 どあ) are the author's own and are not scored; both lists go to prefix.ruby.json
        genre_text.py sites slices count out-folder trained.jsonl|trained.txt[,...]
          pages of news sites and of sites for amateur novels in ABEJA CC JA (Common Crawl), from places web_words.py does not read;
          writes out-folder/news-sites.* and out-folder/web-novels.*; no readings by people
@@ -81,7 +82,53 @@ OLD = re.compile("[ゐゑヰヱ國會來學體當發對實變點氣聲處證舊�
 RUBY = re.compile(rf"(?:｜([^《》｜]+)|([{HAN}ヶ]+))《([^》]+)》")
 
 
-def aozora(folder, count, out):
+def usual(db):
+    """-> says whether a dictionary would read the word so. Authors also write readings of their own over a word (扉 どあ, 生命 いのち); those are
+    no test of a font. Usual is what JMdict lists for the word, JMnedict for a surname or a place, or KANJIDIC's readings put together."""
+    import sqlite3
+
+    import dictionary as D
+
+    c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    single = D.kanjidic(c)
+    single["来"] |= {"き", "こ"}
+    ROWS = ["わいうえお", "かきくけこ", "がぎぐげご", "さしすせそ", "たちつてと", "なにぬねの", "ばびぶべぼ", "まみむめも", "らりるれろ"]
+
+    def stems(r, tail):
+        """books put more or less of a word under the ruby than dictionaries do: 見下(みおろ)す, 懐(なつか)しい, 解(わから)ない, 使(つかい)"""
+        out = {r + tail[:n] for n in range(len(tail) + 1)}
+        end = next((x for x in ROWS if tail and tail[-1] == x[2]), "")
+        return out | {r + tail[:-1] + x for x in end}
+
+    for k, r in c.execute("select ch.literal, r.value from reading r join rm_group g on r.gid = g.ID join character ch on g.cid = ch.ID where r.r_type = 'ja_kun'"):
+        r, _, tail = hira(r.replace("-", "")).partition(".")
+        if r and tail:
+            single[k] |= {y for x in stems(r, tail) for y in D.forms(x)}
+    listed = set()
+    for w, k in c.execute("select k.text, n.text from Kanji k join Kana n on n.idseq = k.idseq"):
+        k, body = hira(k), re.sub("[ぁ-ゖ]+$", "", w)
+        tail = w[len(body) :]
+        listed.add((w, k))
+        if tail and body and k.endswith(tail) and len(k) > len(tail):
+            listed |= {(body, x) for x in stems(k[: -len(tail)], tail)}
+    names = "select k.text, n.text from NEKanji k join NEKana n on n.idseq = k.idseq join NETranslation t on t.idseq = k.idseq join NETransType y on y.tid = t.ID where y.text in ('surname', 'place', 'person')"
+    listed |= {(w, hira(k).replace("・", "").replace(" ", "")) for w, k in c.execute(names)}
+
+    def put_together(word, r):
+        if not word:
+            return not r
+        w = word[0]
+        if w == "々":
+            return any(r.startswith(x) and put_together(word[1:], r[len(x) :]) for x in {r[:n] for n in (1, 2, 3)})
+        ways = single.get(w, ()) if re.match(f"[{HAN}]", w) else {"か", "が", "け"} if w in "ヶケ" else {hira(w)}
+        return any(x and r.startswith(x) and put_together(word[1:], r[len(x) :]) for x in ways)
+
+    return lambda word, r: (word, r) in listed or put_together(word, r)
+
+
+def aozora(folder, count, out, db):
+    known = usual(db)
+    kept, own = Counter(), Counter()
     files = sorted(glob.glob(folder + "/cards/*/files/*/*.txt"))
     rnd.shuffle(files)
     rows, seen, works, writers = [], set(), 0, Counter()
@@ -106,7 +153,8 @@ def aozora(folder, count, out):
                 for piece in re.findall(f"[ぁ-ゖァ-ヺー]+|[^ぁ-ゖァ-ヺー]", s[at : m.start() if m else len(s)]):
                     toks.append([piece, spelled(piece, "")])
                 if m:
-                    toks.append([m[1] or m[2], hira(m[3])])
+                    word, ruby = m[1] or m[2], hira(m[3])
+                    toks.append([word, ruby if known(word, ruby) else "?" + ruby])
                     at = m.end()
             seen.add(plain)
             got.append((plain, toks))
@@ -116,7 +164,15 @@ def aozora(folder, count, out):
             rows += rnd.sample(got, 5)
         if len(rows) >= int(count):
             break
-    print(f"{works} works by {len(writers)} writers")
+    for _, toks in rows:
+        for t in toks:
+            if t[1][:1] == "?" and len(t[1]) > 1:
+                own[t[0], t[1][1:]] += 1
+                t[1] = "?"
+            elif t[1] != "?" and re.search(f"[{HAN}]", t[0]):
+                kept[t[0], t[1]] += 1
+    print(f"{works} works by {len(writers)} writers; ruby on {kept.total()} words kept, {own.total()} left out as the author's own")
+    json.dump({"kept": [[*k, n] for k, n in kept.most_common()], "own": [[*k, n] for k, n in own.most_common()]}, open(out + ".ruby.json", "w"), ensure_ascii=False)
     write(out, rows)
 
 
