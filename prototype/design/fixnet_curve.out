@@ -131,3 +131,83 @@ grnn.pt > 0.7: 47.0% / 37.7% / 15.3%
 grnn.pt > 0.8: 45.4% / 34.1% / 20.5%
 grnn.pt > 0.9: 43.7% / 30.1% / 26.2%
 grnn.pt > 0.95: 42.5% / 27.7% / 29.8%
+
+# SPLIT=1, one addition per reading
+grnn: 2358316 places, the font right at 95.08%
+right / wrong / bare per kanji; in brackets: with the changes met in the training text only
+web, whole line: the font 97.56% / 1.43% / 1.01% | same text to the rules 98.04% / 1.21% / 0.74%
+   > 0.5   98.70% / 1.19% / 0.11%
+   > 0.7   98.69% / 1.16% / 0.14%
+   > 0.8   98.67% / 1.14% / 0.19%
+   > 0.9   98.52% / 1.14% / 0.34%
+   > 0.95  98.40% / 1.17% / 0.43%
+   > 0.98  98.25% / 1.21% / 0.54%
+web, Chromium: the font 93.72% / 2.12% / 4.16% | same text to the rules 94.45% / 1.97% / 3.58%
+   > 0.5   95.83% / 2.40% / 1.77%
+   > 0.7   95.69% / 2.28% / 2.03%
+   > 0.8   95.45% / 2.16% / 2.40%
+   > 0.9   94.72% / 1.98% / 3.29%
+   > 0.95  94.46% / 1.96% / 3.58%
+   > 0.98  94.26% / 1.97% / 3.77%
+news, whole line: the font 97.76% / 1.30% / 0.94% | same text to the rules 98.19% / 1.12% / 0.69%
+   > 0.5   98.88% / 1.03% / 0.09%
+   > 0.7   98.86% / 1.02% / 0.11%
+   > 0.8   98.82% / 1.01% / 0.16%
+   > 0.9   98.69% / 1.01% / 0.29%
+   > 0.95  98.61% / 1.02% / 0.37%
+   > 0.98  98.46% / 1.08% / 0.46%
+news, Chromium: the font 93.82% / 1.95% / 4.23% | same text to the rules 94.47% / 1.91% / 3.62%
+   > 0.5   95.91% / 2.43% / 1.66%
+   > 0.7   95.67% / 2.30% / 2.02%
+   > 0.8   95.46% / 2.13% / 2.41%
+   > 0.9   94.72% / 1.82% / 3.45%
+   > 0.95  94.52% / 1.80% / 3.68%
+   > 0.98  94.39% / 1.82% / 3.79%
+tatoeba, whole line: the font 98.31% / 0.96% / 0.72% | same text to the rules 98.47% / 0.91% / 0.62%
+   > 0.5   98.90% / 1.01% / 0.08%
+   > 0.7   98.91% / 0.99% / 0.10%
+   > 0.8   98.91% / 0.96% / 0.13%
+   > 0.9   98.82% / 0.95% / 0.23%
+   > 0.95  98.73% / 0.97% / 0.30%
+   > 0.98  98.64% / 0.96% / 0.40%
+tatoeba, Chromium: the font 89.91% / 2.18% / 7.91% | same text to the rules 90.78% / 2.34% / 6.88%
+   > 0.5   92.76% / 3.85% / 3.40%
+   > 0.7   92.77% / 3.46% / 3.77%
+   > 0.8   92.28% / 3.20% / 4.52%
+   > 0.9   90.62% / 2.33% / 7.06%
+   > 0.95  90.27% / 2.30% / 7.43%
+   > 0.98  90.12% / 2.23% / 7.64%
+novels, whole line: the font 91.90% / 4.47% / 3.63% | same text to the rules 92.24% / 4.40% / 3.37%
+   > 0.5   94.44% / 5.04% / 0.52%
+   > 0.7   94.39% / 4.93% / 0.68%
+   > 0.8   94.23% / 4.82% / 0.95%
+   > 0.9   93.86% / 4.59% / 1.55%
+   > 0.95  93.52% / 4.50% / 1.98%
+   > 0.98  93.15% / 4.44% / 2.40%
+novels, Chromium: the font 84.89% / 5.77% / 9.34% | same text to the rules 85.52% / 5.78% / 8.70%
+   > 0.5   88.33% / 7.86% / 3.80%
+   > 0.7   88.16% / 7.42% / 4.42%
+   > 0.8   87.89% / 6.73% / 5.37%
+   > 0.9   86.64% / 6.08% / 7.28%
+   > 0.95  86.06% / 5.91% / 8.03%
+   > 0.98  85.76% / 5.79% / 8.44%
+
+# three table networks added (2 epochs)
+sum: 2358316 places, the font right at 95.08%
+epoch 1 (549s) loss 0.1023
+epoch 2 (509s) loss 0.0752
+surer than {0: 0.7, 1: 0.7} (a wrong reading counts as three bare ones)
+as a table: 313305 scores met in the training text (175309 more than once), 269389 scores met in the training text (155555 more than once), 186721 scores met in the training text (121209 more than once)
+right / wrong / bare per kanji, against the teacher
+cctest, whole line: the font 97.49% / 1.39% / 1.12% | same text to the rules 97.97% / 1.20% / 0.83% | same text to the network 98.34% / 1.36% / 0.30% |   as a table 98.02% / 1.31% / 0.68%
+cctest, Chromium: the font 92.59% / 2.23% / 5.18% | same text to the rules 93.46% / 2.03% / 4.51% | same text to the network 94.33% / 2.39% / 3.27% |   as a table 94.12% / 2.33% / 3.55%
+web, whole line: the font 97.56% / 1.43% / 1.01% | same text to the rules 98.04% / 1.21% / 0.74% | same text to the network 98.31% / 1.39% / 0.29% |   as a table 98.06% / 1.31% / 0.63%
+web, Chromium: the font 93.72% / 2.12% / 4.16% | same text to the rules 94.45% / 1.97% / 3.58% | same text to the network 95.14% / 2.26% / 2.60% |   as a table 94.95% / 2.20% / 2.85%
+wiki, whole line: the font 98.25% / 1.08% / 0.66% | same text to the rules 98.32% / 1.06% / 0.62% | same text to the network 98.59% / 1.22% / 0.19% |   as a table 98.41% / 1.11% / 0.49%
+wiki, Chromium: the font 96.55% / 1.50% / 1.94% | same text to the rules 96.62% / 1.60% / 1.78% | same text to the network 97.02% / 1.87% / 1.11% |   as a table 96.92% / 1.75% / 1.33%
+tatoeba, whole line: the font 98.31% / 0.96% / 0.72% | same text to the rules 98.47% / 0.91% / 0.62% | same text to the network 98.70% / 1.12% / 0.18% |   as a table 98.53% / 1.05% / 0.41%
+tatoeba, Chromium: the font 89.91% / 2.18% / 7.91% | same text to the rules 90.78% / 2.34% / 6.88% | same text to the network 91.92% / 2.81% / 5.27% |   as a table 91.79% / 2.78% / 5.43%
+news, whole line: the font 97.76% / 1.30% / 0.94% | same text to the rules 98.19% / 1.12% / 0.69% | same text to the network 98.54% / 1.21% / 0.25% |   as a table 98.23% / 1.15% / 0.63%
+news, Chromium: the font 93.82% / 1.95% / 4.23% | same text to the rules 94.47% / 1.91% / 3.62% | same text to the network 95.12% / 2.25% / 2.63% |   as a table 94.91% / 2.20% / 2.89%
+novels, whole line: the font 91.90% / 4.47% / 3.63% | same text to the rules 92.24% / 4.40% / 3.37% | same text to the network 93.26% / 5.52% / 1.23% |   as a table 92.45% / 4.66% / 2.89%
+novels, Chromium: the font 84.89% / 5.77% / 9.34% | same text to the rules 85.52% / 5.78% / 8.70% | same text to the network 86.94% / 7.12% / 5.93% |   as a table 86.37% / 6.63% / 7.00%
