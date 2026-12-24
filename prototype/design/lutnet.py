@@ -95,7 +95,15 @@ def main():
     B = 8192
     total = epochs * (len(win) // B + 1)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, 6e-3, total_steps=total, pct_start=0.15)
-    for e in range(epochs):
+    first, part = 0, out + ".part"
+    if os.path.exists(part):  # stopped earlier with the same settings: go on after the last whole epoch
+        d = torch.load(part)
+        assert d["of"] == [kind, epochs, classes, states, len(win)], f"{part} is of another run: {d['of']}"
+        net.load_state_dict(d["net"]), opt.load_state_dict(d["opt"]), sched.load_state_dict(d["sched"])
+        torch.set_rng_state(d["rng"])
+        first = d["done"]
+        print(f"going on after epoch {first}", flush=True)
+    for e in range(first, epochs):
         t0, run = time.time(), 0.0
         order = torch.randperm(len(win))
         noise = max(0.0, 0.5 * (1 - e / max(1, epochs - 2)))
@@ -115,7 +123,11 @@ def main():
             sched.step()
             run += float(loss.detach())
         print(f"epoch {e + 1} ({time.time() - t0:.0f}s) loss {run / (len(win) // B + 1):.3f}", flush=True)
+        torch.save({"of": [kind, epochs, classes, states, len(win)], "done": e + 1, "net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                    "rng": torch.get_rng_state()}, part + ".new")  # fmt: skip
+        os.replace(part + ".new", part)
     torch.save({"net": net.state_dict(), "kind": kind, "classes": classes, "states": states}, out)
+    os.remove(part)
     report(net, z, cand)
 
 
