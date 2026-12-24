@@ -1,0 +1,23 @@
+[package]
+name = "mecari-rs"
+version = "0.1.0"
+edition = "2021"
+description = "A no_std reimplementation of Mecari's reading analyzer (core), reading a converted Mecari model"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "mecari-cli"
+path = "src/bin/cli.rs"
+required-features = ["std"]
+
+[features]
+std = []
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
