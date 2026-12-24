@@ -10,7 +10,7 @@ uv venv .venv && uv pip install --python .venv/bin/python fonttools uharfbuzz ja
 node shot.js                                                          # Chromium での表示（compare.png）
 ```
 
-元フォントは Sawarabi Mincho（SIL OFL 1.1）を使った。辞書は KANJIDIC2 と JMdict（EDRDG、CC BY-SA 4.0）。
+元フォントは Sawarabi Mincho（SIL OFL 1.1）を使った。辞書は KANJIDIC2 と JMdict（EDRDG、使った 2020 年版は CC BY-SA 3.0）。
 
 ## GSUB 版のフォント（いまの既定）
 
@@ -73,10 +73,10 @@ KANJIDIC=jamdict.db .venv/bin/python design/dictionary.py $M build/labelled.json
 grep '"same": true' build/mozc.jsonl | grep '"kind": "common"' | cat build/words-jc.jsonl - > build/words-all.jsonl
 grep '"same": true' build/mozc.jsonl | grep -v '"kind": "common"' | cat build/names.jsonl - > build/names-all.jsonl
 
-# 名前の本当の読み（JMnedict、CC BY-SA 4.0）。誤って読みやすい所のルビを消すのに使う。1 割は試験用に分ける
+# 名前の本当の読み（JMnedict、CC BY-SA 3.0）。誤って読みやすい所のルビを消すのに使う。1 割は試験用に分ける
 .venv/bin/python design/jmnedict.py jamdict.db build/labelled.jsonl \
   build/labelled.jsonl,build/wikipedia.jsonl,build/words-jc.jsonl,build/names.jsonl build/jmnedict.jsonl build/jmnedict-test.json
 ```
 
-配布の前に、辞書のライセンス（JMdict と KANJIDIC2 は CC BY-SA 4.0、SudachiDict は Apache-2.0、Mozc の辞書は IPAdic の NAIST ライセンスと BSD ほか）と Tatoeba の文（CC BY 2.0 FR）、Wikipedia の文（CC BY-SA 3.0）の扱いを確かめること。
+配布の前に、[データとライセンスの一覧](../docs/datasets.md)を見ること。辞書のライセンス（JMdict と KANJIDIC2 は CC BY-SA 3.0、SudachiDict は Apache-2.0、Mozc の辞書は IPAdic の NAIST ライセンスと BSD ほか）と Tatoeba の文（CC BY 2.0 FR）、Wikipedia の文（CC BY-SA 3.0）の扱いを確かめること。
 Tatoeba の書き出しは日々変わるので、15 万文は取った日によって少し違う（測ったものは 2026-12-18）。

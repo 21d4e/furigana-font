@@ -46,7 +46,7 @@ direction.md の「決まっていること」のうち、特に間違えやす�
 
 1. **Safari での確認**（Mac が要る）。読み、長いルビのはみ出し、見えないマスの影響（選択、コピー、カーソル）、速さ。
 2. **Firefox での確認。**
-3. **配布前のライセンス確認。** Tatoeba、Wikipedia、JMdict / KANJIDIC2 / JMnedict、SudachiDict、Mozc の辞書、さわらび明朝。
+3. **配布前のライセンス確認。** Tatoeba、Wikipedia、JMdict / KANJIDIC2 / JMnedict、SudachiDict、Mozc の辞書、さわらび明朝。整理と、決めることの一覧は [datasets.md](datasets.md)。
 4. 縦書きのルビ、長音の書き方（direction.md の「決まっていないこと」）。
 
 ## データ

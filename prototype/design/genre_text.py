@@ -3,7 +3,7 @@
 usage: genre_text.py ud file.conllu[,file.conllu...] out-prefix trained.jsonl[,...] [start-of-sent_id]
          UD_Japanese-GSD (news and blogs, CC BY-SA 4.0), UD_Japanese-PUD (sent_id n... = news, CC BY-SA 3.0); readings corrected by people
        genre_text.py aozora folder count out-prefix jamdict.db
-         https://github.com/aozorahack/aozorabunko_text ; works in today's spelling only; the ruby in the books is the reading by people;
+         https://github.com/aozorahack/aozorabunko_text ; works out of copyright, in today's spelling only; the ruby in the books is the reading by people;
          readings no dictionary knows (扉 どあ) are the author's own and are not scored; both lists go to prefix.ruby.json
        genre_text.py sites slices count out-folder trained.jsonl|trained.txt[,...]
          pages of news sites and of sites for amateur novels in ABEJA CC JA (Common Crawl), from places web_words.py does not read;
@@ -79,6 +79,7 @@ def ud(paths, out, trained, start=""):
 
 
 OLD = re.compile("[ゐゑヰヱ國會來學體當發對實變點氣聲處證舊與廣澤圖數靜眞壽戀樂藥戰獨應關邊經續讀轉鐵驛]|やう|せう|さう[だで]|だらう|ません?でせ|つた[。、」]|[いてしらま]ふ[。、」と]|かへ|ゐ")
+HELD = re.compile("クリエイティブ・コモンズ|著作権存続|著作権者|Creative ?Commons")  # still in copyright, there by permission
 RUBY = re.compile(rf"(?:｜([^《》｜]+)|([{HAN}ヶ]+))《([^》]+)》")
 
 
@@ -137,6 +138,8 @@ def aozora(folder, count, out, db):
         if writers[writer] >= 15:  # works from one writer
             continue
         text = open(p, "rb").read().decode("cp932", "ignore").replace("\r", "")
+        if HELD.search(text):
+            continue
         if text.count("-------------------------------------------------------") >= 2:
             text = text.split("-------------------------------------------------------", 2)[2]
         text = re.sub("［＃[^］]*］", "", text.split("\n底本：")[0])

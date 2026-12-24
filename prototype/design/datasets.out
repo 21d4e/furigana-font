@@ -1,0 +1,16 @@
+file lines kanji kanji-with-a-reading same-as-the-dictionary
+build/labelled.jsonl 149,911 784,559 100.0% -
+build/wikipedia.jsonl 117,096 1,926,075 100.0% -
+build/words-all.jsonl 329,072 949,705 100.0% 100.0%
+build/names-all.jsonl 270,775 737,340 100.0% 100.0%
+build/jmnedict.jsonl 533,376 1,461,556 100.0% -
+build/cc.jsonl 118,377 1,184,245 100.0% -
+build/cc-words.jsonl 89,476 346,379 100.0% -
+build/cc-test.jsonl 7,881 79,721 100.0% -
+build/web.jsonl 15,399 142,129 100.0% -
+build/wiki.jsonl 10,316 138,927 100.0% -
+build/genre/news-pud.jsonl 478 6,257 100.0% -
+build/genre/news-gsd.jsonl 7,844 104,590 100.0% -
+build/genre/news-sites.jsonl 5,801 87,856 100.0% -
+build/genre/novels.jsonl 5,957 69,946 100.0% -
+build/genre/web-novels.jsonl 849 7,415 100.0% -
