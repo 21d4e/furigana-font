@@ -11,7 +11,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 export PY=.venv/bin/python CLI=analyzer/target/release/mecari-cli W=build/check MODEL=build/analyzer-model.bin
-export T=${RUNTIME:-build/runtime}/bin WASM=wasm/target/wasm32-unknown-unknown/release/mecari_hb.wasm
+export T="${RUNTIME:-build/runtime}/bin" WASM=wasm/target/wasm32-unknown-unknown/release/mecari_hb.wasm
 CLONE=build/mecari
 mkdir -p build
 [ -d $CLONE ] || git clone -q --filter=blob:none https://github.com/google/mecari $CLONE

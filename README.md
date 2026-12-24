@@ -31,4 +31,6 @@
 
 - このリポジトリ全体のライセンスは、まだ決めていない。
 - `analyzer/` は、Mecari（Copyright Google LLC、Apache License 2.0）のプログラムを Rust に書き直したもの。全文は [analyzer/LICENSE](analyzer/LICENSE)。
-- 作ったフォントには、さわらび明朝（SIL Open Font License 1.1）と、Mecari のモデル（Apache License 2.0）が入る。
+  一部は FarmHash（MIT）から写した（[analyzer/LICENSE-farmhash](analyzer/LICENSE-farmhash)）。
+- 作ったフォントには、さわらび明朝（SIL Open Font License 1.1）と、Mecari のモデル（Apache License 2.0）が入る。Wasm 版には、ICU の Unicode の表（Unicode License）と、
+  Rust のライブラリ（talc など、MIT）も入る。フォントを配るときは、これらの表示を付ける。

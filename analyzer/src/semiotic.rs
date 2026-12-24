@@ -1,6 +1,6 @@
 //! Numbers: Mecari's semiotic/japanese_numeric_spans.cc (where the numbers are), japanese_number_verbalization.cc
 //! and japanese_populate_numbers.h (how they read), for the readings model (PronType::kReadings).
-//! Dates, times, money, fractions, ratios and base-prefixed digits are left out.
+//! Dates and fractions are in date.rs, times and ratios in time.rs, money in money.rs; base-prefixed digits are left out.
 
 use alloc::string::String;
 use alloc::vec::Vec;

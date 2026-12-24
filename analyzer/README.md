@@ -62,3 +62,4 @@ Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助
 
 Mecari（Copyright Google LLC、Apache License 2.0）のプログラムを読み、Rust に書き直した。どのファイルから写したかは
 `src/` の各ファイルの先頭と `check/upstream.txt` にある。ライセンスの全文は [LICENSE](LICENSE)。
+一部は gloop と subako-nlp（どちらも Google、Apache License 2.0）、`src/model.rs` のハッシュ関数は FarmHash（MIT、[LICENSE-farmhash](LICENSE-farmhash)）から写した。

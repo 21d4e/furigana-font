@@ -9,7 +9,9 @@ cd "$(dirname "$0")"
 OUT=${OUT:-../../build/tools}
 mkdir -p "$OUT"
 GLOOP=${GLOOP:-$OUT/gloop}
-[ -d "$GLOOP" ] || git clone -q --depth 1 https://github.com/abseil/gloop "$GLOOP"
+GLOOP_COMMIT=c4740cbd3e55be3d75f62cc0939ce0ceaf07b43c # the sed below is written for this version
+[ -d "$GLOOP" ] || git clone -q --filter=blob:none https://github.com/abseil/gloop "$GLOOP"
+git -C "$GLOOP" checkout -q "$GLOOP_COMMIT"
 # gloop wants Clang 22 and libc++; its ShrunkArray only needs a few helpers, which stub/mini.h provides.
 sed -e 's|#include "gloop/base/port.h"|#include "mini.h"|; s|#include "gloop/util/bits/bits.h"||;' \
     -e 's|#include "gloop/util/endian/endian.h"||; s|#include "gloop/enforce_gloop_support.h"||;' \

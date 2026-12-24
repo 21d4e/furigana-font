@@ -1,6 +1,6 @@
-//! The analyzer: Mecari's JapaneseAnalyzerWithLinearNodeScorer for the readings model, with numbers and counter
-//! suffixes, without the parts this core leaves out (money, times, dates, fractions and the other semiotic
-//! classes, transliteration of foreign words, URLs).
+//! The analyzer: Mecari's JapaneseAnalyzerWithLinearNodeScorer for the readings model, with numbers, counter
+//! suffixes, money, times, ratios, dates and fractions, without the parts this core leaves out (base-prefixed
+//! numbers, URLs, transliteration of foreign words; README.md).
 //!
 //! Sources followed: japanese_lattice_populator.{h,cc} (nodes), japanese_feature_extractor.h (features),
 //! base_japanese_lattice.h and subako_nlp's text_lattice (longest nodes, constraints, deletion), viterbi_decoder.h,
