@@ -9,6 +9,7 @@ TUNE=teach,start,cool (any of them; lut only; TEACHER=float.pt):
   teach  half of the loss is to answer like the float network, doubts included (both softened by 2)
   start  the classes begin as groups of characters the float network treats alike, not at random
   cool   the choices are soft in the first half of the learning and hard after it, the temperature falling from 1 to 0.3 all the while
+RATE=0.006 (top learning rate), BATCH=8192, HIDE=0.03 (share of neighbours hidden while learning): other values to try.
 Both choose among the readings the kanji had in training. Beside: the share right and wrong of the rule table, of the network, and of the
 rule table with the network speaking only where the table shows nothing and the network is surer than t.
 """
@@ -27,6 +28,7 @@ torch.manual_seed(0)
 
 
 TUNE = set(filter(None, os.environ.get("TUNE", "").split(",")))
+RATE, B, HIDE = float(os.environ.get("RATE", 6e-3)), int(os.environ.get("BATCH", 8192)), float(os.environ.get("HIDE", 0.03))
 HEAT = {"tau": 1.0, "soft": False}
 
 
@@ -125,13 +127,12 @@ def main():
             for c, g in zip(net.cls, group(teacher, classes, np.bincount(win.numpy().ravel(), minlength=len(cand)))):
                 c.weight += 4 * F.one_hot(g, classes)
     opt = torch.optim.Adam(net.parameters(), 3e-3)
-    B = 8192
     total = epochs * (len(win) // B + 1)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, 6e-3, total_steps=total, pct_start=0.15)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, RATE, total_steps=total, pct_start=0.15)
     first, part = 0, out + ".part"
     if os.path.exists(part):  # stopped earlier with the same settings: go on after the last whole epoch
         d = torch.load(part)
-        assert d["of"] == [kind, epochs, classes, states, len(win), sorted(TUNE)], f"{part} is of another run: {d['of']}"
+        assert d["of"] == [kind, epochs, classes, states, len(win), sorted(TUNE), RATE, B, HIDE], f"{part} is of another run: {d['of']}"
         net.load_state_dict(d["net"]), opt.load_state_dict(d["opt"]), sched.load_state_dict(d["sched"])
         torch.set_rng_state(d["rng"])
         first = d["done"]
@@ -145,7 +146,7 @@ def main():
             at = order[k : k + B]
             x = w_all[at]
             if e < epochs:  # a neighbour is hidden now and then, as an unknown character
-                x = torch.where((torch.rand(x.shape) < 0.03) & (torch.arange(2 * W + 1) != W) & (x > 0), 1, x)
+                x = torch.where((torch.rand(x.shape) < HIDE) & (torch.arange(2 * W + 1) != W) & (x > 0), 1, x)
             c = cand[x[:, W]]
             if "cool" in TUNE:
                 done = (e * (len(win) // B + 1) + k // B) / total
@@ -163,7 +164,7 @@ def main():
             sched.step()
             run += float(loss.detach())
         print(f"epoch {e + 1} ({time.time() - t0:.0f}s) loss {run / (len(win) // B + 1):.3f}", flush=True)
-        torch.save({"of": [kind, epochs, classes, states, len(win), sorted(TUNE)], "done": e + 1, "net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+        torch.save({"of": [kind, epochs, classes, states, len(win), sorted(TUNE), RATE, B, HIDE], "done": e + 1, "net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
                     "rng": torch.get_rng_state()}, part + ".new")  # fmt: skip
         os.replace(part + ".new", part)
     torch.save({"net": net.state_dict(), "kind": kind, "classes": classes, "states": states}, out)
