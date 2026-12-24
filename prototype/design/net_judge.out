@@ -1,0 +1,102 @@
+web, whole line: 59293 kanji; the font 98.24% right, 1.02% wrong (605), 0.74% bare
+  t1024-rate: alone, always speaking, 95.81% right; of the font's wrong ones it reads 331 right
+    > 0.5   veto:  383 wrong and 1851 right ones hidden | correct:  324 mended, 1851 spoilt | fill:  290 right,  121 wrong
+    > 0.8   veto:  287 wrong and  953 right ones hidden | correct:  256 mended,  953 spoilt | fill:  241 right,   63 wrong
+    > 0.95  veto:  191 wrong and  416 right ones hidden | correct:  178 mended,  416 spoilt | fill:  175 right,   21 wrong
+  u-long: alone, always speaking, 95.89% right; of the font's wrong ones it reads 352 right
+    > 0.5   veto:  400 wrong and 1859 right ones hidden | correct:  340 mended, 1859 spoilt | fill:  306 right,  116 wrong
+    > 0.8   veto:  277 wrong and  907 right ones hidden | correct:  250 mended,  907 spoilt | fill:  240 right,   80 wrong
+    > 0.95  veto:  197 wrong and  414 right ones hidden | correct:  182 mended,  414 spoilt | fill:  171 right,   35 wrong
+  float: alone, always speaking, 97.00% right; of the font's wrong ones it reads 336 right
+    > 0.5   veto:  368 wrong and 1230 right ones hidden | correct:  327 mended, 1230 spoilt | fill:  288 right,  122 wrong
+    > 0.8   veto:  289 wrong and  604 right ones hidden | correct:  264 mended,  604 spoilt | fill:  250 right,   66 wrong
+    > 0.95  veto:  216 wrong and  283 right ones hidden | correct:  204 mended,  283 spoilt | fill:  207 right,   35 wrong
+  data6-grnn: alone, always speaking, 98.44% right; of the font's wrong ones it reads 361 right
+    > 0.5   veto:  395 wrong and  553 right ones hidden | correct:  358 mended,  553 spoilt | fill:  347 right,   82 wrong
+    > 0.8   veto:  339 wrong and  278 right ones hidden | correct:  314 mended,  278 spoilt | fill:  308 right,   50 wrong
+    > 0.95  veto:  274 wrong and  128 right ones hidden | correct:  264 mended,  128 spoilt | fill:  259 right,   28 wrong
+web, Chromium: 59293 kanji; the font 94.91% right, 1.68% wrong (996), 3.41% bare
+  t1024-rate: alone, always speaking, 91.57% right; of the font's wrong ones it reads 267 right
+    > 0.5   veto:  310 wrong and 2394 right ones hidden | correct:  228 mended, 2394 spoilt | fill:  463 right,  323 wrong
+    > 0.8   veto:  182 wrong and  960 right ones hidden | correct:  158 mended,  960 spoilt | fill:  192 right,   68 wrong
+    > 0.95  veto:  102 wrong and  210 right ones hidden | correct:   94 mended,  210 spoilt | fill:  122 right,   22 wrong
+  u-long: alone, always speaking, 90.45% right; of the font's wrong ones it reads 279 right
+    > 0.5   veto:  337 wrong and 2832 right ones hidden | correct:  245 mended, 2832 spoilt | fill:  517 right,  387 wrong
+    > 0.8   veto:  153 wrong and  893 right ones hidden | correct:  136 mended,  893 spoilt | fill:  170 right,   67 wrong
+    > 0.95  veto:  110 wrong and  224 right ones hidden | correct:  100 mended,  224 spoilt | fill:  105 right,   22 wrong
+  float: alone, always speaking, 94.84% right; of the font's wrong ones it reads 258 right
+    > 0.5   veto:  268 wrong and  951 right ones hidden | correct:  227 mended,  951 spoilt | fill:  568 right,  369 wrong
+    > 0.8   veto:  168 wrong and  316 right ones hidden | correct:  152 mended,  316 spoilt | fill:  201 right,   56 wrong
+    > 0.95  veto:  113 wrong and  120 right ones hidden | correct:  107 mended,  120 spoilt | fill:  134 right,   22 wrong
+  data6-grnn: alone, always speaking, 96.19% right; of the font's wrong ones it reads 262 right
+    > 0.5   veto:  284 wrong and  561 right ones hidden | correct:  248 mended,  561 spoilt | fill:  811 right,  471 wrong
+    > 0.8   veto:  199 wrong and  192 right ones hidden | correct:  186 mended,  192 spoilt | fill:  243 right,   71 wrong
+    > 0.95  veto:  161 wrong and   80 right ones hidden | correct:  155 mended,   80 spoilt | fill:  185 right,   30 wrong
+wiki, whole line: 33218 kanji; the font 97.75% right, 1.21% wrong (403), 1.04% bare
+  t1024-rate: alone, always speaking, 96.06% right; of the font's wrong ones it reads 213 right
+    > 0.5   veto:  241 wrong and  933 right ones hidden | correct:  207 mended,  933 spoilt | fill:  263 right,   67 wrong
+    > 0.8   veto:  174 wrong and  464 right ones hidden | correct:  157 mended,  464 spoilt | fill:  234 right,   36 wrong
+    > 0.95  veto:  121 wrong and  273 right ones hidden | correct:  112 mended,  273 spoilt | fill:  178 right,   15 wrong
+  u-long: alone, always speaking, 96.05% right; of the font's wrong ones it reads 212 right
+    > 0.5   veto:  240 wrong and  943 right ones hidden | correct:  203 mended,  943 spoilt | fill:  255 right,   75 wrong
+    > 0.8   veto:  175 wrong and  495 right ones hidden | correct:  154 mended,  495 spoilt | fill:  226 right,   38 wrong
+    > 0.95  veto:  129 wrong and  218 right ones hidden | correct:  118 mended,  218 spoilt | fill:  175 right,   18 wrong
+  float: alone, always speaking, 97.38% right; of the font's wrong ones it reads 214 right
+    > 0.5   veto:  248 wrong and  551 right ones hidden | correct:  207 mended,  551 spoilt | fill:  269 right,   63 wrong
+    > 0.8   veto:  193 wrong and  259 right ones hidden | correct:  174 mended,  259 spoilt | fill:  230 right,   39 wrong
+    > 0.95  veto:  154 wrong and  124 right ones hidden | correct:  144 mended,  124 spoilt | fill:  197 right,   22 wrong
+  data6-grnn: alone, always speaking, 98.51% right; of the font's wrong ones it reads 247 right
+    > 0.5   veto:  269 wrong and  252 right ones hidden | correct:  246 mended,  252 spoilt | fill:  270 right,   72 wrong
+    > 0.8   veto:  220 wrong and  122 right ones hidden | correct:  207 mended,  122 spoilt | fill:  250 right,   45 wrong
+    > 0.95  veto:  173 wrong and   45 right ones hidden | correct:  168 mended,   45 spoilt | fill:  220 right,   25 wrong
+wiki, Chromium: 33218 kanji; the font 96.07% right, 1.72% wrong (572), 2.20% bare
+  t1024-rate: alone, always speaking, 92.72% right; of the font's wrong ones it reads 173 right
+    > 0.5   veto:  192 wrong and 1446 right ones hidden | correct:  156 mended, 1446 spoilt | fill:  293 right,  144 wrong
+    > 0.8   veto:  127 wrong and  454 right ones hidden | correct:  108 mended,  454 spoilt | fill:  184 right,   30 wrong
+    > 0.95  veto:   78 wrong and  146 right ones hidden | correct:   74 mended,  146 spoilt | fill:  133 right,   12 wrong
+  u-long: alone, always speaking, 91.73% right; of the font's wrong ones it reads 190 right
+    > 0.5   veto:  206 wrong and 1556 right ones hidden | correct:  167 mended, 1556 spoilt | fill:  294 right,  194 wrong
+    > 0.8   veto:  122 wrong and  421 right ones hidden | correct:  105 mended,  421 spoilt | fill:  170 right,   31 wrong
+    > 0.95  veto:   84 wrong and  144 right ones hidden | correct:   78 mended,  144 spoilt | fill:  132 right,   13 wrong
+  float: alone, always speaking, 95.91% right; of the font's wrong ones it reads 177 right
+    > 0.5   veto:  191 wrong and  522 right ones hidden | correct:  163 mended,  522 spoilt | fill:  316 right,  156 wrong
+    > 0.8   veto:  121 wrong and  135 right ones hidden | correct:  110 mended,  135 spoilt | fill:  186 right,   36 wrong
+    > 0.95  veto:   90 wrong and   53 right ones hidden | correct:   85 mended,   53 spoilt | fill:  150 right,   12 wrong
+  data6-grnn: alone, always speaking, 97.28% right; of the font's wrong ones it reads 197 right
+    > 0.5   veto:  207 wrong and  208 right ones hidden | correct:  189 mended,  208 spoilt | fill:  390 right,  139 wrong
+    > 0.8   veto:  152 wrong and   80 right ones hidden | correct:  143 mended,   80 spoilt | fill:  208 right,   38 wrong
+    > 0.95  veto:  116 wrong and   22 right ones hidden | correct:  112 mended,   22 spoilt | fill:  176 right,   21 wrong
+novels, whole line: 29261 kanji; the font 91.90% right, 3.92% wrong (1147), 4.18% bare
+  t1024-rate: alone, always speaking, 88.29% right; of the font's wrong ones it reads 424 right
+    > 0.5   veto:  581 wrong and 2029 right ones hidden | correct:  397 mended, 2029 spoilt | fill:  752 right,  401 wrong
+    > 0.8   veto:  381 wrong and 1072 right ones hidden | correct:  288 mended, 1072 spoilt | fill:  610 right,  236 wrong
+    > 0.95  veto:  228 wrong and  535 right ones hidden | correct:  180 mended,  535 spoilt | fill:  459 right,  122 wrong
+  u-long: alone, always speaking, 88.71% right; of the font's wrong ones it reads 467 right
+    > 0.5   veto:  602 wrong and 1932 right ones hidden | correct:  448 mended, 1932 spoilt | fill:  753 right,  387 wrong
+    > 0.8   veto:  373 wrong and 1047 right ones hidden | correct:  294 mended, 1047 spoilt | fill:  601 right,  217 wrong
+    > 0.95  veto:  206 wrong and  533 right ones hidden | correct:  178 mended,  533 spoilt | fill:  476 right,  118 wrong
+  float: alone, always speaking, 90.45% right; of the font's wrong ones it reads 465 right
+    > 0.5   veto:  627 wrong and 1507 right ones hidden | correct:  450 mended, 1507 spoilt | fill:  788 right,  372 wrong
+    > 0.8   veto:  432 wrong and  798 right ones hidden | correct:  342 mended,  798 spoilt | fill:  659 right,  249 wrong
+    > 0.95  veto:  276 wrong and  368 right ones hidden | correct:  235 mended,  368 spoilt | fill:  514 right,  143 wrong
+  data6-grnn: alone, always speaking, 93.78% right; of the font's wrong ones it reads 524 right
+    > 0.5   veto:  640 wrong and  764 right ones hidden | correct:  521 mended,  764 spoilt | fill:  846 right,  357 wrong
+    > 0.8   veto:  474 wrong and  394 right ones hidden | correct:  410 mended,  394 spoilt | fill:  749 right,  233 wrong
+    > 0.95  veto:  335 wrong and  157 right ones hidden | correct:  302 mended,  157 spoilt | fill:  619 right,  158 wrong
+novels, Chromium: 29261 kanji; the font 85.20% right, 5.26% wrong (1539), 9.55% bare
+  t1024-rate: alone, always speaking, 82.68% right; of the font's wrong ones it reads 313 right
+    > 0.5   veto:  379 wrong and 1885 right ones hidden | correct:  260 mended, 1885 spoilt | fill:  875 right,  555 wrong
+    > 0.8   veto:  170 wrong and  590 right ones hidden | correct:  137 mended,  590 spoilt | fill:  405 right,  135 wrong
+    > 0.95  veto:   81 wrong and  192 right ones hidden | correct:   68 mended,  192 spoilt | fill:  232 right,   57 wrong
+  u-long: alone, always speaking, 82.17% right; of the font's wrong ones it reads 357 right
+    > 0.5   veto:  413 wrong and 2034 right ones hidden | correct:  290 mended, 2034 spoilt | fill:  975 right,  644 wrong
+    > 0.8   veto:  173 wrong and  641 right ones hidden | correct:  136 mended,  641 spoilt | fill:  389 right,  143 wrong
+    > 0.95  veto:   89 wrong and  196 right ones hidden | correct:   74 mended,  196 spoilt | fill:  250 right,   55 wrong
+  float: alone, always speaking, 87.00% right; of the font's wrong ones it reads 320 right
+    > 0.5   veto:  381 wrong and  919 right ones hidden | correct:  276 mended,  919 spoilt | fill:  983 right,  549 wrong
+    > 0.8   veto:  200 wrong and  274 right ones hidden | correct:  163 mended,  274 spoilt | fill:  439 right,  145 wrong
+    > 0.95  veto:  113 wrong and   83 right ones hidden | correct:   95 mended,   83 spoilt | fill:  282 right,   73 wrong
+  data6-grnn: alone, always speaking, 89.59% right; of the font's wrong ones it reads 333 right
+    > 0.5   veto:  360 wrong and  487 right ones hidden | correct:  300 mended,  487 spoilt | fill: 1177 right,  826 wrong
+    > 0.8   veto:  218 wrong and  153 right ones hidden | correct:  194 mended,  153 spoilt | fill:  531 right,  190 wrong
+    > 0.95  veto:  138 wrong and   58 right ones hidden | correct:  128 mended,   58 spoilt | fill:  405 right,  106 wrong
