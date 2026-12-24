@@ -11,7 +11,7 @@ Per set it counts, and prints the first few of:
   letters    letters of a reading that are not kana, so that the ruby would drop them
   drawn      lines whose ruby glyphs are not the kana of the readings that were placed
   missing    words with kanji and a reading, but no ruby on any of their kanji
-  extra      ruby over digits and symbols alone, which get none (〇 and emoji do get it)
+  extra      ruby over digits and symbols alone, which get none (〇 does)
   placement  readings over characters of a word without that reading
   overlap    pairs of readings that run into each other
 Exits with 1 if any is not 0.
@@ -48,7 +48,7 @@ def normal(text):
 
 
 def takes_ruby(c):
-    return ud.category(c)[0] == 'L' or c == '〇' or ord(c) > 0xffff
+    return ud.category(c)[0] == 'L' or c == '〇'
 
 
 def missing(tokens, spans):

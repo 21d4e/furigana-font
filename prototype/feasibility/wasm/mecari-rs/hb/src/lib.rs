@@ -149,12 +149,14 @@ fn is_digit_or_symbol(c: u32) -> bool {
         0x21..=0x7E | 0xA1..=0xBF | 0xD7 | 0xF7 | 0xFF01..=0xFF5E | 0xFFE0..=0xFFEE => true,
         0x2000..=0x2BFF => true, // punctuation, super/subscripts, currency, number forms, arrows, math, shapes
         0x3000..=0x3004 | 0x3008..=0x303F => true, // CJK punctuation (but 々 〆 〇)
+        0x1F000..=0x1FBFF => true, // emoji and other pictures
         _ => false,
     }
 }
-/// Characters that take a reading: not kana, not white space, not a digit or a symbol.
+/// Characters that take a reading: not kana, not white space, not a digit or a symbol, nor what only picks a shape of
+/// the character before it (❤ and U+FE0F, the tags of a flag).
 fn takes_ruby(c: u32) -> bool {
-    is_kanji(c) && !is_digit_or_symbol(c)
+    is_kanji(c) && !is_digit_or_symbol(c) && !matches!(c, 0xFE00..=0xFE0F | 0xE0000..=0xE01EF)
 }
 fn is_latin_letter(c: u32) -> bool {
     matches!(c, 0x41..=0x5A | 0x61..=0x7A | 0xFF21..=0xFF3A | 0xFF41..=0xFF5A)
