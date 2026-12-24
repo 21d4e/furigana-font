@@ -6,12 +6,12 @@ rules like them did: the same template, a like number of wins and purity in trai
 Counted per occurrence ("token") or per different kanji run ("type": a common word counts once, so new words weigh more).
 """
 
-import multiprocessing as mp
 import zlib
 from collections import Counter, defaultdict
 
 import word_track as wt
 from chromium_view import views
+from forked import forked
 
 G = {}
 
@@ -68,7 +68,7 @@ def _part(part):
     return model, first, inside, own, dict(like)
 
 
-def crossfit(data, order, guard, K=4, procs=4, parts=32):
+def crossfit(data, order, guard, K=4, procs=None, parts=32):
     """-> (model on all data, its tallies inside, evidence on unseen parts, {bucket: the same summed}). The kanji do not depend on
     each other, so they are done in parts: fewer in memory at once."""
     from chromium_view import chromium_runs
@@ -79,14 +79,13 @@ def crossfit(data, order, guard, K=4, procs=4, parts=32):
     assert len(of) == len(seen_as)
     G["args"] = seen_as, of, order, guard, K, parts
     model, first, inside, own, like = {}, {}, {}, {}, defaultdict(lambda: [0, 0, 0, 0])
-    with mp.get_context("fork").Pool(procs, maxtasksperchild=1) as pool:
-        for m, f, i, o, lk in pool.imap_unordered(_part, range(parts), chunksize=1):
-            model.update(m)
-            first.update(f)
-            inside.update(i)
-            own.update(o)
-            for b, c in lk.items():
-                like[b] = [x + y for x, y in zip(like[b], c)]
+    for m, f, i, o, lk in forked(_part, parts, procs):
+        model.update(m)
+        first.update(f)
+        inside.update(i)
+        own.update(o)
+        for b, c in lk.items():
+            like[b] = [x + y for x, y in zip(like[b], c)]
     G.clear()
     return {k: model[k] for k in sorted(model, key=first.get)}, inside, own, dict(like)
 
@@ -117,13 +116,12 @@ def restore(items, t, key, lab, size):
     return None if len(left) > 0.05 * len(here) else fixes
 
 
-def confirm(data, model, *args, procs=4, parts=32, **kw):
+def confirm(data, model, *args, procs=None, parts=32, **kw):
     """see _confirm; done in parts, as crossfit"""
     G["confirm"] = data, model, args, kw, parts
     out = {}
-    with mp.get_context("fork").Pool(procs, maxtasksperchild=1) as pool:
-        for d in pool.imap(_confirm_part, range(parts), chunksize=1):
-            out.update(d)
+    for d in forked(_confirm_part, parts, procs):
+        out.update(d)
     G.clear()
     return out
 

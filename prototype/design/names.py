@@ -4,11 +4,11 @@ finish(): the table as the font shows it (hidden readings are BARE). teach(): fo
 beside, shortest first. A rule is refused if it would spoil any place in the ordinary text that is read right now.
 """
 
-import multiprocessing as mp
 from collections import Counter, defaultdict
 
 import word_track as wt
 from confidence import winner
+from forked import forked
 
 BARE = "?"
 G = {}
@@ -64,11 +64,10 @@ def _teach(part):
     return added
 
 
-def teach(ordinary, names, table, order, support=1, procs=4, parts=32):
+def teach(ordinary, names, table, order, support=1, procs=None, parts=32):
     """ordinary, names: views -> {(kanji, (template, context)): reading}. support: names that must agree before one kanji beside is enough"""
     G["args"] = ordinary, names, table, order, support, parts
     out = {}
-    with mp.get_context("fork").Pool(procs, maxtasksperchild=4) as pool:
-        for d in pool.imap_unordered(_teach, range(parts)):
-            out.update(d)
+    for d in forked(_teach, parts, procs):
+        out.update(d)
     return out

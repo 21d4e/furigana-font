@@ -84,7 +84,7 @@ else:
         from crossfit import confirm, crossfit, scorer
 
         assert min_gain == "1"
-        model_, inside, own, like = crossfit([(t, lab, None) for t, lab in train], [("raw", *t) for t in wt.TEMPLATES], guard, procs=int(os.environ.get("PROCS") or 4))
+        model_, inside, own, like = crossfit([(t, lab, None) for t, lab in train], [("raw", *t) for t in wt.TEMPLATES], guard)
         rules = {k: [(-1, "", "", d)] + [(t, a, b, r) for (t, (a, b)), r in table.items()] for k, (d, table) in model_.items()}
         surely = scorer(inside, own, like, "token", 2)
         known = confirm(views([(t, lab, None) for t, lab in train], True), model_, lambda key: surely(key) < HIDE, [("raw", *t) for t in wt.TEMPLATES])

@@ -9,12 +9,12 @@ With sentences=n (the first n of data are sentences, the rest dictionary words) 
 reading: cut at the kana, 巻き寿司 looks like 寿司 read ずし, and the dictionary has more of those than the sentences have 寿司.
 """
 
-import multiprocessing as mp
 from collections import Counter, defaultdict
 
 import word_track as wt
 from confidence import winner
 from crossfit import restore
+from forked import forked
 
 BARE = "?"
 G = {}
@@ -91,11 +91,10 @@ def _complete(part):
     return added
 
 
-def complete(data, table, order, least=2, purity=0.6, spoil=0.2, procs=4, parts=32, sentences=None):
+def complete(data, table, order, least=2, purity=0.6, spoil=0.2, procs=None, parts=32, sentences=None):
     """data: views; table: {kanji: [default, {(template, context): reading}]} as shown -> {(kanji, (template, context)): reading}"""
     G["args"] = data, table, order, least, purity, spoil, parts, sentences
     out = {}
-    with mp.get_context("fork").Pool(procs, maxtasksperchild=4) as pool:
-        for d in pool.imap(_complete, range(parts)):
-            out.update(d)
+    for d in forked(_complete, parts, procs):
+        out.update(d)
     return out

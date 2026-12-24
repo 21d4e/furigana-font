@@ -1,6 +1,6 @@
 #!/bin/sh
 # The default font: sentences (Tatoeba, Wikipedia) + common words, then names on top.  usage (from prototype/): sh design/build_font.sh [out.ttf]
-# Takes about 30 minutes and 12 GB of memory. How to make the inputs: README.md, "GSUB 版のフォント". NAMES= sh design/build_font.sh leaves the names out, WIKI= the Wikipedia sentences.
+# Takes about 30 minutes and 12 GB of memory; PROCS=2 (default 4) needs less and takes longer. How to make the inputs: README.md, "GSUB 版のフォント". NAMES= sh design/build_font.sh leaves the names out, WIKI= the Wikipedia sentences.
 set -e
 OUT=${1:-build/furigana.ttf}
 NAMES=${NAMES-build/names-all.jsonl}

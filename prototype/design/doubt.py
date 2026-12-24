@@ -7,13 +7,13 @@ ordinary text (sentences, dictionary words, names already taught) that is read r
 usage: doubt.py rules.pkl jmnedict.jsonl out-prefix setting[,setting...] ordinary.jsonl ...      setting: teach:support:hide:support, as 0.75:5:0.75:3
 """
 
-import multiprocessing as mp
 import pickle
 import sys
 from collections import Counter, defaultdict
 
 import word_track as wt
 from confidence import winner
+from forked import forked
 from kana import canon
 
 BARE = "?"
@@ -85,15 +85,14 @@ def _doubt(part):
     return out
 
 
-def doubt(ordinary, names, table, settings, procs=4, parts=32):
+def doubt(ordinary, names, table, settings, procs=None, parts=32):
     """table: {kanji: [default, {(template, context): reading}]} -> for each setting ({(kanji, rule): reading}, what was done)"""
     G["args"] = ordinary, names, table, settings, parts
     res = [({}, Counter()) for _ in settings]
-    with mp.get_context("fork").Pool(procs, maxtasksperchild=4) as pool:
-        for got in pool.imap(_doubt, range(parts)):
-            for (a, s), (b, u) in zip(res, got):
-                a.update(b)
-                s.update(u)
+    for got in forked(_doubt, parts, procs):
+        for (a, s), (b, u) in zip(res, got):
+            a.update(b)
+            s.update(u)
     return res
 
 
