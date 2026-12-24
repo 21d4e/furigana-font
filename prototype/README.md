@@ -59,6 +59,13 @@ PYTHONPATH=design:feasibility/distill .venv/bin/python design/genre_text.py aozo
 PYTHONPATH=design .venv/bin/python design/genre_text.py sites 108 6000 build/genre $T
 for p in news-pud news-gsd novels news-sites web-novels; do $CLI build/mecari-rs.bin build/genre/$p.txt > build/genre/$p.rs.jsonl; .venv/bin/python design/other_text.py label build/labelled.jsonl jamdict.db build/genre/$p; done
 
+# 小説を学習に足す（試作）。試験に使う作品と、試験の作家の 5 人に 1 人は使わない。本のルビで Mecari の読みを直し、当て読みは使わない
+.venv/bin/python design/novel_train.py pick AOZORA jamdict.db build/genre/novels 120000 build/novel-train $T
+$CLI build/mecari-rs.bin build/novel-train.txt > build/novel-train.rs.jsonl
+.venv/bin/python design/other_text.py label build/labelled.jsonl jamdict.db build/novel-train
+.venv/bin/python design/novel_train.py blend jamdict.db build/labelled.jsonl build/novel-train build/novel-taught.jsonl
+WIKI="build/wikipedia.jsonl build/novel-taught.jsonl" sh design/build_font.sh build/novel.ttf
+
 # 合わせる
 .venv/bin/python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/words-jc.jsonl build/words-jcn.jsonl build/sudachi-units.txt
 grep '"kind"' build/words-jcn.jsonl | grep -v '"kind": "common"' > build/names.jsonl

@@ -124,49 +124,62 @@ def usual(db):
         ways = single.get(w, ()) if re.match(f"[{HAN}]", w) else {"か", "が", "け"} if w in "ヶケ" else {hira(w)}
         return any(x and r.startswith(x) and put_together(word[1:], r[len(x) :]) for x in ways)
 
-    return lambda word, r: (word, r) in listed or put_together(word, r)
+    return lambda word, r: 2 if (word, r) in listed else 1 if put_together(word, r) else 0
+
+
+def read_work(p, known):
+    """-> [(sentence, [[piece, reading]])]; None if the work is short, in old spelling or still in copyright. "?" + ruby: the author's own reading"""
+    text = open(p, "rb").read().decode("cp932", "ignore").replace("\r", "")
+    if HELD.search(text):
+        return None
+    if text.count("-------------------------------------------------------") >= 2:
+        text = text.split("-------------------------------------------------------", 2)[2]
+    text = re.sub("［＃[^］]*］", "", text.split("\n底本：")[0])
+    if len(text) < 3000 or len(OLD.findall(text)) > len(text) / 5000:
+        return None
+    got = {}
+    for s in re.findall("[^。\n]+。[」』]?", text):
+        s = s.lstrip("　 ")
+        plain = RUBY.sub(lambda m: m[1] or m[2], s)
+        if not fine(plain) or plain in got or not all(re.fullmatch("[ぁ-ゖァ-ヺー]+", m[3]) for m in RUBY.finditer(s)):
+            continue
+        toks, at = [], 0
+        for m in [*RUBY.finditer(s), None]:
+            for piece in re.findall("[ぁ-ゖァ-ヺー]+|[^ぁ-ゖァ-ヺー]", s[at : m.start() if m else len(s)]):
+                toks.append([piece, spelled(piece, "")])
+            if m:
+                word, ruby = m[1] or m[2], hira(m[3])
+                toks.append([word, ruby if known(word, ruby) else "?" + ruby])
+                at = m.end()
+        got[plain] = toks
+    return list(got.items())
+
+
+def pick(folder, count, known):
+    """the works and sentences of the test -> [(path, writer, [(sentence, pieces)])]"""
+    files = sorted(glob.glob(folder + "/cards/*/files/*/*.txt"))
+    rnd.shuffle(files)
+    chosen, seen, writers = [], set(), Counter()
+    for p in files:
+        writer = p.split("/cards/")[1].split("/")[0]
+        if writers[writer] >= 15:  # works from one writer
+            continue
+        got = [x for x in read_work(p, known) or () if x[0] not in seen]
+        seen.update(t for t, _ in got)
+        if len(got) >= 20:
+            writers[writer] += 1
+            chosen.append((p, writer, rnd.sample(got, 5)))
+        if 5 * len(chosen) >= int(count):
+            break
+    return chosen
 
 
 def aozora(folder, count, out, db):
     known = usual(db)
     kept, own = Counter(), Counter()
-    files = sorted(glob.glob(folder + "/cards/*/files/*/*.txt"))
-    rnd.shuffle(files)
-    rows, seen, works, writers = [], set(), 0, Counter()
-    for p in files:
-        writer = p.split("/cards/")[1].split("/")[0]
-        if writers[writer] >= 15:  # works from one writer
-            continue
-        text = open(p, "rb").read().decode("cp932", "ignore").replace("\r", "")
-        if HELD.search(text):
-            continue
-        if text.count("-------------------------------------------------------") >= 2:
-            text = text.split("-------------------------------------------------------", 2)[2]
-        text = re.sub("［＃[^］]*］", "", text.split("\n底本：")[0])
-        if len(text) < 3000 or len(OLD.findall(text)) > len(text) / 5000:
-            continue
-        got = []
-        for s in re.findall("[^。\n]+。[」』]?", text):
-            s = s.lstrip("　 ")
-            plain = RUBY.sub(lambda m: m[1] or m[2], s)
-            if not fine(plain) or plain in seen or not all(re.fullmatch("[ぁ-ゖァ-ヺー]+", m[3]) for m in RUBY.finditer(s)):
-                continue
-            toks, at = [], 0
-            for m in [*RUBY.finditer(s), None]:
-                for piece in re.findall(f"[ぁ-ゖァ-ヺー]+|[^ぁ-ゖァ-ヺー]", s[at : m.start() if m else len(s)]):
-                    toks.append([piece, spelled(piece, "")])
-                if m:
-                    word, ruby = m[1] or m[2], hira(m[3])
-                    toks.append([word, ruby if known(word, ruby) else "?" + ruby])
-                    at = m.end()
-            seen.add(plain)
-            got.append((plain, toks))
-        if len(got) >= 20:
-            writers[writer] += 1
-            works += 1
-            rows += rnd.sample(got, 5)
-        if len(rows) >= int(count):
-            break
+    chosen = pick(folder, count, known)
+    works, writers, rows = len(chosen), {w for _, w, _ in chosen}, [x for _, _, got in chosen for x in got]
+    json.dump([[p.split("/cards/")[1], len(got)] for p, _, got in chosen], open(out + ".works.json", "w"))
     for _, toks in rows:
         for t in toks:
             if t[1][:1] == "?" and len(t[1]) > 1:
