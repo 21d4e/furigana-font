@@ -184,7 +184,8 @@ fn verbalize_factor(digits: &[u8], i: usize, fi: usize, prev_factor: i32, prev_d
     if factor == 2 {
         out.push(HUNDREDS[digit - 1].clone());
     } else if factor == 3 {
-        if digit == 1 && (digits.len() <= i + 4 || !(digits[i + 1] == 0 && digits[i + 2] == 0 && digits[i + 3] == 0)) {
+        // 1000 alone is せん, but いっせん after higher digits or before a higher unit (21,000 にまんいっせん)
+        if digit == 1 && ((prev_factor == -1 && digits.len() <= i + 4) || !(digits[i + 1] == 0 && digits[i + 2] == 0 && digits[i + 3] == 0)) {
             out.push(THOUSAND);
         } else {
             out.push(THOUSANDS[digit - 1].clone());
@@ -977,7 +978,7 @@ pub fn populate_numbers(t: &[u32], spans: &[NumSpan]) -> Vec<Add> {
             continue;
         }
         if !s.digits.is_empty() {
-            if s.verbalizable_as_cardinal() || s.two_digits_leading_zero() {
+            if s.verbalizable_as_cardinal() || (!s.has_kanji() && s.two_digits_leading_zero()) {
                 let d: &[u8] = if s.two_digits_leading_zero() { &s.digits[1..] } else { &s.digits };
                 out.push((INTEGER, sp.0, sp.1, sp.2, cardinal(d, false)));
             }

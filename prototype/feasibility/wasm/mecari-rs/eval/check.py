@@ -134,8 +134,9 @@ def hira(p):
 
 
 def placement(spans, tokens):
-    """Readings whose characters are not in a word (from the last matched one on) that has that reading. The
-    meter's readings leave ー out, so the comparison keeps hiragana only."""
+    """Readings whose characters are not in a word (from the last matched one on) that has that reading, or in a run
+    of words, for a character that holds several (㍿). The meter's readings leave ー out, so the comparison keeps
+    hiragana only."""
     bad = total = 0
     for sp, tk in zip(spans, tokens):
         t = sp['t']
@@ -150,7 +151,8 @@ def placement(spans, tokens):
                     j = jj
                     break
             else:
-                bad += 1
+                bad += not any(base == ''.join(x[0] for x in toks[a:z]) and k == ''.join(x[1] for x in toks[a:z])
+                               for a in range(j, len(toks)) for z in range(a + 2, min(a + 5, len(toks)) + 1))
     return bad, total
 
 

@@ -253,7 +253,26 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
     let mut out = Vec::new();
     // Each word says where it is in the text: the analyzer drops the white space between words, and normalizing
     // can change the number of characters (ｶﾞ ガ, ㍻ 平成).
-    for t in an.analyze(text) {
+    let tokens = an.analyze(text);
+    let mut next = 0;
+    while next < tokens.len() {
+        let t = &tokens[next];
+        // One character can hold several words (㍿ 株式 会社, ㋀ 1 月): their readings go over it together. Only the last
+        // of them ends after the character; the others end where they begin.
+        let first = next;
+        let mut end = t.end;
+        next += 1;
+        while next < tokens.len() && (tokens[next].begin < end || end <= t.begin) {
+            end = core::cmp::max(end, tokens[next].end);
+            next += 1;
+        }
+        if next - first > 1 {
+            let kana: Vec<u32> = tokens[first..next].iter().flat_map(|t| &t.parts).flat_map(|p| kana_of(&p.pron)).collect();
+            if end as usize <= n && !kana.is_empty() {
+                out.push(Ruby { begin: t.begin as usize, end: end as usize, kana });
+            }
+            continue;
+        }
         let base: Vec<u32> = t.surface.chars().map(|c| c as u32).collect();
         let len = base.len();
         let at = t.begin as usize;

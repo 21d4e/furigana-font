@@ -38,7 +38,7 @@ Mecari のモデル `mecari_readings.bin` を変換したファイルを読み�
 | `tools/make_font.py` | フォントに `Wasm`・`Mrs `（モデル）・ルビのグリフ（4 つの幅）・`Rby `（かなからルビのグリフへの表）を足す |
 | `tools/meter.c` | HarfBuzz の関数の代わりを持つ WAMR の実行器。`shape` 1 回ごとの命令数と時間を測る |
 | `tools/compare_tokens.py`, `tools/compare_lattice.py`, `tools/check_features.py` | 移植版（`../mecari/`）との比べ合わせ |
-| `eval/` | docs の数字の測り直し：測る道具の作り方、文の組、全部の組を動かして比べるスクリプト（`eval/README.md`） |
+| `eval/` | モデルの入れ替えと検査（`check_model.sh`）、docs の数字の測り直し：測る道具の作り方、文の組、全部の組を動かして比べるスクリプト（`eval/README.md`） |
 
 ## 書き直していないもの
 
@@ -51,6 +51,11 @@ Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助
 12:00p.m. のように英字と数字だけの語には載せない。大5.9.4 のように元号の字で始まる日付は 大 に たいしょう だけを載せる）。読みが字幅より長いときは、隣の仮名や約物にルビ 1 字分まで掛け、
 足りなければ幅を詰めたルビの字形（80%・65%・50%）を使い、それでも足りない分だけ親文字の字間を広げる
 （`docs/feasibility-2-wasm-shaper.md` の 2h）。
+
+## モデルの入れ替え
+
+Mecari が新しいモデルを出したら、`eval/check_model.sh` で入れ替える。フォントを作り、本家のプログラムやモデルの形式が変わっていないか、
+ルビの文字に誤りがないかを調べる。読みの良し悪しはモデルの責務とし、調べない（`eval/README.md` の「モデルを入れ替える」）。
 
 ## 作り方
 

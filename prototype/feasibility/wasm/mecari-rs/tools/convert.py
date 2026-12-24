@@ -62,6 +62,26 @@ def vec(b, t, i):
     return v + 4, u32(b, v)
 
 
+# What the engine knows of the model's format: the tables it reads, with how many fields each had when it was written,
+# and the feature extractor's version (the features differ from version to version).
+FIELDS = {'analyzer': 2, 'lattice populator': 8, 'node scorer': 2, 'feature extractor config': 3}
+FEATURE_VERSION = 3
+
+
+def check_format(tables, version):
+    """Stops at a model in a format the engine was not written for: it would run, and read wrong."""
+    new = []
+    for name, (b, t) in tables.items():
+        vt = t - i32(b, t)
+        n = (struct.unpack_from('<H', b, vt)[0] - 4) // 2
+        if n > FIELDS[name]:
+            new.append(f'{name} has {n} fields, the engine knows {FIELDS[name]}')
+    if version != FEATURE_VERSION:
+        new.append(f'feature extractor version {version}, the engine knows {FEATURE_VERSION}')
+    if new:
+        raise SystemExit('the model has a new format; the engine has to follow it first:\n  ' + '\n  '.join(new))
+
+
 def uleb(n):
     out = bytearray()
     while True:
@@ -166,6 +186,11 @@ def main(model_path, tools, out_path):
     lp_s, _ = vec(b, r, 0)
     ns_s, ns_n = vec(b, r, 1)
     lp = root(b, lp_s)
+    ns = root(b, ns_s)
+    cfg = table(b, ns, 0)
+    v = field(b, cfg, 2)
+    check_format({'analyzer': (b, r), 'lattice populator': (b, lp), 'node scorer': (b, ns),
+                  'feature extractor config': (b, cfg)}, u32(b, v) if v else 0)
     ds, _ = vec(b, lp, 5)
     d = root(b, ds)
     elt, pd = table(b, d, 0), table(b, d, 1)
@@ -176,8 +201,7 @@ def main(model_path, tools, out_path):
     sx_s, sx_n = vec(b, lp, 1)
     sufx_sec = b[sx_s:sx_s + sx_n]
     # the salient context tokens: the feature extractor config's field 1, a marisa trie
-    ns = root(b, ns_s)
-    tr_s, tr_n = vec(b, table(b, ns, 0), 1)
+    tr_s, tr_n = vec(b, cfg, 1)
     # the monetary data: the lattice populator config's field 3, a nested flatbuffer
     mo_s, _ = vec(b, lp, 3)
     mo = root(b, mo_s)

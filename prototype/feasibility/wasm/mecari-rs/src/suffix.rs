@@ -262,6 +262,7 @@ impl<'a> Verbalizer<'a> {
                     }
                 }
                 101 if r.ends_with("せん") => return apply(m, "せん", ""),
+                101 if r.ends_with("ぜん") => return apply(m, "ぜん", ""),
                 102 if r.ends_with("まん") => return apply(m, "まん", ""),
                 90 if r.ends_with("ぜろ") => return apply(m, "ぜろ", ""),
                 91 if r.ends_with("なに") => return apply(m, "なに", ""),
