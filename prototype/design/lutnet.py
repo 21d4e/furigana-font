@@ -5,6 +5,10 @@ float  real numbers all the way: characters beside the kanji -> two layers -> a 
 lut    character -> one of `classes`; from the outside in, (state so far, class of the next character) -> one of `states`, three tables on
        each side; (kanji, left state, right state) -> reading. Each choice is made hard while learning (straight-through), so a table
        of whole numbers says exactly the same. In a font: a cell on each side, three passes each, and rules on the kanji's two cells.
+TUNE=teach,start,cool (any of them; lut only; TEACHER=float.pt):
+  teach  half of the loss is to answer like the float network, doubts included (both softened by 2)
+  start  the classes begin as groups of characters the float network treats alike, not at random
+  cool   the choices are soft in the first half of the learning and hard after it, the temperature falling from 1 to 0.3 all the while
 Both choose among the readings the kanji had in training. Beside: the share right and wrong of the rule table, of the network, and of the
 rule table with the network speaking only where the table shows nothing and the network is surer than t.
 """
@@ -22,9 +26,17 @@ W, D = 4, 96
 torch.manual_seed(0)
 
 
+TUNE = set(filter(None, os.environ.get("TUNE", "").split(",")))
+HEAT = {"tau": 1.0, "soft": False}
+
+
 def hard(logits, noise):
     """the best choice as a one-hot vector, with the gradient of the soft one"""
-    soft = F.softmax(logits, -1)
+    if HEAT["soft"]:
+        g = -torch.log(-torch.log(torch.rand_like(logits).clamp(1e-9, 1 - 1e-7)))
+        soft = F.softmax((logits + noise * g) / HEAT["tau"], -1)
+        return soft, soft.argmax(-1)
+    soft = F.softmax(logits / HEAT["tau"], -1)
     best = (logits + noise * -torch.log(-torch.log(torch.rand_like(logits).clamp(1e-9, 1 - 1e-7))) if noise else logits).argmax(-1)
     return F.one_hot(best, logits.shape[-1]).float() + soft - soft.detach(), best
 
@@ -73,6 +85,18 @@ class Lut(nn.Module):
         return (self.out(cand) @ h[:, :, None])[..., 0] + self.bias(cand)[..., 0]
 
 
+def group(teacher, classes, count):
+    """for each side: character -> class, by what the teacher's first layer makes of the character at the three places of that side"""
+    from sklearn.cluster import KMeans
+
+    emb, first = teacher.emb.weight.detach(), teacher.net[0].weight.detach()
+    seen = count > 0
+    for order in ((W - 3, W - 2, W - 1), (W + 3, W + 2, W + 1)):
+        x = torch.cat([emb @ first[:, at * D : (at + 1) * D].T for at in order], 1)
+        km = KMeans(classes, n_init=2, random_state=0).fit(x[seen].numpy(), sample_weight=np.sqrt(count[seen]))
+        yield torch.from_numpy(km.predict(x.numpy())).long()
+
+
 def main():
     path, out, kind, *more = sys.argv[1:]
     epochs, classes, states = [int(x) for x in more] + [6, 64, 64][len(more) :]
@@ -91,6 +115,15 @@ def main():
     win, target, weight = win[ok], target[ok], weight[ok]
     net = {"float": Float, "lut": Lut}[kind](len(cand), pairs, classes, states)
     print(f"{kind}: {len(win)} different places, {sum(p.numel() for p in net.parameters())} numbers, {pairs} kanji+reading", flush=True)
+    assert not TUNE - {"teach", "start", "cool"} and (kind == "lut" or not TUNE), TUNE
+    if TUNE & {"teach", "start"}:
+        teacher = Float(len(cand), pairs)
+        teacher.load_state_dict(torch.load(os.environ["TEACHER"])["net"])
+        teacher.requires_grad_(False)
+    if "start" in TUNE:
+        with torch.no_grad():
+            for c, g in zip(net.cls, group(teacher, classes, np.bincount(win.numpy().ravel(), minlength=len(cand)))):
+                c.weight += 4 * F.one_hot(g, classes)
     opt = torch.optim.Adam(net.parameters(), 3e-3)
     B = 8192
     total = epochs * (len(win) // B + 1)
@@ -98,7 +131,7 @@ def main():
     first, part = 0, out + ".part"
     if os.path.exists(part):  # stopped earlier with the same settings: go on after the last whole epoch
         d = torch.load(part)
-        assert d["of"] == [kind, epochs, classes, states, len(win)], f"{part} is of another run: {d['of']}"
+        assert d["of"] == [kind, epochs, classes, states, len(win), sorted(TUNE)], f"{part} is of another run: {d['of']}"
         net.load_state_dict(d["net"]), opt.load_state_dict(d["opt"]), sched.load_state_dict(d["sched"])
         torch.set_rng_state(d["rng"])
         first = d["done"]
@@ -114,8 +147,15 @@ def main():
             if e < epochs:  # a neighbour is hidden now and then, as an unknown character
                 x = torch.where((torch.rand(x.shape) < 0.03) & (torch.arange(2 * W + 1) != W) & (x > 0), 1, x)
             c = cand[x[:, W]]
+            if "cool" in TUNE:
+                done = (e * (len(win) // B + 1) + k // B) / total
+                HEAT.update(tau=0.3**done, soft=done < 0.5)
             logits = net(x, c.clamp(min=0), noise if kind == "lut" else 0).masked_fill(c < 0, -1e9)
             loss = (F.cross_entropy(logits, target[at], reduction="none") * weight[at]).sum() / weight[at].sum()
+            if "teach" in TUNE:
+                goal = F.softmax(teacher(x, c.clamp(min=0)).masked_fill(c < 0, -1e9) / 2, -1)
+                like = -(goal * F.log_softmax(logits / 2, -1).masked_fill(c < 0, 0)).sum(-1) * 4
+                loss = (loss + (like * weight[at]).sum() / weight[at].sum()) / 2
             opt.zero_grad(set_to_none=True)
             loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
@@ -123,11 +163,12 @@ def main():
             sched.step()
             run += float(loss.detach())
         print(f"epoch {e + 1} ({time.time() - t0:.0f}s) loss {run / (len(win) // B + 1):.3f}", flush=True)
-        torch.save({"of": [kind, epochs, classes, states, len(win)], "done": e + 1, "net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+        torch.save({"of": [kind, epochs, classes, states, len(win), sorted(TUNE)], "done": e + 1, "net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
                     "rng": torch.get_rng_state()}, part + ".new")  # fmt: skip
         os.replace(part + ".new", part)
     torch.save({"net": net.state_dict(), "kind": kind, "classes": classes, "states": states}, out)
     os.remove(part)
+    HEAT.update(tau=1.0, soft=False)
     report(net, z, cand)
 
 
