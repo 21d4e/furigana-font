@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>読みの確認</title>
+<meta name="claude:search" content="フォントの学習データに入っている怪しい読みがなを、1 語ずつ確かめるページ。語にいまの読みをルビで付け、直す案と例文を並べる。このまま・直す・文で変わる・わからない から選ぶと保存される。朱色の帯に白い紙の、校正刷りのような見た目。読みがな確認、ふりがな校正、データ点検の一覧。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1412);--ink:light-dark(#231a18,#f4e9e5);--soft:light-dark(#6b5a55,#b9a59f);--line:light-dark(#e4d8d4,#43332e);--red:light-dark(#c2331c,#ff8068);--band:#b32d18;--tint:light-dark(#fbeeea,#33201b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding-inline:16px}
+header{background:var(--band);color:#fff;padding:28px 0 22px}
+h1{font:700 clamp(32px,6vw,46px)/1.1 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0 0 10px}
+header p{margin:0;max-width:44em}
+#state{margin-top:12px;font-weight:700}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);padding:10px 12px;min-height:48px}
+nav button[aria-selected=true]{color:var(--red);border-color:var(--red);font-weight:700}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 0 8px}
+.top p{margin:0;max-width:40em;flex:1 1 320px}
+.ok{border:2px solid var(--red);background:none;color:var(--red);font-weight:700;border-radius:6px;padding:10px 18px;min-height:46px}
+.ok[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+#find{width:100%;max-width:320px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:9px 12px;min-height:44px}
+article{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) minmax(0,330px);gap:8px 24px;padding:18px 0;border-top:1px solid var(--line)}
+.w{font:700 30px/1.9 "Zen Old Mincho","Hiragino Mincho ProN",serif}
+.w rt{font:500 14px "Zen Kaku Gothic New",sans-serif}
+.to{color:var(--red);font-weight:700}
+.meta{font-size:14px;color:var(--soft)}
+.ex{margin:0;padding:0;list-style:none}.ex li{line-height:1.9;overflow-wrap:anywhere}.ex mark{background:var(--tint);color:var(--red);font-weight:700;padding:1px 3px;border-radius:3px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start}
+.pick button{border:1px solid var(--line);background:none;border-radius:6px;min-height:44px;padding:6px 8px;font-size:15px}
+.pick button.plan{border:2px dashed var(--red)}
+.pick button[aria-pressed=true]{background:var(--band);border:2px solid var(--band);color:#fff;font-weight:700}
+.pick input{grid-column:1/-1;border:2px solid var(--red);border-radius:6px;background:var(--bg);padding:8px 10px;min-height:44px}
+.bare{display:flex;flex-wrap:wrap;gap:6px 14px;font:24px/1.5 "Zen Old Mincho",serif;padding:12px 0 24px}
+.more{display:block;margin:16px auto;border:1px solid var(--line);background:none;border-radius:6px;padding:10px 24px;min-height:46px}
+footer{border-top:1px solid var(--line);margin-top:28px;padding:20px 0 40px;font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(max-width:820px){article{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div class="in"><h1>読みの確認</h1>
+<p>学習データで見つけた、読みが怪しい語です。点線の枠が Claude の案なので、違うと思うものだけ選び直してください。全部を見る必要はありません。</p>
+<div id="state" role="status">読み込んでいます</div></div></header>
+<nav aria-label="分類"><div class="in" role="tablist" id="tabs"></div></nav>
+<main class="in"><div class="top"><p id="note"></p><button class="ok" id="ok" aria-pressed="false">残りは案のとおりでよい</button></div>
+<input id="find" type="search" placeholder="語や読みで探す" aria-label="語や読みで探す">
+<div id="list"></div></main>
+<footer class="in">例文は学習データの一部で、文の権利は元のページや作品の持ち主にあります。このページは共有しないでください。</footer>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const TABS=[["ask","迷ったもの","読みが割れていて、Claude だけでは決めにくいものです。ここだけ見ていただければ十分です。"],["fix","直す案","誤りと見たものです。赤い字の読みに直します。"],["vary","文で変わる","どちらの読みもあり、文によって変わるものです。「文で変わる」を選ぶと、人の読みで裏付けられない所を学習から外します。"],["keep","このまま","辞書に無い形ですが、正しいと見たものです。"],["bare","読めなかった字","Mecari が読みを出せなかった字です。ルビを出さないので、選ぶ必要はありません。"]];
+const V=[["keep","このまま"],["fix","直す"],["vary","文で変わる"],["unsure","わからない"]];
+const KEY="yomi-review-1";
+let data=null,tab="ask",shown=40,ans={a:{},g:{}},doc=null,ready=false,busy=false,dirty=false;
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(ans))}catch{}};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.a)ans=x}catch{}
+const status=t=>{if(!data)return;const n=Object.keys(ans.a).length,g=TABS.filter(t=>ans.g[t[0]]).length;$("state").textContent=`選んだ語 ${n}・まとめて承認した分類 ${g}　${t}`};
+let word="この端末にだけ保存しています";
+async function push(){local();status(word);if(!doc||!ready){dirty=true;return}if(busy){dirty=true;return}
+ busy=true;do{dirty=false;status("保存しています");try{await doc.set(JSON.parse(JSON.stringify(ans)));word="保存しました"}catch(e){word="保存できませんでした。もう一度選ぶとやり直します"}}while(dirty);busy=false;status(word)}
+function ruby(r){const h=el("div","w"),u=el("ruby",null,r.w);u.append(el("rt",null,r.r));h.append(u);return h}
+function card(r){
+ const a=el("article"),left=el("div"),mid=el("div"),pick=el("div","pick");
+ left.append(ruby(r));
+ if(r.t){const p=el("div");p.append("案：",el("span","to",r.t));left.append(p)}
+ left.append(el("div","meta",`${r.n.toLocaleString()} か所`));
+ const ex=el("ul","ex");for(const[p,q]of r.s){const l=el("li");l.append(p,el("mark",null,r.w),q);ex.append(l)}
+ mid.append(ex);
+ const more=[];if(r.d.length)more.push("辞書："+r.d.join("、"));if(r.p)more.push("人の読み："+r.p.map(([k,n])=>`${k}（${n}）`).join("、"));
+ if(more.length)mid.append(el("div","meta",more.join("　")));
+ const inp=el("input");inp.id="t"+r.i;inp.setAttribute("aria-label",r.w+" の正しい読み");inp.placeholder="正しい読み（ひらがな）";
+ const bs=V.map(([v,n])=>{const b=el("button",null,n);b.type="button";b.onclick=()=>{const c=ans.a[r.i];if(c&&c.v===v)delete ans.a[r.i];else ans.a[r.i]={v,w:r.w,r:r.r,t:v==="fix"?(c&&c.t||r.t||""):""};draw();push();if(v==="fix"&&ans.a[r.i]&&!ans.a[r.i].t)inp.focus()};return b});
+ const draw=()=>{const c=ans.a[r.i];bs.forEach((b,i)=>{b.setAttribute("aria-pressed",!!c&&c.v===V[i][0]);b.classList.toggle("plan",r.v===V[i][0])});inp.hidden=!(c&&c.v==="fix");if(c&&document.activeElement!==inp)inp.value=c.t||""};
+ inp.onchange=()=>{const c=ans.a[r.i];if(c){c.t=inp.value.trim();push()}};
+ pick.append(...bs,inp);draw();a.draw=draw;a.append(left,mid,pick);return a}
+function list(){
+ const box=$("list"),q=$("find").value.trim(),T=TABS.find(t=>t[0]===tab);box.replaceChildren();$("note").textContent=T[2];$("ok").hidden=tab==="bare";$("find").hidden=tab==="bare";$("ok").setAttribute("aria-pressed",!!ans.g[tab]);
+ if(tab==="bare"){const b=el("div","bare");for(const[w]of data.bare)b.append(el("span",null,w));box.append(b);return}
+ const rows=data.rows.filter(r=>q?(r.w+r.r+r.t).includes(q):r.g===tab);
+ for(const r of rows.slice(0,shown))box.append(card(r));
+ if(!rows.length)box.append(el("p",null,"当てはまる語はありません。"));
+ if(rows.length>shown){const b=el("button","more",`続きを見る（残り ${rows.length-shown}）`);b.onclick=()=>{shown+=60;list()};box.append(b)}}
+function tabs(){$("tabs").replaceChildren(...TABS.map(([k,n])=>{const c=k==="bare"?data.bare.length:data.rows.filter(r=>r.g===k).length,b=el("button",null,`${n} ${c}`);b.setAttribute("role","tab");b.setAttribute("aria-selected",k===tab);b.onclick=()=>{tab=k;shown=40;$("find").value="";tabs();list()};return b}))}
+$("ok").onclick=()=>{if(!data)return;if(ans.g[tab])delete ans.g[tab];else ans.g[tab]=true;$("ok").setAttribute("aria-pressed",!!ans.g[tab]);push()};
+$("find").oninput=()=>{if(data){shown=40;list()}};
+fetch("review.json").then(r=>r.json()).then(d=>{data=d;tabs();list();status(word)}).catch(()=>{$("state").textContent="一覧を読み込めませんでした。ページを開き直してください"});
+(async()=>{const db=await window.claude?.use?.("db");if(!db)return;doc=db.doc("review/answers");
+ doc.onSnapshot(s=>{if(s.metadata?.fromCache&&!s.exists)return;const first=!ready;
+  if(s.exists&&!busy){const d=JSON.parse(JSON.stringify(s.data())),mine=dirty?ans:null;ans={a:{...(d.a||{}),...(mine?mine.a:{})},g:{...(d.g||{}),...(mine?mine.g:{})}};local();if(data){document.querySelectorAll("article").forEach(a=>a.draw());$("ok").setAttribute("aria-pressed",!!ans.g[tab])}}
+  ready=true;word="保存しました";if(first&&(dirty||!s.exists&&(Object.keys(ans.a).length||Object.keys(ans.g).length)))push();else if(!busy)status(s.exists?word:"選ぶと自動で保存します")},()=>{word="この端末にだけ保存しています";status(word)})})();
+}
+</script></body></html>
