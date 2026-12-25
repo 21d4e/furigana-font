@@ -191,7 +191,7 @@ def main():
     for title, pool in (("best", list(grid)), ("best within the limits", [t for t in grid if fits[t]])):
         t = min(pool, key=grid.get)
         print(f"{title}: mend > {t[0]}, fill > {t[1]}: cost {grid[t] * 100:+.3f} points\n     " + show(t), flush=True)
-    for t in ((0.9, 0.9), (0.98, 0.98)):
+    for t in ((0.7, 0.9), (0.9, 0.9), (0.98, 0.98)):
         print(t, f"cost {grid[t] * 100:+.3f}\n     " + show(t))
 
 
