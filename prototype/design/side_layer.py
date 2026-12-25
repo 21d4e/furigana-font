@@ -8,6 +8,8 @@ Kanji in the table get two more invisible cells after their own, one for each si
           lookups; in that, the longest context of the kanji that fits writes the kanji's state into the cell. No fit: the kanji's own state.
   ANSWER  after all rules (SPREAD and PAIR too): kanji with this reading + left state + right state -> the kanji with another reading.
           PAIR runs once more behind it.
+With a table of side_gtable.py (groups of alike characters) SIDE tries, in this order: two characters, two groups, one character, one group;
+the group of the character beside the kanji picks the lookup for the last two.
 Lookups run in the order of their numbers, so the first two kinds go in front, and all other numbers move up.
 """
 
@@ -17,7 +19,7 @@ import pickle
 import shutil
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from types import SimpleNamespace
 
 from fontTools.otlLib import builder as otl
@@ -159,6 +161,42 @@ def main(src, table_path, out):
             flush()
         return parts
 
+    def by_class(rules, side, group_of):  # {first glyph: [((group, group), lookup)]} -> subtables; nearest first
+        parts, batch, size = [], {}, 0
+
+        def flush():
+            used = {h for rs in batch.values() for c, _ in rs for h in c}
+            number = {h: n + 1 for n, h in enumerate(sorted(used))}
+            st, order = ot.ChainContextSubst(), sorted(batch, key=rank.get)
+            st.Format, st.Coverage = 2, cover(batch)
+            near = {g: number[h] for g, h in group_of.items() if h in number}
+            defs = (near, {g: n + 1 for n, g in enumerate(order)}, {})
+            st.BacktrackClassDef, st.InputClassDef, st.LookAheadClassDef = [_classes(x) for x in (defs if side == 0 else defs[::-1])]
+            st.ChainSubClassSet = [None]
+            for g in order:
+                cs = ot.ChainSubClassSet()
+                cs.ChainSubClassRule = []
+                for c, index in batch[g]:
+                    r, c = ot.ChainSubClassRule(), [number[h] for h in c]
+                    r.Backtrack, r.Input, r.LookAhead, r.SubstLookupRecord = c if side == 0 else [], [], c if side else [], call(index)
+                    r.BacktrackGlyphCount, r.InputGlyphCount, r.LookAheadGlyphCount, r.SubstCount = len(r.Backtrack), 1, len(r.LookAhead), len(r.SubstLookupRecord)
+                    cs.ChainSubClassRule.append(r)
+                cs.ChainSubClassRuleCount = len(cs.ChainSubClassRule)
+                st.ChainSubClassSet.append(cs)
+            st.ChainSubClassSetCount = len(st.ChainSubClassSet)
+            parts.append(st)
+
+        for g in sorted(rules, key=rank.get):
+            for c, index in rules[g]:
+                if size + 26 > ROOM // 3:  # the classes of all characters take the rest
+                    flush()
+                    batch, size = {}, 0
+                size += 18 + 8 * (g not in batch)
+                batch.setdefault(g, []).append((c, index))
+        if batch:
+            flush()
+        return parts
+
     def by_cover(back, inp, look, recs):
         st = ot.ChainContextSubst()
         st.Format = 3
@@ -187,12 +225,19 @@ def main(src, table_path, out):
     lookups[0].LookupType, lookups[0].SubTable, lookups[0].SubTableCount = 7, pieces, len(pieces)
 
     every = sorted(set(cmap.values()), key=rank.get)  # what a character is before any rule
-    group = {g: n % GROUPS for n, g in enumerate(every)}
-    grouped = [[g for g in every if group[g] == h] for h in range(GROUPS)]
+    alike = d.get("groups")
+    if alike:
+        of = {}
+        for i in range(2, len(chars) + 2):
+            of.setdefault(glyph(i), i)
+        groups = [{g: int(at[of.get(g, 1)]) - 1 for g in every} for at in alike]  # group 0 means nothing there: no character has it
+    else:
+        groups = [{g: n % GROUPS for n, g in enumerate(every)}] * 2
     own = list(kanji.values())
     counts = [0, 0]
     for side in (0, 1):
-        cell, puts, says = cells[side], {}, {}
+        cell, puts, says, group = cells[side], {}, {}, groups[side]
+        many = max(group.values()) + 1
 
         def put(mapping):  # a kanji -> its cell changes as told
             key = tuple(sorted((k, v) for k, v in mapping.items()))
@@ -213,8 +258,23 @@ def main(src, table_path, out):
         ctx = (lambda c, r: (c, [], r)) if side == 0 else (lambda c, r: ([], c, r))
         look = (lambda gs, inp, r: by_cover(gs, inp, [], r)) if side == 0 else (lambda gs, inp, r: by_cover([], inp, gs, r))
         lookup(6, [look([every, every], [own], []), look([every], [own], call(put({"more": "d1"}))), look([], [own], call(put({"more": "d0"})))], MARKS, at=1 + 2 * side)
-        rows, roots = [defaultdict(list) for _ in range(GROUPS)], defaultdict(list)
-        for k, g in kanji.items():
+        rows, roots = [defaultdict(list) for _ in range(many)], defaultdict(list)
+        after, two_groups = ([defaultdict(list) for _ in range(many)] for _ in range(2))
+        for k, g in kanji.items() if alike else ():
+            t = table[k][side]
+            roots[write("d0", *t["own"])].append(g)
+            for (x, y), v in t["x2"].items():
+                if glyph(x) and glyph(y):
+                    rows[group[glyph(x)]][g].append(ctx([glyph(x), glyph(y)], write(None, v, v)))
+            for c, v in t["g2"].items():
+                two_groups[c[0] - 1][g].append((c, write(None, v, v)))
+            for x, v in t["x1"].items():
+                if glyph(x):
+                    after[group[glyph(x)]][g].append(ctx([glyph(x)], write("d1", *v)))
+            for h, v in t["g1"].items():  # after the characters
+                after[h - 1][g].append(([], [], write("d1", *v)))
+            counts[side] += sum(len(t[p]) for p in ("x1", "x2", "g1", "g2"))
+        for k, g in kanji.items() if not alike else ():
             for c, exact, more in sorted(table[k][side], key=lambda x: -len(x[0])):
                 if not c:
                     roots[write("d0", exact, more)].append(g)
@@ -226,7 +286,8 @@ def main(src, table_path, out):
                 counts[side] += 1
         last = [by_cover([], [gs], [], call(p)) for p, gs in roots.items()]
         alone = lookup(6, last, MARKS)
-        inner = [lookup(6, [*by_glyph(r), by_cover([], [own], [], call(alone))], MARKS) for r in rows]
+        of_glyph = {g: h + 1 for g, h in group.items()}
+        inner = [lookup(6, [*by_glyph(r), *by_class(two, side, of_glyph), *by_glyph(a), by_cover([], [own], [], call(alone))], MARKS) for r, two, a in zip(rows, two_groups, after)]
         classes = ot.ChainContextSubst()
         classes.Format, classes.Coverage = 2, cover(own)
         near, far = {g: h + 1 for g, h in group.items()}, {}
@@ -234,21 +295,22 @@ def main(src, table_path, out):
         classes.BacktrackClassDef, classes.InputClassDef, classes.LookAheadClassDef = defs
         cs = ot.ChainSubClassSet()
         cs.ChainSubClassRule = []
-        for h in range(GROUPS):
+        often = d["often"][side] if alike else [0] * (many + 1)
+        for h in sorted(range(many), key=lambda h: -often[h + 1]):  # they are tried one after the other
             r = ot.ChainSubClassRule()
             b, a = ([h + 1], []) if side == 0 else ([], [h + 1])
             r.Backtrack, r.Input, r.LookAhead, r.SubstLookupRecord = b, [], a, call(inner[h])
             r.BacktrackGlyphCount, r.InputGlyphCount, r.LookAheadGlyphCount, r.SubstCount = len(b), 1, len(a), 1
             cs.ChainSubClassRule.append(r)
-        cs.ChainSubClassRuleCount = GROUPS
+        cs.ChainSubClassRuleCount = many
         classes.ChainSubClassSet, classes.ChainSubClassSetCount = [None, cs], 2
         lookup(6, [classes, by_cover([], [own], [], call(alone))], MARKS, at=2 + 2 * side)
         print(f"side {'LR'[side]}: {counts[side]} contexts, {len(puts)} kinds of writing, {len(roots)} kinds of default", flush=True)
 
     # ANSWER
-    targets, answers, lost = defaultdict(dict), defaultdict(list), 0
+    targets, lost = defaultdict(dict), 0
     read = lambda k, r: "?" if r == LAST else kana[cand[k][r]]  # noqa: E731
-    todo = []
+    todo, answers = defaultdict(dict), [defaultdict(list) for _ in range(states)]  # by the left state
     for k in kanji:
         c = chars[k - 2]
         for r, a, b, j in table[k][2]:
@@ -256,12 +318,29 @@ def main(src, table_path, out):
             if not src_glyphs or not dst:
                 lost += 1
                 continue
-            todo.append((c, src_glyphs, a, b, targets[c].setdefault(dst[0], len(targets[c]))))
+            todo[k, r, a][b] = targets[c].setdefault(dst[0], len(targets[c]))
     write = [single({g: t for c, ts in targets.items() for t, n in ts.items() if n == j for gs in by[c].values() for g in gs if g != t}) for j in range(max(map(len, targets.values())))]
-    for c, gs, a, b, j in todo:
-        for g in gs:
-            answers[g].append(([], [cells[0][a], cells[1][b]], write[j]))
-    answer = lookup(6, by_glyph(answers), mark_set=2)
+    for (k, r, a), row in todo.items():
+        most, times = Counter(row.values()).most_common(1)[0]
+        others = [(b, write[j]) for b, j in row.items() if j != most] + [(b, ()) for b in range(table[k][4]) if b not in row]
+        if len(others) + 1 < len(row):  # "all others: this"
+            rules = [([], [cells[0][a], cells[1][b]], w) for b, w in others] + [([], [cells[0][a]], write[most])]
+        else:
+            rules = [([], [cells[0][a], cells[1][b]], write[j]) for b, j in row.items()]
+        for g in by[chars[k - 2]][read(k, r)]:
+            answers[a][g] = rules
+    st, cs, used = ot.ChainContextSubst(), ot.ChainSubClassSet(), [a for a in range(states) if answers[a]]
+    st.Format, whom = 2, {g for x in answers for g in x}
+    st.Coverage, st.BacktrackClassDef, st.InputClassDef = cover(whom), _classes({}), _classes({g: 1 for g in whom})
+    st.LookAheadClassDef, cs.ChainSubClassRule = _classes({cells[0][a]: n + 1 for n, a in enumerate(used)}), []
+    for n, a in enumerate(used):
+        r = ot.ChainSubClassRule()
+        r.Backtrack, r.Input, r.LookAhead, r.SubstLookupRecord = [], [], [n + 1], call(lookup(6, by_glyph(answers[a]), mark_set=2))
+        r.BacktrackGlyphCount, r.InputGlyphCount, r.LookAheadGlyphCount, r.SubstCount = 0, 1, 1, 1
+        cs.ChainSubClassRule.append(r)
+    cs.ChainSubClassRuleCount = len(used)
+    st.ChainSubClassSet, st.ChainSubClassSetCount = [None, cs], 2
+    answer = lookup(6, [st], mark_set=2)
     pair = feature.LookupListIndex[-1]
     lookups.append(lookups[pair])
     for r in {id(x.Feature): x.Feature for x in gsub.FeatureList.FeatureRecord if x.FeatureTag == "rclt"}.values():
@@ -289,7 +368,7 @@ def main(src, table_path, out):
     font.cfg["fontTools.ttLib.tables.otBase:USE_HARFBUZZ_REPACKER"] = False  # it gives up on tables this large, and fontTools then tries for ever
     font.save(out)
     shutil.copy(src + ".names.json", out + ".names.json")
-    print(f"{len(kanji)} kanji, {len(new)} new glyphs, {sum(map(len, answers.values()))} answers ({lost} left out: no such glyph), {len(lookups)} lookups, "
+    print(f"{len(kanji)} kanji, {len(new)} new glyphs, {sum(len(rs) for x in answers for rs in x.values())} rules of answers ({lost} left out: no such glyph), {len(lookups)} lookups, "
           f"{subtables} subtables; ttf {os.path.getsize(src)} -> {os.path.getsize(out)} bytes; {time.time() - t0:.0f}s")  # fmt: skip
 
 

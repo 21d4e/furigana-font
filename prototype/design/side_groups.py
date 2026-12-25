@@ -23,6 +23,7 @@ from sidenet import LEVELS, STEP, W, change, judge, load_net
 
 torch.set_num_threads(1)
 
+DEPTH, MIX = int(os.environ.get("DEPTH", W)), os.environ.get("MIX", "1") == "1"  # characters on each side; whether to have the middle kind
 P = np.uint64(0x9E3779B97F4A7C15)
 ORDER = (np.arange(W - 1, -1, -1), np.arange(W + 1, 2 * W + 1))  # nearest first
 
@@ -61,11 +62,11 @@ def levels(own, near, g):
 
     x = [near[:, j] for j in range(W)]
     out = [key([], 0)]
-    for d in range(1, W + 1):
+    for d in range(1, DEPTH + 1):
         if g is not None:
             q = [g[c] for c in x[:d]]
             out.append(key(q, 10 + d))
-            if d > 1:
+            if d > 1 and MIX:
                 out.append(key([x[0], *q[1:]], 20 + d))
         out.append(key(x[:d], 30 + d))
     return out
@@ -93,6 +94,7 @@ def fit(k):
         sorts.append((o, at, key[o[at]]))
     for price in PRICES:
         held, cur = [], np.zeros_like(p)  # cur: log chance the table gives now
+        level, place = np.zeros(len(p), np.int8), np.zeros(len(p), np.int64)  # which row speaks for a context
         for lv, (o, at, name) in enumerate(sorts):
             wo = w[o]
             mass = np.add.reduceat(p[o] * wo[:, None], at)
@@ -104,10 +106,14 @@ def fit(k):
             now = np.add.reduceat((p[o] * cur[o]).sum(1) * wo, at)
             gain = (mass * q).sum(1) - now
             keep = np.ones(len(at), bool) if lv == 0 else gain > price
-            held.append((name[keep], odds[keep].astype(np.int8)))
+            held.append([name[keep], odds[keep].astype(np.int8), o[at[keep]]])  # the last: a context it stands for
             size = np.diff(np.r_[at, len(o)])
             m = np.repeat(keep, size)
             cur[o[m]] = np.repeat(q[keep], size[keep], axis=0)
+            level[o[m]], place[o[m]] = lv, np.repeat(np.arange(keep.sum()), size[keep])
+        for lv, h in enumerate(held):
+            m = level == lv
+            h.append(np.bincount(place[m], n[m], minlength=len(h[0])).astype(np.float32))
         res[price] = held
     return g, res
 
@@ -115,7 +121,7 @@ def fit(k):
 def say(k, g, held, win):
     ks = levels(win[:, W], win[:, ORDER[k]], g)
     out, how = np.zeros((len(win), NET.cand.shape[1]), np.float32), np.zeros(len(win), int)
-    for lv, (key, (names, odds)) in enumerate(zip(ks, held)):
+    for lv, (key, (names, odds, *_)) in enumerate(zip(ks, held)):
         o = np.argsort(names)
         at = np.minimum(np.searchsorted(names, key, sorter=o), max(0, len(names) - 1))
         hit = names[o[at]] == key if len(names) else np.zeros(len(key), bool)

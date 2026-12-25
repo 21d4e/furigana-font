@@ -7,7 +7,7 @@ new reading, only where the network would change it. States belong to the kanji:
 the same decisions whatever stands on the other side. The adding is done here, so nothing is added in the font. Kanji the network never
 changes drop out, and so does a context whose state is that of the shorter context.
 price: a state is given up if that changes fewer than this many decisions in the training places (as if left and right were independent);
-an answer expected fewer than price / 20 times is left out.
+an answer expected fewer than RARE * price times is left out.
 A context may also be "nothing there": known for the kanji itself and for one character beside it.
 """
 
@@ -22,7 +22,7 @@ import time
 import numpy as np
 
 W, STEP, LV, MAXS = 4, 1.5, 8, int(os.environ.get("MAXS", 64))
-COLUMNS = 3000
+COLUMNS, RARE = 3000, float(os.environ.get("RARE", 0.05))  # an answer expected fewer than RARE * price times is left out
 KEEP = -1
 
 
@@ -103,27 +103,18 @@ def merge(D, w, other, price):
     return np.array([ids[int(to[x])] for x in of]), np.flatnonzero(alive), first
 
 
-def one(k):
-    cand, kana, trust, sides, seen, t, tol = G
+def solve(k, vectors, w, cand, kana, trust, rules, seen, t, tol):
+    """vectors: for each side the contexts' scores (a row: the slots of cand[k], then the trust); w: how often each speaks.
+    -> the state of each context, left and right; the answers; how many states"""
     q = cand[k]
     slots = np.flatnonzero(q >= 0)
     fine = np.array([kana[q[s]] not in ("~", "?") and "/" not in kana[q[s]] for s in slots])
-    rules = [r for r in seen.get(k, {}) if r <= LAST and (r == LAST or fine[r])]
-    if len(slots) < 1 or not rules or k not in sides[0] or k not in sides[1]:
-        return k, None
-    nodes, vec, back, w, tops = [], [], [], [], []
-    for side in (0, 1):
-        ns = sides[side][k]
-        u, inv = np.unique(np.array([v[[*slots, -1]] for _, v, _ in ns]), axis=0, return_inverse=True)
-        nodes.append(ns), tops.append((np.array([v[slots] for _, v, _ in ns]) == 0).any(0)), vec.append(u), back.append(inv.reshape(-1))
-        # a context's weight is what is left after the longer ones took theirs
-        left = {c: n for c, _, n in ns}
-        for c, _, n in sorted(ns, key=lambda x: -len(x[0])):
-            for d in range(len(c) - 1, -1, -1):
-                if c[:d] in left:
-                    left[c[:d]] -= n
-                    break
-        w.append(np.bincount(back[-1], [max(left[c], 0.1) for c, _, _ in ns], len(u)))
+    vec, back, wide, tops = [], [], [], []
+    for v, n in zip(vectors, w):
+        u, inv = np.unique(v[:, [*slots, -1]], axis=0, return_inverse=True)
+        tops.append((v[:, slots] == 0).any(0)), vec.append(u), back.append(inv.reshape(-1))
+        wide.append(np.bincount(back[-1], n, len(u)))
+    w = wide
     A, B = vec
     use = tops[0] | tops[1]  # readings that are some context's favourite
     for r in rules:
@@ -143,22 +134,51 @@ def one(k):
             sure = 1 / np.exp(s).sum(-1)
             D[a : a + 200, :, n] = np.where((sure > t[r == LAST]) & fine[j] & (sl_of[j] != r), sl_of[j], KEEP)
     if (D == KEEP).all():
-        return k, None
-    share = np.array([seen[k][r] for r in rules], np.float32)
+        return None
+    share = np.array([seen[r] for r in rules], np.float32)
     share /= share.sum()
-    wl, wr = w[0] / w[0].sum() * sum(seen[k].values()), w[1] / w[1].sum()  # in training places
+    wl, wr = w[0] / w[0].sum() * sum(seen.values()), w[1] / w[1].sum()  # in training places
     sl, keepl, firstl = merge(D.reshape(len(A), -1), wl, np.outer(wr, share).reshape(-1), tol)
     D2 = D[firstl[keepl]]
     sr, keepr, firstr = merge(D2.transpose(1, 0, 2).reshape(len(B), -1), wr, np.outer(np.bincount(sl, wl), share).reshape(-1), tol)
     D3 = D2[:, firstr[keepr]]
-    D3 = np.where(np.einsum("a,b,r->abr", np.bincount(sl, wl), np.bincount(sr, wr), share) < tol / 20, KEEP, D3)
+    D3 = np.where(np.einsum("a,b,r->abr", np.bincount(sl, wl), np.bincount(sr, wr), share) < RARE * tol, KEEP, D3)
     if (D3 == KEEP).all():
-        return k, None
-    contexts = []
+        return None
     gone = [(D3 == KEEP).all((1, 2)), (D3 == KEEP).all((0, 2))]
     sl, sr = (np.where(g[x], 0, np.cumsum(~g)[x]) for g, x in zip(gone, (sl, sr)))  # 0: a state without answers
-    for ns, inv, state in ((nodes[0], back[0], sl), (nodes[1], back[1], sr)):
-        st = {c: int(state[i]) for (c, _, _), i in zip(ns, inv)}
+    num = [np.cumsum(~g) for g in gone]
+    answers = [(rules[r], int(num[0][a]), int(num[1][b]), int(D3[a, b, r])) for a, b, r in zip(*np.nonzero(D3 != KEEP))]
+    return sl[back[0]], sr[back[1]], answers, int(num[0][-1]) + 1, int(num[1][-1]) + 1
+
+
+def known(k, cand, kana, seen, last):
+    """what the rules give this kanji and a font can tell apart"""
+    ok = lambda r: kana[cand[k][r]] not in ("~", "?") and "/" not in kana[cand[k][r]]  # noqa: E731
+    return [r for r in seen.get(k, {}) if r <= last and (r == last or (cand[k][r] >= 0 and ok(r)))]
+
+
+def one(k):
+    cand, kana, trust, sides, seen, t, tol = G
+    rules = known(k, cand, kana, seen, LAST)
+    if not rules or k not in sides[0] or k not in sides[1]:
+        return k, None
+    nodes, w = [sides[0][k], sides[1][k]], []
+    for ns in nodes:
+        # a context's weight is what is left after the longer ones took theirs
+        left = {c: n for c, _, n in ns}
+        for c, _, n in sorted(ns, key=lambda x: -len(x[0])):
+            for d in range(len(c) - 1, -1, -1):
+                if c[:d] in left:
+                    left[c[:d]] -= n
+                    break
+        w.append([max(left[c], 0.1) for c, _, _ in ns])
+    found = solve(k, [np.array([v for _, v, _ in ns]) for ns in nodes], w, cand, kana, trust, rules, seen[k], t, tol)
+    if found is None:
+        return k, None
+    contexts = []
+    for ns, state in zip(nodes, found):
+        st = {c: int(x) for (c, _, _), x in zip(ns, state)}
         out = []  # (context, state when nothing stands beyond it, state otherwise)
         for c in sorted(st, key=len):
             if 0 in c:
@@ -174,9 +194,7 @@ def one(k):
             held[c] = (c, exact, more)
             out.append((c, exact, more))
         contexts.append(out)
-    num = [np.cumsum(~g) for g in gone]
-    answers = [(rules[r], int(num[0][a]), int(num[1][b]), int(D3[a, b, r])) for a, b, r in zip(*np.nonzero(D3 != KEEP))]
-    return k, (contexts[0], contexts[1], answers, int(num[0][-1]) + 1, int(num[1][-1]) + 1)
+    return k, (*contexts, *found[2:])
 
 
 def play(table, win, rule):
@@ -194,6 +212,29 @@ def play(table, win, rule):
             e, m = v[side][near[:d]]
             st.append(e if d < W and near[d] == 0 else m)
         out[n] = v[2].get((r, *st), r)
+    return out
+
+
+def state(side, at, a, b):
+    g, h = int(at[a]), int(at[b])
+    if a == 0:
+        return side["own"][0]
+    if b:
+        v = side["x2"].get((a, b), side["g2"].get((g, h)))
+        if v is not None:
+            return v
+    v = side["x1"].get(a, side["g1"].get(g))
+    return side["own"][1] if v is None else v[b != 0]
+
+
+def play_groups(d, win, rule):
+    """the same for a table of side_gtable.py"""
+    out, table, at = rule.copy(), d["table"], d["groups"]
+    says = {k: {(r, a, b): j for r, a, b, j in v[2]} for k, v in table.items()}
+    for n, (x, r) in enumerate(zip(win.tolist(), rule.tolist())):
+        v = table.get(x[W])
+        if v is not None:
+            out[n] = says[x[W]].get((r, state(v[0], at[0], x[W - 1], x[W - 2]), state(v[1], at[1], x[W + 1], x[W + 2])), r)
     return out
 
 

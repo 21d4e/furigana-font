@@ -13,7 +13,7 @@ from other_text import reader
 before, after, table, spec = sys.argv[1:]
 sys.argv = sys.argv[:1]
 import numpy as np  # noqa: E402
-from side_rules import W, play  # noqa: E402
+from side_rules import W, play, play_groups  # noqa: E402
 
 d = pickle.load(open(table, "rb"))
 table, cand, kana, chars = d["table"], d["cand"], d["kana"], {c: i + 2 for i, c in enumerate(d["chars"])}
@@ -32,7 +32,7 @@ for t0, _ in texts:
                 at.append((t, i, r1[i], r2[i]))
 win = np.array([[chars.get(t[j], 1) if 0 <= j < len(t) else 0 for j in range(i - W, i + W + 1)] for t, i, *_ in at])
 rule = np.array([TOP if r == "?" else slot.get((t[i], r), TOP + 1) for t, i, r, _ in at])
-for (t, i, r, got), q, n in zip(at, rule, play(table, win, rule)):
+for (t, i, r, got), q, n in zip(at, rule, play_groups(d, win, rule) if "groups" in d else play(table, win, rule)):
     want = r if n == q else kana[cand[chars[t[i]]][n]]
     kind = "same" if got == want else "hidden by PAIR" if got == "?" else "DIFFERENT"
     c["changed by the table" if want != r else "left as it was", kind] += 1
