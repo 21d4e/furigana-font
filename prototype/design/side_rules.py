@@ -1,0 +1,218 @@
+"""The two sides of fixnet.py's SPLIT network as rules for a font (side_layer.py writes them).
+
+usage: side_rules.py lut-data.npz places.npz split.pt cache.npz out.pkl delta:least t price [procs]      cache.npz: side_table.py
+For each kanji: contexts on its left -> a state, contexts on its right -> a state, and (reading the rules gave, left state, right state) ->
+new reading, only where the network would change it with more than t. States belong to the kanji: two contexts share one if they lead to
+the same decisions whatever stands on the other side. The adding is done here, so nothing is added in the font. Kanji the network never
+changes drop out, and so does a context whose state is that of the shorter context.
+price: a state is given up if that changes fewer than this many decisions in the training places (as if left and right were independent);
+an answer expected fewer than price / 20 times is left out.
+A context may also be "nothing there": known for the kanji itself and for one character beside it.
+"""
+
+import multiprocessing as mp
+import os
+
+os.environ["OMP_NUM_THREADS"] = "1"
+import pickle
+import sys
+import time
+
+import numpy as np
+
+W, STEP, LV, MAXS = 4, 1.5, 8, int(os.environ.get("MAXS", 64))
+KEEP = -1
+
+
+def load_all(base, places, model, cache, spec):
+    import torch
+
+    z0, z, c = np.load(base), np.load(places), np.load(cache)
+    trust = torch.load(model)["trust"]["weight"][:, 0].numpy()
+    cand, kana = z0["cand"], [str(x)[1:] for x in z0["kana"]]
+    delta, least = map(int, spec.split(":"))
+    sides = []
+    for k in (0, 1):
+        rows, n, v = c[f"rows{k}"], c[f"n{k}"].astype(np.float32), c[f"v{k}"].astype(np.float32)  # rows are sorted: kanji, nearest, ...
+        w, per = np.sqrt(n), {}
+        prev_id, prev_said = None, None
+        for dep in range(W + 1):
+            new = np.r_[True, (np.diff(rows[:, : dep + 1], axis=0) != 0).any(1)]
+            at = np.flatnonzero(new)
+            ident = np.cumsum(new) - 1
+            mean = np.round(np.add.reduceat(v * w[:, None], at) / np.add.reduceat(w, at)[:, None]).astype(np.int8)
+            count = np.add.reduceat(n, at)
+            ctx = rows[at, 1 : dep + 1]
+            if dep == 0:
+                said, own = mean, np.ones(len(at), bool)
+            else:
+                above = prev_said[prev_id[at]]
+                edge = (ctx[:, -1] == 0) & (dep <= 2) & ((ctx[:, :-1] != 0).all(1))
+                own = (count >= least) & (np.abs(mean - above).max(1) >= delta) & (ctx > 1).all(1) | edge
+                said = np.where(own[:, None], mean, above)
+            for j in np.flatnonzero(own):
+                per.setdefault(int(rows[at[j], 0]), []).append((tuple(int(x) for x in ctx[j]), mean[j], float(count[j])))
+            prev_id, prev_said = ident, said
+        sides.append(per)
+    win, rule = z["train.win"], z["train.rule"]
+    own = win[:, W]
+    seen = {}
+    key, m = np.unique(own.astype(np.int64) * 64 + rule, return_counts=True)
+    for a, b in zip(key, m):
+        seen.setdefault(int(a) // 64, {})[int(a) % 64] = int(b)
+    return cand, kana, trust, sides, seen
+
+
+def merge(D, w, other, price):
+    """rows of D that decide alike get one state; then the nearly alike, the lightest first. w: weight of a row; other: of a column"""
+    _, first, of = np.unique(D, axis=0, return_index=True, return_inverse=True)
+    of = of.reshape(-1)
+    size, X = np.bincount(of, w), D[first]
+    _, cf, cof = np.unique(X, axis=1, return_index=True, return_inverse=True)  # columns alike count as one
+    X, col = X[:, cf], np.bincount(cof.reshape(-1), other).astype(np.float32)
+    alive, to = np.ones(len(X), bool), np.arange(len(X))
+    if len(X) > 1:
+        same = np.zeros((len(X), len(X)), np.float32)
+        for v in np.unique(X):
+            a = (X == v).astype(np.float32)
+            same += (a * col) @ a.T
+        differ = col.sum() - same
+        np.fill_diagonal(differ, np.inf)
+        for i in np.argsort(size):
+            if alive.sum() == 1:
+                break
+            j = int(np.where(alive, differ[i], np.inf).argmin())
+            cost = max(0.0, float(differ[i, j])) * size[i]
+            if cost > price and alive.sum() <= MAXS:
+                continue  # a heavier one may still be cheap to move
+            alive[i], to[i] = False, j
+            size[j] += size[i]
+        while (to[to] != to).any():
+            to = to[to]
+    ids = {int(j): n for n, j in enumerate(np.flatnonzero(alive))}
+    return np.array([ids[int(to[x])] for x in of]), np.flatnonzero(alive), first
+
+
+def one(k):
+    cand, kana, trust, sides, seen, t, tol = G
+    q = cand[k]
+    slots = np.flatnonzero(q >= 0)
+    fine = np.array([kana[q[s]] not in ("~", "?") and "/" not in kana[q[s]] for s in slots])
+    rules = [r for r in seen.get(k, {}) if r <= LAST and (r == LAST or fine[r])]
+    if len(slots) < 1 or not rules or k not in sides[0] or k not in sides[1]:
+        return k, None
+    nodes, vec, back, w, tops = [], [], [], [], []
+    for side in (0, 1):
+        ns = sides[side][k]
+        u, inv = np.unique(np.array([v[slots] for _, v, _ in ns]), axis=0, return_inverse=True)
+        nodes.append(ns), tops.append((np.array([v[slots] for _, v, _ in ns]) == 0).any(0)), vec.append(u), back.append(inv.reshape(-1))
+        # a context's weight is what is left after the longer ones took theirs
+        left = {c: n for c, _, n in ns}
+        for c, _, n in sorted(ns, key=lambda x: -len(x[0])):
+            for d in range(len(c) - 1, -1, -1):
+                if c[:d] in left:
+                    left[c[:d]] -= n
+                    break
+        w.append(np.bincount(back[-1], [max(left[c], 0.1) for c, _, _ in ns], len(u)))
+    A, B = vec
+    use = tops[0] | tops[1]  # readings that are some context's favourite
+    for r in rules:
+        if r < LAST:
+            use[slots == r] = True
+    sl_of = slots[use]
+    fine = fine[use]
+    A, B = A[:, use].astype(np.float32) * STEP, B[:, use].astype(np.float32) * STEP
+    D = np.empty((len(A), len(B), len(rules)), np.int8)
+    for a in range(0, len(A), 200):
+        for n, r in enumerate(rules):
+            s = A[a : a + 200, None] + B[None]
+            if r < LAST:
+                s[..., sl_of == r] += trust[q[r]]
+            s -= s.max(-1, keepdims=True)
+            j = s.argmax(-1)
+            sure = 1 / np.exp(s).sum(-1)
+            D[a : a + 200, :, n] = np.where((sure > t) & fine[j] & (sl_of[j] != r), sl_of[j], KEEP)
+    if (D == KEEP).all():
+        return k, None
+    share = np.array([seen[k][r] for r in rules], np.float32)
+    share /= share.sum()
+    wl, wr = w[0] / w[0].sum() * sum(seen[k].values()), w[1] / w[1].sum()  # in training places
+    sl, keepl, firstl = merge(D.reshape(len(A), -1), wl, np.outer(wr, share).reshape(-1), tol)
+    D2 = D[firstl[keepl]]
+    sr, keepr, firstr = merge(D2.transpose(1, 0, 2).reshape(len(B), -1), wr, np.outer(np.bincount(sl, wl), share).reshape(-1), tol)
+    D3 = D2[:, firstr[keepr]]
+    D3 = np.where(np.einsum("a,b,r->abr", np.bincount(sl, wl), np.bincount(sr, wr), share) < tol / 20, KEEP, D3)
+    if (D3 == KEEP).all():
+        return k, None
+    contexts = []
+    gone = [(D3 == KEEP).all((1, 2)), (D3 == KEEP).all((0, 2))]
+    sl, sr = (np.where(g[x], 0, np.cumsum(~g)[x]) for g, x in zip(gone, (sl, sr)))  # 0: a state without answers
+    for ns, inv, state in ((nodes[0], back[0], sl), (nodes[1], back[1], sr)):
+        st = {c: int(state[i]) for (c, _, _), i in zip(ns, inv)}
+        out = []  # (context, state when nothing stands beyond it, state otherwise)
+        for c in sorted(st, key=len):
+            if 0 in c:
+                continue
+            more = st[c]
+            exact = st.get(c + (0,), more) if len(c) <= 1 else more
+            if c:
+                up = next(m for d in range(len(c) - 1, -1, -1) for x, _, m in [held.get(c[:d], (0, 0, None))] if m is not None)
+                if exact == more == up:
+                    continue
+            else:
+                held = {}
+            held[c] = (c, exact, more)
+            out.append((c, exact, more))
+        contexts.append(out)
+    num = [np.cumsum(~g) for g in gone]
+    answers = [(rules[r], int(num[0][a]), int(num[1][b]), int(D3[a, b, r])) for a, b, r in zip(*np.nonzero(D3 != KEEP))]
+    return k, (contexts[0], contexts[1], answers, int(num[0][-1]) + 1, int(num[1][-1]) + 1)
+
+
+def play(table, win, rule):
+    """what the table says, place by place"""
+    out = rule.copy()
+    look = {k: ({c: (e, m) for c, e, m in v[0]}, {c: (e, m) for c, e, m in v[1]}, {(r, a, b): j for r, a, b, j in v[2]}) for k, v in table.items()}
+    for n, (x, r) in enumerate(zip(win.tolist(), rule.tolist())):
+        v = look.get(x[W])
+        if v is None:
+            continue
+        st = []
+        for side, near in ((0, x[W - 1 :: -1]), (1, x[W + 1 :])):
+            near = tuple(near)
+            d = next(d for d in range(W, -1, -1) if near[:d] in v[side] and 0 not in near[:d])
+            e, m = v[side][near[:d]]
+            st.append(e if d < W and near[d] == 0 else m)
+        out[n] = v[2].get((r, *st), r)
+    return out
+
+
+if __name__ == "__main__":
+    base, places, model, cache, out, spec, t, tol, *more = sys.argv[1:]
+    kept = f"{cache}.{spec.replace(':', '-')}.{os.path.basename(model)}.pkl"
+    if not os.path.exists(kept):
+        pickle.dump(load_all(base, places, model, cache, spec), open(kept, "wb"))
+    cand, kana, trust, sides, seen = pickle.load(open(kept, "rb"))
+    LAST = cand.shape[1]
+    t0 = time.time()
+    G = (cand, kana, trust, sides, seen, float(t), float(tol))
+    order = sorted(set(sides[0]) & set(sides[1]), key=lambda k: -len(sides[0][k]) * len(sides[1][k]))
+    with mp.get_context("fork").Pool(int(more[0]) if more else 4) as pool:
+        table = {k: v for k, v in pool.imap_unordered(one, order, chunksize=1) if v}
+    chars = [str(c) for c in np.load(base)["chars"]]
+    print(f"{time.time() - t0:.0f}s")
+    rows = [sum(len(v[s]) for v in table.values()) for s in (0, 1)]
+    states = [max(v[3 + s] for v in table.values()) for s in (0, 1)]
+    print(f"{spec}, t {t}, price {tol}: {len(table)} kanji; {rows[0]} + {rows[1]} contexts, {sum(len(v[2]) for v in table.values())} answers; at most {states} states, "
+          f"mean {np.mean([v[3] for v in table.values()]):.0f} and {np.mean([v[4] for v in table.values()]):.0f}", flush=True)  # fmt: skip
+    pickle.dump({"table": table, "cand": cand, "kana": kana, "chars": chars}, open(out, "wb"))
+    z = np.load(places)
+    TOP = LAST
+    for n in ("web", "news", "novels"):
+        cells = []
+        for v in (0, 1):
+            at = np.flatnonzero(z[n + ".view"] == v)[:60000]
+            y, r = z[n + ".y"][at], z[n + ".rule"][at]
+            g = play(table, z[n + ".win"][at], r)
+            cells.append(f"{np.mean(r == y):.2%} / {np.mean((r != y) & (r != TOP)):.2%} -> {np.mean(g == y):.2%} / {np.mean((g != y) & (g != TOP)):.2%}")
+        print(f"   {n:7} right / wrong: whole line {cells[0]}; Chromium {cells[1]}", flush=True)
