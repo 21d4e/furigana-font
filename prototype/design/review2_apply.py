@@ -27,9 +27,9 @@ def one(job):
     at_places, everywhere, looked, told = {}, {}, {}, []
     for line in open(__file__.rsplit("/", 1)[0] + "/review2_looked_up.txt", encoding="utf-8"):
         if line[0] == "!":
-            w, near, rs = line[1:].rstrip("\n").split("|")
-            told.append((w, near, rs.split()))
-            assert len(w) == len(told[-1][2])
+            w, near, rs, right = (line[1:].rstrip("\n") + "|").split("|")[:4]
+            told.append((w, near, rs.split(), right or w))
+            assert len(w) == len(told[-1][2]) == len(told[-1][3])
         elif line[0] != "#":
             w, r, o, a, near = line.rstrip("\n").split("|")
             looked.setdefault((w, r, o), []).append(({"=": "keep", ">": "fix", "~": "vary"}[a[0]], a[1:], near))
@@ -107,12 +107,13 @@ def one(job):
                 end, changed = b, True
                 stat[v + " " + kind] += 1
                 what[v + look, w, r, to] += 1
-            for w, near, rs in told:
+            for w, near, rs, right in told:
                 a = text.find(w) if near in text else -1
                 while a >= 0:
                     for i, x in enumerate(rs, a):
                         if x != "-":
                             labels[i] = x
+                    text = d["t"] = text[:a] + right + text[a + len(w) :]
                     changed = True
                     stat["told"] += 1
                     what["told", w, near, " ".join(rs)] += 1

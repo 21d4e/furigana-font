@@ -44,13 +44,13 @@
 令外官|りょうげかん|りょうげのかん|>りょうげのかん|
 河|かわ|か|>か|
 維|ゆい|い|>い|
-# Told by the reviewer afterwards.  !words|text also in the sentence|a reading for each character (- as it is, ? show nothing)
+# Told by the reviewer afterwards.  !words|text also in the sentence|a reading for each character (- as it is, ? show nothing)|the right characters, if the text has them wrong
 !南向発電所||みな かた - - -
 !南向ダム||みな かた - -
 !万州||ばん -
 !先台車||せん - -
 !尉瑾||うつ きん
-!西源寺本||せい げん ? ぼん
+!西源寺本||せい げん いん ぼん|西源院本
 !唐名|向国珍|から な
 !唐名|向象賢|から な
 !月路奏||つき じ かなで
