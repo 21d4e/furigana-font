@@ -5,6 +5,7 @@ It is a demonstration, not a font for distribution. It needs a [HarfBuzz built w
 
 ![Ruby from HarfBuzz's Wasm shaper](images/ruby.png)
 
+[How the Wasm font works](../README.md#how-the-wasm-font-works) shows the steps in a diagram.
 See [ruby-no-digits.png](images/ruby-no-digits.png) for text with numbers and [ruby-date.png](images/ruby-date.png) for fractions and dates.
 The other pictures in `images/` belong to the [record of the experiments](../docs/wasm-experiments.md) (in Japanese); some show an earlier version that put ruby over digits as well.
 
