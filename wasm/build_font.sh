@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the Wasm font: build/furigana-wasm.ttf, from a released Mecari model.
 # usage:  sh wasm/build_font.sh [models-YYYYMMDD]     (default: the release in analyzer/model.txt)
-# Needs, once, wasm/README.md's 準備: .venv, build/tools and Rust's wasm32-unknown-unknown.
+# Needs, once, the preparation in wasm/README.md: .venv, build/tools and Rust's wasm32-unknown-unknown.
 set -e
 cd "$(dirname "$0")/.."
 TAG=${1:-$(cat analyzer/model.txt)}

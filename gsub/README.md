@@ -1,13 +1,13 @@
-# GSUB 版
+# GSUB font
 
-配布を目指すフォント。まだ入っていない。試作は[ブランチ `claude/vigilant-dirac-xahm93` の `prototype/design/`](https://github.com/21d4e/furigana-font/tree/claude/vigilant-dirac-xahm93/prototype/design) で進めている。
+The font meant for distribution. It is not here yet; the prototype is in [`prototype/design/` on the branch `claude/vigilant-dirac-xahm93`](https://github.com/21d4e/furigana-font/tree/claude/vigilant-dirac-xahm93/prototype/design).
 
-入れるときの置き場所：
+Where things go when it is added:
 
-| 場所 | 中身 |
+| Path | Contents |
 | --- | --- |
-| `gsub/build_font.sh` | フォントを `build/furigana.ttf` に作る |
-| `gsub/check/` | 検査と測定 |
-| `docs/gsub-*.md` | 設計と、測った結果 |
+| `gsub/build_font.sh` | Builds the font as `build/furigana.ttf` |
+| `gsub/check/` | Checks and measurements |
+| `docs/gsub-*.md` | Design and results |
 
-文と辞書の語に読みを付ける先生には、`analyzer/` の `mecari-cli` と `analyzer/check/ask_demo.js` を使う。Wasm 版の `wasm/` には依存させない。
+As the teacher that gives readings to sentences and dictionary words, use `mecari-cli` from `analyzer/` and `analyzer/check/ask_demo.js`. Do not depend on `wasm/`.

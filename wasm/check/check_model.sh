@@ -7,7 +7,7 @@
 # usage:  sh wasm/check/check_model.sh [models-YYYYMMDD]     (default: the newest release)
 #   RUNTIME  where build_runtime.sh put its programs (default build/runtime)
 # Writes what build_font.sh writes. Exits with 1 if a check fails, after running the others.
-# Needs build_font.sh's 準備, build_runtime.sh run once, node with playwright, and uharfbuzz in .venv.
+# Needs build_font.sh's preparation, build_runtime.sh run once, node with playwright, and uharfbuzz in .venv.
 set -e
 cd "$(dirname "$0")/../.."
 export PY=.venv/bin/python CLI=analyzer/target/release/mecari-cli W=build/check MODEL=build/analyzer-model.bin

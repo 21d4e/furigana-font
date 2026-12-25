@@ -1,36 +1,47 @@
 # furigana-font
 
-日本語の文の漢字に、ふりがなを表示するフォント。文に手を加えなくても、フォントを選ぶだけで読みが出ることを目指している。
+Fonts that show furigana (readings) above the kanji in Japanese text. The aim is that choosing the font is enough: the text itself needs no markup.
 
-![Wasm 版の見本](wasm/images/ruby.png)
+![The Wasm font](wasm/images/ruby.png)
 
-## 2 つのフォント
+## Two fonts
 
-読みの付け方が違う 2 つのフォントを、別々に作る。1 つのフォントに両方の仕組みは入れない。
+There are two separate fonts, which find the readings in different ways. The two methods are never combined in one font.
 
-| | Wasm 版 | GSUB 版 |
+| | Wasm font | GSUB font |
 | --- | --- | --- |
-| 状態 | **ある**（[wasm/](wasm/README.md)） | **まだ入っていない**（[gsub/](gsub/README.md)）。別のブランチで試作中 |
-| 役目 | 実演用 | 配布を目指すフォント |
-| 仕組み | 読みを決めるモデル（[Mecari](https://github.com/google/mecari)）を、フォントの中の Wasm で動かす | 読みを決める規則を、フォントの GSUB に入れる |
-| 動く所 | Wasm シェイパーを有効にしてビルドした HarfBuzz だけ。ふつうのブラウザでは動かない | ふつうのブラウザ |
+| Status | **Available** ([wasm/](wasm/README.md)) | **Not here yet** ([gsub/](gsub/README.md)); a prototype is in progress on another branch |
+| Purpose | Demonstration | Meant for distribution |
+| How it works | Runs the model that decides the readings ([Mecari](https://github.com/google/mecari)) as WebAssembly inside the font | Holds the rules that decide the readings in the font's GSUB table |
+| Where it works | Only with a HarfBuzz built with the Wasm shaper; not in ordinary browsers | Ordinary browsers |
 
-## フォルダ
+## Trying the Wasm font
 
-| 場所 | 中身 |
+1. Build the font: [Building the font](wasm/README.md#building-the-font).
+2. Build a HarfBuzz with the Wasm shaper, which is off by default: [Enabling the Wasm shaper in HarfBuzz](wasm/README.md#enabling-the-wasm-shaper-in-harfbuzz).
+3. Draw some text:
+
+   ```bash
+   build/harfbuzz/bin/hb-view --font-size=64 --margin=48,16,16,16 -o build/out.png \
+     build/furigana-wasm.ttf '今日は東京で美味しい寿司を食べた。'
+   ```
+
+## Folders
+
+| Path | Contents |
 | --- | --- |
-| [analyzer/](analyzer/README.md) | Mecari のモデルで文を語に区切り、読みを付ける解析器（Rust）と、そのモデルの変換。2 つのフォントで共用する。Wasm 版はフォントに入れ、GSUB 版は規則を作るときの先生に使う |
-| [wasm/](wasm/README.md) | Wasm 版のフォントと、その検査 |
-| [gsub/](gsub/README.md) | GSUB 版の場所。まだ空 |
-| [docs/](docs) | 調べたことと測った結果 |
-| `build/` | ダウンロードしたものと、作ったフォント。Git には入れない |
+| [analyzer/](analyzer/README.md) | The analyzer (Rust) that splits text into words and gives their readings with Mecari's model, and the converter for that model. Shared by both fonts: the Wasm font contains it, and the GSUB font uses it as the teacher its rules are made from |
+| [wasm/](wasm/README.md) | The Wasm font and its checks |
+| [gsub/](gsub/README.md) | The place for the GSUB font; still empty |
+| [docs/](docs) | Research and measurements (in Japanese) |
+| `build/` | Downloads and built fonts; not in Git |
 
-どちらのフォントも、`<フォルダ>/build_font.sh` で作り、`<フォルダ>/check/` で検査する形にそろえる。
+Both fonts are to follow the same layout: `<folder>/build_font.sh` builds the font, and `<folder>/check/` checks it.
 
-## ライセンス
+## License
 
-- このリポジトリ全体のライセンスは、まだ決めていない。
-- `analyzer/` は、Mecari（Copyright Google LLC、Apache License 2.0）のプログラムを Rust に書き直したもの。全文は [analyzer/LICENSE](analyzer/LICENSE)。
-  一部は FarmHash（MIT）から写した（[analyzer/LICENSE-farmhash](analyzer/LICENSE-farmhash)）。
-- 作ったフォントには、さわらび明朝（SIL Open Font License 1.1）と、Mecari のモデル（Apache License 2.0）が入る。Wasm 版には、ICU の Unicode の表（Unicode License）と、
-  Rust のライブラリ（talc など、MIT）も入る。フォントを配るときは、これらの表示を付ける。
+- No license has been chosen yet for the repository as a whole.
+- `analyzer/` is a rewrite in Rust of parts of Mecari (Copyright Google LLC, Apache License 2.0); see [analyzer/LICENSE](analyzer/LICENSE).
+  One part comes from FarmHash (MIT); see [analyzer/LICENSE-farmhash](analyzer/LICENSE-farmhash).
+- The built fonts contain Sawarabi Mincho (SIL Open Font License 1.1) and Mecari's model (Apache License 2.0). The Wasm font also contains
+  Unicode tables from ICU (Unicode License) and Rust libraries (talc and others, MIT). Include these notices when you distribute a font.
