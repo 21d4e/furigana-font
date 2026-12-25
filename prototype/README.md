@@ -14,13 +14,13 @@ node shot.js                                                          # Chromium
 
 ## GSUB 版のフォント（いまの既定）
 
-ふつうの文（Tatoeba、Wikipedia）と語（JMdict、SudachiDict）で学んだ規則に、地名・人名を足したもの。仕組みと成績は [design-stateful.md](../docs/design-stateful.md)。
+ふつうの文（Tatoeba、Wikipedia、ウェブ、青空文庫の小説。怪しい読みは人が確かめた）と語（JMdict、SudachiDict、Mozc）で学んだ規則に、地名・人名を足したもの。仕組みと成績は [design-stateful.md](../docs/design-stateful.md)。
 すべて `prototype/` で実行する。`build/` は Git に入れていない。
 
 ```bash
-sh design/build_font.sh                    # build/furigana.ttf と .woff2。約 30 分、メモリ 12 GB
+sh design/build_font.sh                    # build/furigana.ttf と .woff2。約 70 分、メモリ 7 GB
 NAMES= sh design/build_font.sh build/small.ttf   # 地名・人名なし
-WIKI= sh design/build_font.sh build/tatoeba.ttf  # Wikipedia の文なし
+WIKI= sh design/build_font.sh build/tatoeba.ttf  # Tatoeba の文だけ
 ```
 
 入力の作り方（一度だけ）。`mecari-cli` と `build/mecari-rs.bin` は [mecari-rs の README](feasibility/wasm/mecari-rs/README.md) の手順で作る。
@@ -59,19 +59,22 @@ PYTHONPATH=design:feasibility/distill .venv/bin/python design/genre_text.py aozo
 PYTHONPATH=design .venv/bin/python design/genre_text.py sites 108 6000 build/genre $T
 for p in news-pud news-gsd novels news-sites web-novels; do $CLI build/mecari-rs.bin build/genre/$p.txt > build/genre/$p.rs.jsonl; .venv/bin/python design/other_text.py label build/labelled.jsonl jamdict.db build/genre/$p; done
 
-# 小説を学習に足す（試作）。試験に使う作品と、試験の作家の 5 人に 1 人は使わない。本のルビで Mecari の読みを直し、当て読みは使わない
+# 小説を学習に足す。試験に使う作品と、試験の作家の 5 人に 1 人は使わない。本のルビで Mecari の読みを直し、当て読みは使わない
 .venv/bin/python design/novel_train.py pick AOZORA jamdict.db build/genre/novels 120000 build/novel-train $T
 $CLI build/mecari-rs.bin build/novel-train.txt > build/novel-train.rs.jsonl
 .venv/bin/python design/other_text.py label build/labelled.jsonl jamdict.db build/novel-train
 .venv/bin/python design/novel_train.py blend jamdict.db build/labelled.jsonl build/novel-train build/novel-taught.jsonl
-WIKI="build/wikipedia.jsonl build/novel-taught.jsonl" sh design/build_font.sh build/novel.ttf
 
 # 怪しい読みを探し、人が決めた答え（design/review_answers.json）を学習データの写しに反映する
 .venv/bin/python design/doubtful.py jamdict.db build/doubtful.json tatoeba=build/labelled.jsonl wikipedia=build/wikipedia.jsonl web=build/cc.jsonl web-words=build/cc-words.jsonl novels=build/novel-taught.jsonl -- build/web build/wiki build/genre/news-pud build/genre/news-gsd
 .venv/bin/python design/review_page.py build/doubtful.json design/review_advice.txt build/review.json
 mkdir -p build/clean
 .venv/bin/python design/review_apply.py jamdict.db build/doubtful.json build/review.json design/review_answers.json build/labelled.jsonl=build/clean/labelled.jsonl build/wikipedia.jsonl=build/clean/wikipedia.jsonl build/cc.jsonl=build/clean/cc.jsonl build/novel-taught.jsonl=build/clean/novel-taught.jsonl
-TALK=build/clean/labelled.jsonl WIKI="build/clean/wikipedia.jsonl build/clean/cc.jsonl" sh design/build_font.sh build/clean.ttf
+
+# 2 回目と 3 回目の確認。review2.json、suspects.json、review3.json は、別のフォントとネットが疑った箇所（design-stateful.md の 50）で、作り直しに手間がかかるので書庫に入れてある
+mkdir -p build/clean3 build/clean5
+.venv/bin/python design/review2_apply.py jamdict.db build/review2.json design/review2_answers.json build/suspects.json $(for x in labelled wikipedia cc novel-taught; do echo build/clean/$x.jsonl=build/clean3/$x.jsonl; done)
+.venv/bin/python design/review3_apply.py jamdict.db build/review3.json design/review3_answers.json $(for x in labelled wikipedia cc novel-taught; do echo build/clean3/$x.jsonl=build/clean5/$x.jsonl; done)
 
 # 合わせる
 .venv/bin/python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/words-jc.jsonl build/words-jcn.jsonl build/sudachi-units.txt
