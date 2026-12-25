@@ -2,14 +2,14 @@
 
 usage: side_layer.py base.ttf table.pkl out-base.ttf      (then ruby_layout.py, as without this step)
 
-Kanji in the table get two more invisible cells after their own, one for each side. A cell starts as state 0, which has no answers, so state 0 is not written.
+Kanji in the table get two more invisible cells after their own, one for each side. A cell starts as state 0, so state 0 is not written (side_quiet.py makes it the most frequent one).
   SIDE    right after the cells are made, when every character still has its first glyph. The character beside the kanji picks one of GROUPS
           lookups; in that, the longest context of the kanji that fits writes the kanji's state into the cell. No fit: the kanji's own state.
           Where it matters that nothing stands beyond the context, the state for that is written first, and another over it if there is more text.
   ANSWER  after all rules (SPREAD and PAIR too): kanji with this reading + left state + right state -> the kanji with another reading.
           PAIR runs once more behind it.
 With a table of side_gtable.py (groups of alike characters) SIDE tries, in this order: two characters, two groups, one character, one group;
-the group of the character beside the kanji picks the lookup for the last two.
+the group of the character beside the kanji picks the lookup for the last two. (One lookup with everything, without that choice, was slower even for a small table.)
 Lookups run in the order of their numbers, so SIDE goes in front, and all other numbers move up.
 """
 
