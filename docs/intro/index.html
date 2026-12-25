@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ふりがなフォントの紹介</title>
+<meta name="claude:search" content="漢字にふりがなが付く日本語フォントの紹介ページ。原稿用紙に書いた例文で表示を見せ、読みを選ぶ仕組みを 3 つの絵で説明し、できることと苦手なことをまとめる。ルビフォントのランディングページ。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a2030);--ink:light-dark(#22242c,#f3f1e8);--soft:light-dark(#5d6070,#b9bccb);--sun:light-dark(#ffd535,#f2c521);--red:#d9331f;--grid:#e98a76;--sky:light-dark(#dff1fb,#22334a);--mark:light-dark(#d9331f,#ff8a73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;font-weight:500;overflow-x:clip}
+section,header,footer{padding-block:clamp(36px,6vw,80px);padding-inline:max(5vw,16px)}
+section>*,header>*,footer>*{max-width:1080px;margin-inline:auto}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:clamp(34px,6.2vw,52px);line-height:1.2;font-weight:900;margin-bottom:14px}
+h2{font-size:clamp(26px,4vw,36px);line-height:1.3;font-weight:900;margin-bottom:12px}
+h3{font-size:20px;line-height:1.4;font-weight:900;margin-bottom:6px}
+.nb{display:inline-block}
+section>p,header>p,footer>p{max-width:38em;margin-inline:max(0px,calc((100% - 1080px)/2)) auto}
+header{background:var(--sun);color:#22242c;padding-bottom:0}
+.paper{background:#fff;color:#22242c;margin-top:30px;padding:clamp(18px,3vw,34px);padding-bottom:clamp(26px,4vw,48px);border-radius:4px 4px 0 0;box-shadow:0 -2px 0 rgba(0,0,0,.08),0 10px 0 #fff}
+.row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border-left:1.5px solid var(--grid);margin-top:10px}
+.row div{border:1.5px solid var(--grid);border-left:0;position:relative}
+.row i{display:block;height:1.55em;border-bottom:1px solid var(--grid);font:600 clamp(10.5px,2.1vw,21px)/1.55 "Klee One",serif;color:var(--red);text-align:center;font-style:normal;white-space:nowrap}
+.row b{display:grid;place-items:center;aspect-ratio:1;font:600 clamp(26px,6.6vw,72px)/1 "Klee One",serif}
+.sky{background:var(--sky)}
+.same{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:20px 40px;align-items:center;margin-top:26px}
+.big{background:var(--sun);color:#22242c;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;font:600 clamp(110px,18vw,190px)/1 "Klee One",serif;max-width:290px;width:100%;justify-self:center}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
+.words div{text-align:center;font:600 clamp(28px,5.6vw,50px)/1.9 "Klee One",serif;white-space:nowrap}
+rt{color:var(--mark);font-size:.4em;font-weight:600}
+@media(max-width:640px){.same{grid-template-columns:1fr}.big{max-width:170px;font-size:100px}}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 32px;margin-top:28px}
+.how svg{display:block;width:100%;height:auto;margin-bottom:14px;font-family:"Klee One",serif}
+.how p{margin:0;font-size:16px}
+@media(max-width:760px){.how{grid-template-columns:1fr}.how svg{max-width:340px}}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px;margin-top:34px;margin-bottom:0;border-top:3px solid var(--sun);padding-top:20px}
+.nums dt{font-size:15px;color:var(--soft);line-height:1.5}.nums dd{margin:0;font-size:clamp(23px,4.6vw,46px);font-weight:900;line-height:1.2;white-space:nowrap}
+.bar{display:flex;height:64px;margin-top:22px;border-radius:6px;overflow:hidden}
+.bar span{display:block}.bar .ok{background:var(--sun);color:#22242c;font-weight:900;font-size:22px;padding:14px 18px;white-space:nowrap}
+.key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px 18px;margin-top:10px;font-size:15px;line-height:1.5}
+.key b{display:block;font-size:22px;font-weight:900}
+.src{font-size:14px;color:var(--soft);margin-top:12px}
+.weak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 32px;margin-top:30px}
+.weak p{margin:0;font-size:16px}
+@media(max-width:760px){.weak{grid-template-columns:1fr}}
+footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}footer p{margin-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="nb">漢字に、</span><span class="nb">ふりがなが付く</span><span class="nb">フォント</span></h1>
+  <p>文字に当てるだけで、読みが漢字の上に出ます。前後の字を見て、読み方も選びます。</p>
+  <div class="paper" role="img" aria-label="原稿用紙に「明日は友達と図書館で本を読みます。」と書かれ、明日にあした、友達にともだち、図書館にとしょかん、本にほん、読によ、とふりがなが付いている。"><div id="paper"></div></div>
+</header>
+
+<section class="txt">
+  <h2><span class="nb">同じ「人」でも、</span><span class="nb">読みを変えます</span></h2>
+  <p>漢字の読みは、となりの字で変わります。このフォントは、となりの字を見て字の形を取り替えます。</p>
+  <div class="same">
+    <div class="big">人</div>
+    <div class="words">
+      <div><ruby>人<rt>ひと</rt></ruby></div>
+      <div><ruby>三人<rt>さんにん</rt></ruby></div>
+      <div><ruby>一人<rt>ひとり</rt></ruby></div>
+      <div><ruby>大人<rt>おとな</rt></ruby></div>
+      <div><ruby>人気<rt>にんき</rt></ruby></div>
+      <div><ruby>日本人<rt>にほんじん</rt></ruby></div>
+    </div>
+  </div>
+</section>
+
+<section class="sky txt">
+  <h2>フォントだけで動きます</h2>
+  <p>読みの選び方は、すべてフォントの中に入っています。使うときに、AI も、通信も、専用のアプリも要りません。</p>
+  <div class="how">
+    <div>
+      <svg viewBox="0 0 300 170" role="img" aria-label="ふりがなの違う「人」の字形が 3 枚並ぶ"><g id="a"></g></svg>
+      <h3>読みごとに、字を用意する</h3><p>「人」なら「ひと」「にん」「じん」のように、ふりがな付きの字を読みの数だけ持っています。</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 300 170" role="img" aria-label="「三人」の「人」が、左となりの「三」を見ている"><g id="b"></g></svg>
+      <h3>となりの字を見る</h3><p>「三のうしろの人は、にん」といった規則が約 63 万本あり、合うものを探します。</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 300 170" role="img" aria-label="「人」が、にんと書かれた字に取り替わる"><g id="c"></g></svg>
+      <h3>合う字に取り替える</h3><p>変わるのは見た目だけです。もとの文字は、そのまま残ります。</p>
+    </div>
+  </div>
+  <dl class="nums">
+    <div><dt>読みを選ぶ規則</dt><dd>約 63 万本</dd></div>
+    <div><dt>ふりがなが付く漢字</dt><dd>3,277 字</dd></div>
+    <div><dt>ウェブ用の大きさ</dt><dd>5.04 MB</dd></div>
+  </dl>
+</section>
+
+<section class="txt">
+  <h2><span class="nb">迷ったら、</span><span class="nb">ふりがなを付けません</span></h2>
+  <p>誤った読みを見せるより、何も付けないほうを選びます。ウェブの文で、人が付けた読みと比べた結果です。</p>
+  <div class="bar" role="img" aria-label="正しい 約 9 割、ふりがななし 6.7%、誤り 2.6%"><span class="ok" style="width:90.7%">正しい</span><span style="width:6.7%;background:light-dark(#c9cddb,#56607a)"></span><span style="width:2.6%;background:var(--mark)"></span></div>
+  <div class="key"><div><b>約 9 割</b>正しい</div><div><b>6.7%</b>ふりがななし</div><div><b>2.6%</b>誤り</div></div>
+  <p class="src">漢字を含む語で数えた値。Chrome のもとになっている Chromium の文字の渡し方で測りました。</p>
+  <div class="weak">
+    <div><h3>送りがなで決まる読み</h3><p>Chrome などでは、漢字とかなが別々にフォントへ渡されます。「行った」の「行」のような字には、ふりがなが付かないことがあります。</p></div>
+    <div><h3>珍しい名前</h3><p>地名や人名は、同じ字でも読みがいくつもあります。間違えることも、付かないこともあります。</p></div>
+    <div><h3>文の意味で決まる読み</h3><p>見るのは近くの字だけです。離れた言葉から読みを決めることはできません。</p></div>
+  </div>
+</section>
+
+<footer>
+  <h2>いまは試作です</h2>
+  <p>まだ配布していません。学習に使った文と辞書のライセンスを確かめているところです。字の形は、さわらび明朝をもとにしています。このページの例は、試作のフォントで出した読みを、別の書体で書き写したものです。</p>
+</footer>
+<script>
+{
+const L=[[['明','あ'],['日','した'],['は'],['友','とも'],['達','だち'],['と'],['図','と'],['書','しょ'],['館','かん']],[['で'],['本','ほん'],['を'],['読','よ'],['み'],['ま'],['す'],['。'],['']]];
+document.getElementById('paper').innerHTML=L.map(r=>`<div class="row">${r.map(([c,y])=>`<div><i>${y||''}</i><b>${c}</b></div>`).join('')}</div>`).join('');
+const card=(x,y,c,r,hot)=>`<g><rect x="${x}" y="${y}" width="82" height="112" rx="6" fill="#fff" stroke="${hot?'#d9331f':'#22242c'}" stroke-width="${hot?4:2}"/><text x="${x+41}" y="${y+27}" text-anchor="middle" font-size="19" font-weight="600" fill="#d9331f">${r}</text><text x="${x+41}" y="${y+92}" text-anchor="middle" font-size="60" font-weight="600" fill="#22242c">${c}</text></g>`;
+const head=(x,y,d)=>`<path d="M${x} ${y}l${-12*d} -8v16z" fill="var(--mark)"/>`;
+document.getElementById('a').innerHTML=card(12,30,'人','ひと')+card(109,30,'人','にん')+card(206,30,'人','じん');
+document.getElementById('b').innerHTML=card(56,44,'三','さん')+card(162,44,'人','？',1)+'<path d="M203 38C190 6 118 6 104 30" fill="none" stroke="var(--mark)" stroke-width="4" stroke-linecap="round"/><path d="M97 40l2 -17l14 9z" fill="var(--mark)"/>';
+document.getElementById('c').innerHTML=card(24,30,'人','ひと')+`<path d="M122 86H164" stroke="var(--mark)" stroke-width="4" stroke-linecap="round"/>${head(178,86,1)}`+card(194,30,'人','にん',1);
+}
+</script>
+</body>
+</html>
