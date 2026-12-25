@@ -24,9 +24,13 @@ def one(job):
     db, review, answers, suspects, pair = job
     src, out = pair.split("=")
     said = json.load(open(answers, encoding="utf-8"))["a"]
-    at_places, everywhere, looked = {}, {}, {}
+    at_places, everywhere, looked, told = {}, {}, {}, []
     for line in open(__file__.rsplit("/", 1)[0] + "/review2_looked_up.txt", encoding="utf-8"):
-        if line[0] != "#":
+        if line[0] == "!":
+            w, near, rs = line[1:].rstrip("\n").split("|")
+            told.append((w, near, rs.split()))
+            assert len(w) == len(told[-1][2])
+        elif line[0] != "#":
             w, r, o, a, near = line.rstrip("\n").split("|")
             looked.setdefault((w, r, o), []).append(({"=": "keep", ">": "fix", "~": "vary"}[a[0]], a[1:], near))
     for x in json.load(open(review, encoding="utf-8"))["rows"]:
@@ -103,6 +107,16 @@ def one(job):
                 end, changed = b, True
                 stat[v + " " + kind] += 1
                 what[v + look, w, r, to] += 1
+            for w, near, rs in told:
+                a = text.find(w) if near in text else -1
+                while a >= 0:
+                    for i, x in enumerate(rs, a):
+                        if x != "-":
+                            labels[i] = x
+                    changed = True
+                    stat["told"] += 1
+                    what["told", w, near, " ".join(rs)] += 1
+                    a = text.find(w, a + len(w))
             stat["sentences changed"] += changed
             starts, i = set(), 0
             for base, _, s in d["s"]:
@@ -121,5 +135,5 @@ if __name__ == "__main__":
         for out, stat, what in pool.map(one, [(*sys.argv[1:5], p) for p in sys.argv[5:]]):
             print(out, dict(stat))
             total += what
-    for v in ("fix looked up", "vary looked up", "fix", "vary", "left"):
+    for v in ("told", "fix looked up", "vary looked up", "fix", "vary", "left"):
         print(v, " ".join(f"{w}({r}{'→' + t if t else ''}){n}" for (k, w, r, t), n in total.most_common() if k == v)[:2200])
