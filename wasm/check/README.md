@@ -1,60 +1,61 @@
-# モデルの入れ替えと検査
+# Replacing the model, and the checks
 
-保守するのは解析器だけで、Mecari の更新にはモデルの入れ替えで追いつく。読みの良し悪しはモデルの責務として、ここでは調べない。
-調べるのは、解析器が本家のプログラムから遅れていないかと、文字に誤りがないか。
+Only the analyzer is maintained; Mecari's updates are followed by replacing the model. Whether a reading is good is the model's business and is not checked here.
+What is checked is that the analyzer has not fallen behind Mecari's program, and that there are no mistakes in the letters.
 
-## 準備
+## Preparation
 
-[wasm/README.md](../README.md) の準備に加えて、一度だけ、検査に使う HarfBuzz（Wasm シェイパーつき）と命令数を測る道具を作る。
-git、cmake、ninja、meson、C/C++ のコンパイラが要る。数分かかる。
+In addition to the preparation in [wasm/README.md](../README.md#building-the-font), build once the HarfBuzz (with the Wasm shaper) and the instruction counter that the checks use.
+This needs git, cmake, ninja, meson and a C/C++ compiler, and takes a few minutes.
 
 ```bash
 sh wasm/check/build_runtime.sh
 ```
 
-`build/runtime` に入る（`PREFIX` で変えられる）。公開デモとの比較には、Node.js の Playwright と Chromium も要る。
+It goes into `build/runtime` (`PREFIX` changes that). This HarfBuzz is only for the checks and has no `hb-view`; to try the font by hand, see [Enabling the Wasm shaper in HarfBuzz](../README.md#enabling-the-wasm-shaper-in-harfbuzz).
+The comparison with the public demo also needs Playwright for Node.js and Chromium.
 
-## 検査する
+## Running the checks
 
 ```bash
 sh wasm/check/check_model.sh
 ```
 
-いちばん新しいリリースのモデルで `build/furigana-wasm.ttf` を作って検査する（1 分半ほど）。`models-20261223` のように付けると、そのモデルを使う。
-どれかの検査に落ちると終了コードが 1 になる。
+This builds `build/furigana-wasm.ttf` with the model of the newest release and checks it (about a minute and a half). Add a name such as `models-20261223` to use that model.
+The exit code is 1 if any check fails.
 
-| 検査 | 落ちるとき | すること |
+| Check | Fails when | What to do |
 | --- | --- | --- |
-| 本家のプログラム | `analyzer/check/upstream.txt` のファイルが、写したコミットから変わった。変わったコミットとファイルを出す | 差分を読んで解析器に写し（要らなければそのまま）、`upstream.txt` のコミットを進める |
-| モデルの形式 | モデルに知らない項目があるか、特徴の版が違う。ここで止まる | 解析器を新しい形式に合わせ、`convert.py` の `FIELDS`・`FEATURE_VERSION` を直す |
-| 文字 | 本文が変わった、読みにかな以外が混ざった、漢字からルビが消えた、ルビが違う字や数字・記号・絵文字に載った、ルビがぶつかった | 解析器かフォントの作り方を直す |
-| 公開デモとの一致 | 300 文を 1 文ずつ読ませて、語の区切りか、漢字と数字の語の読みが違う | 解析器が本家と違う動きをしている。直す |
+| Mecari's program | A file in `analyzer/check/upstream.txt` has changed since the commit the analyzer follows. Prints the commits and files | Read the changes, follow them in the analyzer (or leave it, if they do not matter), and move the commit in `upstream.txt` |
+| Model format | The model has fields the analyzer does not know, or another feature version. Stops here | Make the analyzer follow the new format, and update `FIELDS` and `FEATURE_VERSION` in `convert.py` |
+| Letters | The text changed, a reading contains something other than kana, a kanji lost its ruby, ruby is over the wrong characters or over digits, symbols or emoji, or ruby collides | Fix the analyzer or the way the font is made |
+| Public demo | Of 300 sentences read one at a time, words are split differently, or words of kanji and digits read differently | The analyzer does something other than Mecari. Fix it |
 
-デモが別のモデルで動いているときは比べられないので、そう表示して落ちる。
-解析器が使う外部のライブラリ（gloop、subako_nlp、ICU）の変更は見ていない。読みに影響すれば、デモとの比較で気づく。
+If the demo runs another model, the two cannot be compared; the check says so and fails.
+Changes in the libraries Mecari uses (gloop, subako_nlp, ICU) are not watched. If they affect the readings, the comparison with the demo shows it.
 
-## 文の組
+## Sets of sentences
 
-| 組 | 文の数 | 中身 |
+| Set | Sentences | Contents |
 | --- | --- | --- |
-| eval | 1,000 | Tatoeba の文から |
-| num2000 | 2,000 | 数を含む Tatoeba の文 |
-| money900 | 900 | 金額を含む Tatoeba の文すべて（120 字まで） |
-| datetat58 | 58 | 分数・日付の形を含む Tatoeba の文すべて |
-| time1000 | 1,000 | 作った文：時刻、秒、a.m./p.m.、タイムゾーン、時差、範囲、比 |
-| date1000 | 1,000 | 作った文：分数、日付、元号、年の並び |
-| stress | 3,559 | 漢字や記号を並べた文、㍿・㌘ のような組文字、異体字、絵文字、空白、長い文 |
+| eval | 1,000 | Sentences from Tatoeba |
+| num2000 | 2,000 | Tatoeba sentences with numbers |
+| money900 | 900 | Every Tatoeba sentence with an amount of money (up to 120 characters) |
+| datetat58 | 58 | Every Tatoeba sentence with the form of a fraction or date |
+| time1000 | 1,000 | Generated: times, seconds, a.m./p.m., time zones, offsets, ranges, ratios |
+| date1000 | 1,000 | Generated: fractions, dates, eras, lists of years |
+| stress | 3,559 | Rows of kanji and symbols, squared characters such as ㍿ and ㌘, variant forms, emoji, spaces, long sentences |
 
-Tatoeba の文は CC BY 2.0 FR なので、ここには ID（`sets/`）だけを置き、文は Tatoeba の配布物から書き出す。ID は 2026-12-18 の日本語の配布物から取った。
-その後 Tatoeba で消された文は、警告を出して飛ばす。作った文は乱数の種を決めてあるので、毎回同じ文になる。
+Tatoeba's sentences are under CC BY 2.0 FR, so only their IDs are kept here (`sets/`), and the text is taken from Tatoeba's download. The IDs come from the Japanese download of 2026-12-18.
+Sentences deleted from Tatoeba since then are skipped with a warning. The generated sentences use a fixed random seed, so they are always the same.
 
-## 中身
+## Files
 
-| ファイル | 役割 |
+| File | Role |
 | --- | --- |
-| `check_model.sh` | 上の検査をすべて行う |
-| `check_text.py`、`ruby.py` | 整形した結果に、ルビの抜け・ずれ・重なり、本文の崩れがないかを見る |
-| `make_sets.py`、`sets/` | 文の組を書き出す |
-| `build_runtime.sh` | WAMR 2.4.3 と HarfBuzz を、[測った数字](../../docs/wasm-experiments.md)と同じコミットでビルドする |
-| `shape_json.c` | フォントで文を整形し、グリフの並びを出す |
-| `meter.c` | HarfBuzz なしでフォントの Wasm を動かし、ルビの位置、命令数、時間を出す |
+| `check_model.sh` | Runs all the checks above |
+| `check_text.py`, `ruby.py` | Look in the shaped text for ruby that is missing, misplaced or colliding, and for damage to the text |
+| `make_sets.py`, `sets/` | Write out the sets of sentences |
+| `build_runtime.sh` | Builds WAMR 2.4.3 and HarfBuzz at the commits the [measurements](../../docs/wasm-experiments.md) were made with |
+| `shape_json.c` | Shapes sentences with the font and prints the glyphs |
+| `meter.c` | Runs the font's Wasm without HarfBuzz and prints the ruby's positions, instruction counts and time |

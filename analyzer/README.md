@@ -1,22 +1,22 @@
-# 読みの解析器（mecari-rs）
+# Reading analyzer (mecari-rs)
 
-Mecari のモデルで文を語に区切り、読みを付ける解析器。
-[Mecari](https://github.com/google/mecari)の読みの推論の中核を、標準ライブラリなし（`no_std`）の Rust で書き直した。
-Mecari のモデル `mecari_readings.bin` を変換したファイルを使う。フォントには依存しない。
+Splits Japanese text into words and gives their readings, using Mecari's model.
+It is a rewrite of the core of [Mecari](https://github.com/google/mecari)'s reading inference in Rust without the standard library (`no_std`).
+It reads a file converted from Mecari's model `mecari_readings.bin`, and does not depend on any font.
 
-保守するのはこの解析器だけで、Mecari の更新にはモデルの入れ替えで追いつく（[wasm/check/](../wasm/check/README.md)）。
+The analyzer is the only part that needs maintenance: Mecari's updates are followed by replacing the model ([wasm/check/](../wasm/check/README.md)).
 
-## 使い方
+## Usage
 
-リポジトリのいちばん上で実行する。モデルを変換する道具を作る（Linux、一度だけ）：
+Run these at the top of the repository. First build the tools that convert the model (Linux, once):
 
 ```bash
 sudo apt-get install -y libabsl-dev libmarisa-dev libicu-dev
 sh analyzer/tools/build_tools.sh
 ```
 
-モデルを変換する。使うモデルは `model.txt` に書いてある（Mecari の [Releases](https://github.com/google/mecari/releases)）。
-`wasm/build_font.sh` も、これと同じことをする。
+Convert the model. `model.txt` names the one to use, from Mecari's [releases](https://github.com/google/mecari/releases).
+`wasm/build_font.sh` does the same.
 
 ```bash
 TAG=$(cat analyzer/model.txt)
@@ -24,42 +24,41 @@ curl -sSfL -o build/$TAG.bin https://github.com/google/mecari/releases/download/
 python3 analyzer/tools/convert.py build/$TAG.bin build/tools build/analyzer-model.bin
 ```
 
-1 行 1 文のファイルに読みを付ける：
+Give readings to a file with one sentence per line:
 
 ```bash
 (cd analyzer && cargo build --release --features std)
 analyzer/target/release/mecari-cli build/analyzer-model.bin lines.txt > tokens.jsonl
 ```
 
-## 中身
+## Files
 
-| ファイル | 役割 |
+| File | Role |
 | --- | --- |
-| `src/model.rs` | 変換したファイルの区画、flatbuffers の読み取り、Elias-Fano（gloop）、FarmHash32、点数付け（特徴の索引と 8 ビットの重み） |
-| `src/dict.rs` | 辞書（語の一覧から前方一致で候補を引く）、読みの符号の展開 |
-| `src/unicode.rs` | 文字の性質（ICU の表）、Mecari の文字の種類、正規化（NFKC/NFC、置き換え、書き換え） |
-| `src/analyze.rs` | 区切ってよい位置、辞書・数・踊り字・未知語の候補、候補の削除、助数詞の音の変化、特徴と点数、Viterbi |
-| `src/semiotic.rs` | 数の範囲を見つけ（漢数字、桁区切り、小数を含む）、読みを作る（整数、数字の棒読み、小数） |
-| `src/money.rs` | 金額（100円、＄5.25、3.5億ドル、5千〜1万円）。通貨の記号を探し、単位と補助単位で読む |
-| `src/time.rs` | 時刻（19:30、7:15 p.m.、18:00 JST、9:00 UTC+9）と比（3:1）。タイムゾーンの表はモデルの中のものを読む |
-| `src/date.rs` | 分数（1/2、1 1/2、½、1¾）と日付（12/25、2026/12/18、H31.4.30、1990、2000）。「1/2」には分数と日付の両方の候補を足し、どちらにするかは点数で決まる |
-| `src/suffix.rs` | 助数詞の規則（3本 さんぼん、6人 ろくにん、1日 ついたち など）。Mecari の規則の表をそのまま読む |
-| `src/bin/cli.rs` | 1 行 1 文を解析して JSON で出す（`--features std`）。`DEBUG=1` で候補と特徴も出す |
-| `tools/convert.py` | Mecari のモデルを変換する。知らない形式のモデルなら止まる |
-| `tools/dump_dict.cc`, `tools/dump_trie.cc`, `tools/gen_unicode.cc`, `tools/build_tools.sh` | 変換に使う道具（Mecari の辞書、特徴の目印の語と通貨・タイムゾーンの記号、ICU の表を書き出す） |
-| `check/check_upstream.py`, `check/upstream.txt` | Mecari のプログラムのうち、解析器が写した所が変わっていないかを見る |
-| `check/check_demo.py`, `check/ask_demo.js` | 公開デモ（本家のプログラム）と読みが同じかを見る |
+| `src/model.rs` | The sections of the converted file, reading flatbuffers, Elias-Fano (gloop), FarmHash32, scoring (feature index and 8-bit weights) |
+| `src/dict.rs` | The dictionary (finds candidates by prefix in the word list) and decoding of the readings |
+| `src/unicode.rs` | Character properties (ICU's tables), Mecari's character categories, normalization (NFKC/NFC, replacements, rewrites) |
+| `src/analyze.rs` | Where text may be split; candidates from the dictionary, numbers, iteration marks and unknown words; removal of candidates; sound changes of counters; features and scores; Viterbi |
+| `src/semiotic.rs` | Finds numbers (including kanji numerals, digit grouping and decimals) and reads them (integers, digit by digit, decimals) |
+| `src/money.rs` | Amounts of money (100円, ＄5.25, 3.5億ドル, 5千〜1万円): finds currency symbols and reads units and subunits |
+| `src/time.rs` | Times (19:30, 7:15 p.m., 18:00 JST, 9:00 UTC+9) and ratios (3:1). The time zone table comes from the model |
+| `src/date.rs` | Fractions (1/2, 1 1/2, ½, 1¾) and dates (12/25, 2026/12/18, H31.4.30, 1990, 2000). "1/2" gets both a fraction and a date as candidates, and the score decides |
+| `src/suffix.rs` | Rules for counters (3本 さんぼん, 6人 ろくにん, 1日 ついたち and so on), read directly from Mecari's rule table |
+| `src/bin/cli.rs` | Analyzes one sentence per line and prints JSON (`--features std`). `DEBUG=1` also prints candidates and features |
+| `tools/convert.py` | Converts Mecari's model. Stops if the model has a format it does not know |
+| `tools/dump_dict.cc`, `tools/dump_trie.cc`, `tools/gen_unicode.cc`, `tools/build_tools.sh` | Tools for the conversion: they write out Mecari's dictionary, the salient words of the features, the currency and time zone symbols, and ICU's tables |
+| `check/check_upstream.py`, `check/upstream.txt` | Checks whether the parts of Mecari's program that the analyzer was written from have changed |
+| `check/check_demo.py`, `check/ask_demo.js` | Checks that the readings match the public demo, which runs Mecari's own program |
 
-## 書き直していないもの
+## What is left out
 
-Mecari の semiotic のうち数（整数、数字の棒読み、小数）、助数詞、金額、時刻、比、分数、日付は書いた。書いていないのは、
-「0x」などの基数つきの数、URL・電話番号などとその特徴、
-英字をかなに直す処理（foreign_to_kana）、絵文字、NFKC での未知語の変換、文の中の空白の扱い。
-大文字と小文字は、Unicode の完全な変換ではなく小文字化で代えた。
-読みは語ごとに付け、Mecari の読みの割り当てのモデル（漢字 1 字ずつに分けるもの）は使わない。
+Of Mecari's semiotic classes, numbers (integers, digit by digit, decimals), counters, money, times, ratios, fractions and dates are included. Not included are
+numbers with a base prefix such as "0x"; URLs, telephone numbers and the like, and their features;
+turning Latin letters into kana (foreign_to_kana); emoji; NFKC conversion of unknown words; and the handling of spaces inside a sentence.
+Case is handled by lowercasing instead of Unicode's full conversion.
+Readings are given per word; Mecari's model that divides a reading among single kanji is not used.
 
-## ライセンス
+## License
 
-Mecari（Copyright Google LLC、Apache License 2.0）のプログラムを読み、Rust に書き直した。どのファイルから写したかは
-`src/` の各ファイルの先頭と `check/upstream.txt` にある。ライセンスの全文は [LICENSE](LICENSE)。
-一部は gloop と subako-nlp（どちらも Google、Apache License 2.0）、`src/model.rs` のハッシュ関数は FarmHash（MIT、[LICENSE-farmhash](LICENSE-farmhash)）から写した。
+Written in Rust from the source of Mecari (Copyright Google LLC, Apache License 2.0). The head of each file in `src/` and `check/upstream.txt` say which files it follows. The full license is in [LICENSE](LICENSE).
+Some parts come from gloop and subako-nlp (both Google, Apache License 2.0), and the hash function in `src/model.rs` from FarmHash (MIT, [LICENSE-farmhash](LICENSE-farmhash)).
