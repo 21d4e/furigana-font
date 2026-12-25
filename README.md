@@ -15,6 +15,14 @@ There are two separate fonts, which find the readings in different ways. The two
 | How it works | Runs the model that decides the readings ([Mecari](https://github.com/google/mecari)) as WebAssembly inside the font | Holds the rules that decide the readings in the font's GSUB table |
 | Where it works | Only with a HarfBuzz built with the Wasm shaper; not in ordinary browsers | Ordinary browsers |
 
+## How the Wasm font works
+
+Mecari's model runs as WebAssembly inside the font. When an application shapes text, HarfBuzz runs the program in the font, which decides the readings and places them above the kanji. Nothing is sent over the network.
+
+<img src="wasm/images/architecture.png" width="600" alt="The application passes the text and the font to HarfBuzz. HarfBuzz runs the program inside the font as WebAssembly: it receives the text, runs Mecari's model with the analyzer to decide the readings, calls back to HarfBuzz's OpenType shaper to lay out the text, places the ruby, and returns the glyphs and their positions. The application draws them.">
+
+The analyzer is not Mecari's own program but a rewrite of its core in Rust ([analyzer/](analyzer/README.md)). Without the Wasm shaper, as in ordinary browsers, the program does not run and the text appears without ruby.
+
 ## Trying the Wasm font
 
 1. Build the font: [Building the font](wasm/README.md#building-the-font).
