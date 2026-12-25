@@ -24,6 +24,8 @@
 
 2026-12-25 に、ウェブと小説の文も教え、3 回の確認を反映した規則だけのフォントに替えた（design-stateful.md の 52）。前の既定は `build/old-default/`。
 
+構成の図は `prototype/design/architecture-rules/index.html`（ブラウザで開く）。`design/architecture/` は初期の試作の図。
+
 文の値は Mecari との比較、名前は辞書の読みとの比較。Wasm 版（Rust で書いた Mecari）は別に完成していて、`prototype/feasibility/wasm/mecari-rs/` にある。Wasm 対応の HarfBuzz でしか動かない。
 
 ## 変えない約束

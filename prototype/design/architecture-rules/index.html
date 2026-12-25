@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>規則だけのフォントの構成</title>
+<meta name="claude:search" content="ふりがなを自動で付けるフォント（規則だけの版）の構成図。1 つの文が、フォントの中の 10 段の字形の置き換えで読みを得るまでを段ごとに示し、規則の引き方、PC での作り方、Chromium での見え方の違いも図にする。GSUB の仕組みの図解、アーキテクチャ図。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1530);--ink:light-dark(#141a33,#eef0fa);--soft:light-dark(#5a6180,#aab1d2);--line:light-dark(#d3d7e6,#36406b);--deep:light-dark(#1f2f6b,#1a2658);--red:light-dark(#d4351c,#ff7a5f);--hot:light-dark(#ffe5de,#4a2430);--pale:light-dark(#eceffa,#18214a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.band>*{max-width:1120px;margin-inline:auto}
+header{background:var(--deep);color:#fff}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.15;font-weight:900;margin:0 auto 14px;text-wrap:balance}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.3;font-weight:900;margin:0 auto 8px;text-wrap:balance}
+p{margin-block:0 14px}.lead{max-width:44em;margin-left:0}
+header .lead{color:#dfe4fb}
+.alt{background:var(--pale)}
+.io{display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(10px,2vw,24px);align-items:center;margin-top:26px}
+.io>div{background:#fff;color:#141a33;border-radius:6px;padding:14px 10px 10px;text-align:center;font-size:clamp(17px,3.1vw,34px);font-weight:500;line-height:1.9;white-space:nowrap}
+.io small{display:block;font-size:13px;color:#5a6180;line-height:1.4;font-weight:400;white-space:normal}
+.io rt{color:#d4351c;font-weight:700;font-size:.42em}
+.io>b{text-align:center;font-size:14px;line-height:1.35}
+@media(max-width:560px){.io{grid-template-columns:1fr}.io>div{font-size:27px}}
+ol{list-style:none;padding:0;margin-top:22px;margin-bottom:0}
+.st{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:6px 32px;padding-block:16px;border-top:1px solid var(--line);align-items:center}
+.st h3{font-size:18px;margin:0;line-height:1.4}.st p{margin:2px 0 0;font-size:15px;line-height:1.6;color:var(--soft)}
+@media(max-width:700px){.st{grid-template-columns:1fr}}
+.tape{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.c{text-align:center;border-radius:4px;padding:2px 0 4px}
+.c i{display:block;font-style:normal;font-size:13px;line-height:1.4;height:1.4em;font-weight:700;color:var(--red);white-space:nowrap}
+.c b{display:block;font-size:clamp(22px,3vw,28px);line-height:1.25;font-weight:500}
+.c.hot{background:var(--hot)}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:5px 2px 0}
+.cells u{display:block;height:9px;border:1px dashed var(--soft);border-radius:2px;text-decoration:none}
+.cells u.on{background:var(--red);border:1px solid var(--red)}
+.note{grid-column:1/-1;font-size:13px;line-height:1.5;color:var(--ink);padding-top:4px}
+.own{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;font-size:15px}
+.own span{font-size:24px;line-height:2;white-space:nowrap}.own rt{color:var(--red);font-weight:700;font-size:13px}
+.own em{font-style:normal;color:var(--soft);font-size:13px;flex-basis:100%}
+figure{margin:20px auto 0}figcaption{font-size:14px;color:var(--soft);margin-top:10px;max-width:48em}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;height:auto;min-width:640px;color:var(--ink);font-family:inherit}
+.cut{display:grid;gap:18px;margin-top:20px}
+.cut h3{margin:0 0 6px;font-size:17px}
+.runs{display:flex;flex-wrap:wrap;gap:10px 8px}
+.runs span{border:1.5px solid var(--ink);border-radius:5px;padding:4px 8px 6px;font-size:clamp(20px,4.6vw,30px);line-height:1.75;white-space:nowrap}
+.runs rt{color:var(--red);font-weight:700;font-size:13px}
+.runs .bad{background:var(--hot);border-color:var(--red)}
+.runs small{display:block;font-size:13px;line-height:1.4;font-weight:700}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 24px;margin-top:26px;margin-bottom:0}
+dt{font-size:14px;color:var(--soft);line-height:1.4}dd{margin:0;font-size:clamp(24px,3.4vw,36px);font-weight:900;line-height:1.2;white-space:nowrap}
+@media(max-width:700px){dl{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>読みは、10 段の字形の置き換えで決まる</h1>
+  <p class="lead">規則だけのフォントは、フォントの標準機能 GSUB（字形の置き換え）だけで動きます。ニューラルネットも、外部の辞書も、プログラムも使いません。</p>
+  <div class="io">
+    <div>今日は3人で行った<small>入力した文字</small></div>
+    <b>フォントの中<br>10 段の置き換え →</b>
+    <div><ruby>今<rt>きょ</rt></ruby><ruby>日<rt>う</rt></ruby>は3<ruby>人<rt>にん</rt></ruby>で<ruby>行<rt>い</rt></ruby>った<small>1 行をまとめて渡したときの表示</small></div>
+  </div>
+</header>
+
+<section class="band">
+  <h2>フォントの中で起きること</h2>
+  <p class="lead">漢字は「字＋読み」の組ごとに別の字形を持っています。読みを決めるとは、その字形を取り替えることです。下は、今のフォントから取り出した実際の途中経過です。赤い地の字が、その段で変わったところです。</p>
+  <ol id="steps"></ol>
+</section>
+
+<section class="band alt">
+  <h2>語の規則は、前後の字を見て最初に合ったものを使う</h2>
+  <p class="lead">約 63 万本の規則は、どれも「漢字と前後の字の並び → 読み」という表の 1 行です。優先順位の高いものから試します。</p>
+  <figure><div class="scroll"><svg viewBox="0 0 760 262" role="img" aria-label="漢字 1 字の前後最大 3 字を見る規則を優先順位の順に試し、合えばその読み、どれにも合わなければ既定の読みを使う。確かさが足りないものはルビを出さない。">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g id="win"></g><g id="flow"></g>
+  </svg></div>
+  <figcaption>見る範囲は片側 3 字まで、両側を合わせて 4 字までです。文の遠くにある手がかりは使えません。</figcaption></figure>
+</section>
+
+<section class="band">
+  <h2>規則は PC で作り、フォントに焼き込む</h2>
+  <p class="lead">読みを考えるのは作るときだけです。できたフォントに、読み付けのソフト Mecari は入りません。</p>
+  <figure><div class="scroll"><svg viewBox="0 0 760 420" role="img" aria-label="文に Mecari が読みを付け、怪しい読みを確かめて直し、辞書の語と合わせて規則を学ぶ。地名と人名、数の読みの表を足し、GSUB に変換してフォントにする。"><g id="make"></g></svg></div>
+  <figcaption>できたフォントを実際に動かし、規則どおりの読みになることを 89,952 字すべてで確かめました。</figcaption></figure>
+</section>
+
+<section class="band alt">
+  <h2>Chromium では、文が切れて渡される</h2>
+  <p class="lead">フォントが見られるのは、ブラウザが一度に渡した範囲だけです。Chromium は漢字とかなを分けて渡すので、同じフォントでも結果が変わります。</p>
+  <div class="cut">
+    <div><h3>1 行をまとめて渡す場合（Safari）</h3><div class="runs"><span><ruby>今<rt>きょ</rt></ruby><ruby>日<rt>う</rt></ruby>は3<ruby>人<rt>にん</rt></ruby>で<ruby>行<rt>い</rt></ruby>った</span></div></div>
+    <div><h3>Chromium の場合</h3><div class="runs"><span><ruby>今<rt>きょ</rt></ruby><ruby>日<rt>う</rt></ruby></span><span>は3</span><span class="bad"><ruby>人<rt>ひと</rt></ruby><small>3 が見えず誤り</small></span><span>で</span><span class="bad">行<small>前後のかなが見えず、ルビなし</small></span><span>った</span></div></div>
+  </div>
+  <p style="margin-top:20px">人が読みを付けたウェブの文では、誤りは 1 行で 1.9%、Chromium で 2.6%。ルビなしは 1.4% と 6.7% です。</p>
+  <dl>
+    <div><dt>語の規則</dt><dd>約 63 万本</dd></div>
+    <div><dt>字形（上限 65,535）</dt><dd>60,527</dd></div>
+    <div><dt>WOFF2 の大きさ</dt><dd>5.04 MB</dd></div>
+    <div><dt>ルビが付く漢字</dt><dd>3,277 字</dd></div>
+  </dl>
+</section>
+<script>
+{
+const T=[...'今日は3人で行った'], R=(...a)=>Object.fromEntries(a);
+const d0={0:'いま',4:'ひと'}, d1={...d0,4:'にん'}, d2={...d1,0:'きょ',1:'う',6:'い'};
+// ruby, hot characters, lit cells {char:[left-to-right, right-to-left]}
+const S=[
+ ['1. マスを足す','どの字のうしろにも、見えないマスを 2 つ置く。数を数えるための覚え書きに使う。漢字は、まず既定の読みになっている。',d0,[0,1,2,3,4,5,6,7,8],{},'日と行は、既定の読みに自信がないのでルビなし'],
+ ['2. 右から左へ伝える','数字のマスに、うしろの助数詞を書く。',d0,[3],{3:[0,1]},'3 のマス：「うしろは 人」'],
+ ['3. 左から右へ伝える','助数詞のマスに、前の数を書く。',d0,[3,4],{3:[1,1],4:[1,0]},'人 のマス：「前は 3」'],
+ ['4. 数の読みを出す','マスを見て、助数詞の読みを選ぶ。数字そのものにはルビを付けない。',d1,[3,4],{3:[1,1],4:[1,0]},'人は「ひと」から「にん」へ'],
+ ['5. 語の規則','マスを飛ばして前後の字を見て、読みを選ぶ。読みの大半はここで決まる。',d2,[0,1,6],{},'今日は「きょう」、行った は「いった」に'],
+ ['6. 漢字の並びの規則','隣がどの漢字かは問わず、「隣も漢字」というだけで読みを選ぶ。約 4,550 本。',null,'写真','<ruby>写<rt>うつ</rt></ruby><ruby>真<rt>しん</rt></ruby> → <ruby>写<rt>しゃ</rt></ruby><ruby>真<rt>しん</rt></ruby>'],
+ ['7. まとめ読みを広げる','1 字ずつに分けられない読みを、語の全体に掛ける。',null,'','<ruby>服部<rt>はっとり</rt></ruby>'],
+ ['8. 片方だけのルビを消す','漢字 2 字の並びで片方しか読みが分からなければ、両方とも出さない。',null,'','1列<ruby>置<rt>お</rt></ruby>き → 1列置き'],
+ ['9. ルビを分けて置く','「字＋読み」の字形を、漢字とルビの 2 つの字形に分ける。',d2,[0,1,4,6],{},'見た目は同じ。次の段でルビだけを動かせるようになる'],
+ ['10. 長いルビをはみ出させる','3 文字以上のルビは、隣に空きがあれば、少しはみ出して広く置く。',null,'','<ruby>私<rt>わたし</rt></ruby>は'],
+];
+document.getElementById('steps').innerHTML=S.map(([h,p,r,hot,cells,note])=>{
+  const right=r?`<div class="tape">${T.map((t,i)=>`<div class="c${hot.includes(i)?' hot':''}"><i>${r[i]||''}</i><b>${t}</b><div class="cells">${[0,1].map(k=>`<u${(cells[i]||[])[k]?' class="on"':''}></u>`).join('')}</div></div>`).join('')}<div class="note">${note}</div></div>`
+    :`<div class="own"><span>${cells}</span><em>この文では何も変わらない段なので、別の例</em></div>`;
+  return `<li class="st"><div><h3>${h}</h3><p>${p}</p></div>${right}</li>`}).join('');
+const t=(x,y,s,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||14}" font-weight="${o.w||500}" fill="${o.f||'currentColor'}">${s}</text>`;
+const box=(x,y,w,h,a,hot)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${hot?'var(--hot)':'var(--bg)'}" stroke="${hot?'var(--red)':'currentColor'}" stroke-width="${hot?2:1.3}"/>`+a.map((s,i)=>t(x+w/2,y+h/2+5+(i-(a.length-1)/2)*20,s,{w:i?400:700,s:i?13:15})).join('');
+const ar=(d,l,lx,ly,a)=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>`+(l?t(lx,ly,l,{s:13,a:a||'start'}):'');
+document.getElementById('win').innerHTML=[...'は3人で行ったよ'].map((c,i)=>{const x=136+i*62,k=i===4,see=i>=1&&i<=7;
+  return `<rect x="${x}" y="14" width="54" height="54" rx="4" fill="${k?'var(--hot)':'var(--bg)'}" stroke="${k?'var(--red)':'currentColor'}" stroke-width="${k?2.5:1.3}" ${see?'':'opacity=".3"'}/>`+t(x+27,50,c,{s:26})}).join('')
+  +`<path d="M198 78v8h178v-8M446 78v8h178v-8" fill="none" stroke="currentColor" stroke-width="1.3"/>`+t(287,104,'前 3 字まで',{s:13})+t(535,104,'うしろ 3 字まで',{s:13})+t(411,106,'読みたい字',{s:13,w:700,f:'var(--red)'});
+document.getElementById('flow').innerHTML=box(10,146,170,66,['語の規則','優先順位の順に試す'])+box(300,146,150,66,['既定の読み','漢字ごとに 1 つ'])+box(520,130,230,42,['確か → ルビを出す'],1)+box(520,196,230,56,['不確か → ルビなし','当たる見込み 75% 未満'])
+  +ar('M180 179H298','どれも合わない',239,170,'middle')+ar('M450 172L518 152')+ar('M450 186L518 222')+ar('M95 146V124H635V128','合った',110,140);
+document.getElementById('make').innerHTML=box(10,10,360,62,['文 約 48 万','会話・Wikipedia・ウェブ・青空文庫'])+box(420,10,330,62,['辞書の語 約 33 万','読みは辞書のもの'])
+  +ar('M190 72V104')+box(10,106,360,46,['Mecari が読みを付ける'])+ar('M190 152V184')+box(10,186,360,46,['怪しい読みを確かめて直す'])
+  +ar('M190 232V264')+ar('M585 72V240H330V264')+box(10,266,360,62,['規則を学ぶ','よく当たる並びを選ぶ'],1)
+  +box(420,266,155,62,['地名・人名','約 27 万件'])+box(595,266,155,62,['数の読みの表','数と助数詞'])
+  +ar('M190 328V360')+ar('M497 328V360')+ar('M672 328V360')+box(10,362,740,46,['GSUB に変換 → フォント（TTF / WOFF2）'],1);
+}
+</script>
+</body>
+</html>
