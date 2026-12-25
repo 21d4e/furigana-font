@@ -18,6 +18,7 @@ import shutil
 import sys
 import time
 from collections import defaultdict
+from types import SimpleNamespace
 
 from fontTools.otlLib import builder as otl
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -25,7 +26,7 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables as ot
 
 GROUPS = 32
-ROWS = 2500  # rules in one subtable: offsets are 16 bits
+ROOM = 58000  # bytes of rules in one subtable: offsets are 16 bits
 
 
 def main(src, table_path, out):
@@ -126,7 +127,7 @@ def main(src, table_path, out):
             out.append(r)
         return out
 
-    def by_glyph(rules):  # {first glyph: [(backtrack, lookahead, lookup)]} -> subtables, a glyph in one piece
+    def by_glyph(rules):  # {first glyph: [(backtrack, lookahead, lookup)]} -> subtables
         parts, batch, size = [], {}, 0
 
         def flush():
@@ -146,11 +147,14 @@ def main(src, table_path, out):
             parts.append(st)
 
         for g in sorted(rules, key=rank.get):
-            if batch and size + len(rules[g]) > ROWS:
-                flush()
-                batch, size = {}, 0
-            batch[g] = rules[g]
-            size += len(rules[g])
+            for rule in rules[g]:  # a kanji with too many goes on in the next subtable
+                b, a, index = rule
+                need = 10 + 2 * (len(b) + len(a)) + 4 * (len(index) if isinstance(index, tuple) else 1) + 8 * (g not in batch)
+                if size + need > ROOM:
+                    flush()
+                    batch, size = {}, 0
+                batch.setdefault(g, []).append(rule)
+                size += need
         if batch:
             flush()
         return parts
@@ -172,6 +176,15 @@ def main(src, table_path, out):
                 mp[g] = [*mp[g], cells[0]["more"], cells[1]["more"]]
                 todo.discard(g)
     assert not todo, len(todo)
+    pieces = []  # with the new cells one subtable would be too large
+    for x in lookups[0].SubTable:
+        whole = sorted(getattr(x, "ExtSubTable", x).mapping.items(), key=lambda m: rank[m[0]])
+        for a in range(0, len(whole), 2500):
+            st, ext = ot.MultipleSubst(), ot.ExtensionSubst()
+            st.mapping = dict(whole[a : a + 2500])
+            ext.Format, ext.ExtensionLookupType, ext.ExtSubTable = 1, 2, st
+            pieces.append(ext)
+    lookups[0].LookupType, lookups[0].SubTable, lookups[0].SubTableCount = 7, pieces, len(pieces)
 
     every = sorted(set(cmap.values()), key=rank.get)  # what a character is before any rule
     group = {g: n % GROUPS for n, g in enumerate(every)}
@@ -179,12 +192,15 @@ def main(src, table_path, out):
     own = list(kanji.values())
     counts = [0, 0]
     for side in (0, 1):
-        cell, puts = cells[side], {}
+        cell, puts, says = cells[side], {}, {}
 
         def put(mapping):  # a kanji -> its cell changes as told
             key = tuple(sorted((k, v) for k, v in mapping.items()))
             if key not in puts:
-                puts[key] = lookup(5, [_two(cover(own), cover(cell[k] for k in mapping), call(single({cell[k]: cell[v] for k, v in mapping.items()}), 1))], mark_set=side)
+                (value,) = set(mapping.values())
+                if value not in says:  # one lookup for each value, whatever the cell held
+                    says[value] = single({cell[k]: cell[value] for k in ("more", "d0", "d1") if k != value})
+                puts[key] = lookup(5, [_two(cover(own), cover(cell[k] for k in mapping), call(says[value], 1))], mark_set=side)
             return puts[key]
 
         def write(edge, exact, more):  # edge: what the cell says when nothing stands beyond this context
@@ -254,6 +270,23 @@ def main(src, table_path, out):
     gsub.LookupList.LookupCount = len(lookups)
     subtables = sum(len(x.SubTable) for x in lookups)
     assert subtables < 16384, f"{subtables} subtables: HarfBuzz ignores a table with more than 16,384"
+    if os.environ.get("SIZES"):  # which table is too large? (saving only says that one is)
+        from fontTools.ttLib.tables.otBase import OTTableWriter
+
+        print(len(lookups), "lookups,", subtables, "subtables; bytes of the list of lookups:", sum(8 + 2 * len(x.SubTable) for x in lookups) + 2 * len(lookups))
+        for i, lk in enumerate(lookups):
+            for n, st in enumerate(lk.SubTable):
+                st, w = getattr(st, "ExtSubTable", st), OTTableWriter({"LookupType": SimpleNamespace(setValue=lambda v: None)}, "GSUB")
+                try:
+                    st.compile(w, font)
+                    size = len(w.getAllData())
+                except Exception as e:
+                    size = repr(e)[:200]
+                if not isinstance(size, int) or size > 60000:
+                    print("lookup", i, "subtable", n, type(st).__name__, getattr(st, "Format", None), size, flush=True)
+        sys.exit()
+    print(f"{len(lookups)} lookups, {subtables} subtables; list {sum(10 * len(x.SubTable) + 10 for x in lookups)} bytes (at most 65,535)", flush=True)
+    font.cfg["fontTools.ttLib.tables.otBase:USE_HARFBUZZ_REPACKER"] = False  # it gives up on tables this large, and fontTools then tries for ever
     font.save(out)
     shutil.copy(src + ".names.json", out + ".names.json")
     print(f"{len(kanji)} kanji, {len(new)} new glyphs, {sum(map(len, answers.values()))} answers ({lost} left out: no such glyph), {len(lookups)} lookups, "

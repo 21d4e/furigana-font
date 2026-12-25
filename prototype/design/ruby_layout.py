@@ -150,6 +150,8 @@ def main(src, out, *texts):
             r.Feature.LookupListIndex = [*r.Feature.LookupListIndex, first, last]
             r.Feature.LookupCount = len(r.Feature.LookupListIndex)
     assert done
+    if len(font["GSUB"].table.LookupList.Lookup) > 1000:  # with side_layer.py's tables: see there
+        font.cfg["fontTools.ttLib.tables.otBase:USE_HARFBUZZ_REPACKER"] = False
     font.save(out)
     if src != out:
         shutil.copy(src + ".names.json", out + ".names.json")
