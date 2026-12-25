@@ -2,15 +2,15 @@
 
 usage: side_layer.py base.ttf table.pkl out-base.ttf      (then ruby_layout.py, as without this step)
 
-Kanji in the table get two more invisible cells after their own, one for each side. A cell starts as "more" (there is text beyond).
-  EDGE    a kanji with nothing beside it, or with one character: its cell says so (d0, d1)
+Kanji in the table get two more invisible cells after their own, one for each side. A cell starts as state 0, which has no answers, so state 0 is not written.
   SIDE    right after the cells are made, when every character still has its first glyph. The character beside the kanji picks one of GROUPS
           lookups; in that, the longest context of the kanji that fits writes the kanji's state into the cell. No fit: the kanji's own state.
+          Where it matters that nothing stands beyond the context, the state for that is written first, and another over it if there is more text.
   ANSWER  after all rules (SPREAD and PAIR too): kanji with this reading + left state + right state -> the kanji with another reading.
           PAIR runs once more behind it.
 With a table of side_gtable.py (groups of alike characters) SIDE tries, in this order: two characters, two groups, one character, one group;
 the group of the character beside the kanji picks the lookup for the last two.
-Lookups run in the order of their numbers, so the first two kinds go in front, and all other numbers move up.
+Lookups run in the order of their numbers, so SIDE goes in front, and all other numbers move up.
 """
 
 import json
@@ -52,7 +52,7 @@ def main(src, table_path, out):
     kanji = {k: glyph(k) for k in table}
 
     states = max(max(v[3], v[4]) for v in table.values())
-    cells = [{x: f"v{s}.{x}" for x in ["more", "d0", "d1", *range(states)]} for s in "LR"]
+    cells = [{x: f"v{s}.{x}" for x in range(states)} for s in "LR"]
     new = [g for c in cells for g in c.values()]
     for g in new:
         font["glyf"][g] = TTGlyphPen(None).glyph()
@@ -71,8 +71,8 @@ def main(src, table_path, out):
         sets.append(cover(gs))
     gdef.MarkGlyphSetsDef.MarkSetCount = len(sets)
 
-    # ---- make room for EDGE and SIDE of both sides behind EXPAND
-    front = 4
+    # ---- make room for SIDE of both sides behind EXPAND
+    front = 2
     feature = next(r.Feature for r in gsub.FeatureList.FeatureRecord if r.FeatureTag == "rclt")
     assert feature.LookupListIndex[0] == 0
     up = lambda i: i + front if i else 0  # noqa: E731
@@ -211,7 +211,7 @@ def main(src, table_path, out):
         mp = getattr(x, "ExtSubTable", x).mapping
         for g in mp:
             if g in todo:
-                mp[g] = [*mp[g], cells[0]["more"], cells[1]["more"]]
+                mp[g] = [*mp[g], cells[0][0], cells[1][0]]
                 todo.discard(g)
     assert not todo, len(todo)
     pieces = []  # with the new cells one subtable would be too large
@@ -236,58 +236,56 @@ def main(src, table_path, out):
     own = list(kanji.values())
     counts = [0, 0]
     for side in (0, 1):
-        cell, puts, says, group = cells[side], {}, {}, groups[side]
+        cell, puts, beyond, group = cells[side], {}, {}, groups[side]
         many = max(group.values()) + 1
 
-        def put(mapping):  # a kanji -> its cell changes as told
-            key = tuple(sorted((k, v) for k, v in mapping.items()))
-            if key not in puts:
-                (value,) = set(mapping.values())
-                if value not in says:  # one lookup for each value, whatever the cell held
-                    says[value] = single({cell[k]: cell[value] for k in ("more", "d0", "d1") if k != value})
-                puts[key] = lookup(5, [_two(cover(own), cover(cell[k] for k in mapping), call(says[value], 1))], mark_set=side)
-            return puts[key]
+        look = (lambda gs, inp, r: by_cover(gs, inp, [], r)) if side == 0 else (lambda gs, inp, r: by_cover([], inp, gs, r))
 
-        def write(edge, exact, more):  # edge: what the cell says when nothing stands beyond this context
-            if edge == "d0":
-                return put({"d0": exact}), put({"d1": more, "more": more})
-            if edge == "d1" and exact != more:
-                return put({"d1": exact}), put({"more": more})
-            return put({"d1": more, "more": more})
+        def put(value):  # the kanji's cell says this, whatever it said
+            if value not in puts:
+                says = single({c: cell[value] for c in cell.values() if c != cell[value]})
+                puts[value] = lookup(5, [_two(cover(own), cover(cell.values()), call(says, 1))], mark_set=side)
+            return puts[value]
+
+        def write(exact, more):  # exact: what to say when nothing stands beyond this one character
+            if exact == more:
+                return put(more) if more else ()
+            if more not in beyond:
+                beyond[more] = lookup(6, [look([every, every], [own], call(put(more)))], MARKS)
+            return (put(exact), beyond[more]) if exact else (beyond[more],)
 
         ctx = (lambda c, r: (c, [], r)) if side == 0 else (lambda c, r: ([], c, r))
-        look = (lambda gs, inp, r: by_cover(gs, inp, [], r)) if side == 0 else (lambda gs, inp, r: by_cover([], inp, gs, r))
-        lookup(6, [look([every, every], [own], []), look([every], [own], call(put({"more": "d1"}))), look([], [own], call(put({"more": "d0"})))], MARKS, at=1 + 2 * side)
-        rows, roots = [defaultdict(list) for _ in range(many)], defaultdict(list)
+        rows, roots = [defaultdict(list) for _ in range(many)], (defaultdict(list), defaultdict(list))  # roots: nothing beside the kanji; something that fits no context
         after, two_groups = ([defaultdict(list) for _ in range(many)] for _ in range(2))
         for k, g in kanji.items() if alike else ():
             t = table[k][side]
-            roots[write("d0", *t["own"])].append(g)
+            for at, v in zip(roots, t["own"]):
+                at[write(v, v)].append(g)
             for (x, y), v in t["x2"].items():
                 if glyph(x) and glyph(y):
-                    rows[group[glyph(x)]][g].append(ctx([glyph(x), glyph(y)], write(None, v, v)))
+                    rows[group[glyph(x)]][g].append(ctx([glyph(x), glyph(y)], write(v, v)))
             for c, v in t["g2"].items():
-                two_groups[c[0] - 1][g].append((c, write(None, v, v)))
+                two_groups[c[0] - 1][g].append((c, write(v, v)))
             for x, v in t["x1"].items():
                 if glyph(x):
-                    after[group[glyph(x)]][g].append(ctx([glyph(x)], write("d1", *v)))
+                    after[group[glyph(x)]][g].append(ctx([glyph(x)], write(*v)))
             for h, v in t["g1"].items():  # after the characters
-                after[h - 1][g].append(([], [], write("d1", *v)))
+                after[h - 1][g].append(([], [], write(*v)))
             counts[side] += sum(len(t[p]) for p in ("x1", "x2", "g1", "g2"))
         for k, g in kanji.items() if not alike else ():
             for c, exact, more in sorted(table[k][side], key=lambda x: -len(x[0])):
                 if not c:
-                    roots[write("d0", exact, more)].append(g)
+                    for at, v in zip(roots, (exact, more)):
+                        at[write(v, v)].append(g)
                     continue
                 gs = [glyph(i) for i in c]
                 if None in gs:
                     continue
-                rows[group[gs[0]]][g].append(ctx(gs, write("d1" if len(c) == 1 else None, exact, more)))
+                rows[group[gs[0]]][g].append(ctx(gs, write(exact, more) if len(c) == 1 else write(more, more)))
                 counts[side] += 1
-        last = [by_cover([], [gs], [], call(p)) for p, gs in roots.items()]
-        alone = lookup(6, last, MARKS)
+        alone, other = (lookup(6, [by_cover([], [gs], [], call(p)) for p, gs in r.items() if p != ()], MARKS) for r in roots)
         of_glyph = {g: h + 1 for g, h in group.items()}
-        inner = [lookup(6, [*by_glyph(r), *by_class(two, side, of_glyph), *by_glyph(a), by_cover([], [own], [], call(alone))], MARKS) for r, two, a in zip(rows, two_groups, after)]
+        inner = [lookup(6, [*by_glyph(r), *by_class(two, side, of_glyph), *by_glyph(a), by_cover([], [own], [], call(other))], MARKS) for r, two, a in zip(rows, two_groups, after)]
         classes = ot.ChainContextSubst()
         classes.Format, classes.Coverage = 2, cover(own)
         near, far = {g: h + 1 for g, h in group.items()}, {}
@@ -304,8 +302,8 @@ def main(src, table_path, out):
             cs.ChainSubClassRule.append(r)
         cs.ChainSubClassRuleCount = many
         classes.ChainSubClassSet, classes.ChainSubClassSetCount = [None, cs], 2
-        lookup(6, [classes, by_cover([], [own], [], call(alone))], MARKS, at=2 + 2 * side)
-        print(f"side {'LR'[side]}: {counts[side]} contexts, {len(puts)} kinds of writing, {len(roots)} kinds of default", flush=True)
+        lookup(6, [classes, by_cover([], [own], [], call(alone))], MARKS, at=1 + side)
+        print(f"side {'LR'[side]}: {counts[side]} contexts, {len(puts)} + {len(beyond)} states written", flush=True)
 
     # ANSWER
     targets, lost = defaultdict(dict), 0
