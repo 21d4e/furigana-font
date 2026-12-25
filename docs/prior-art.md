@@ -69,6 +69,7 @@
 | 名前 | 中身 |
 | --- | --- |
 | [Fontemon](https://gizmodo.com/this-game-reimagines-pokemon-as-a-playable-font-where-c-1846520824)（2021 年） | ゲームの論理を GSUB の合字にコンパイルした。約 4,700 画面、43 の選択肢 |
+| [Fonts that compute](https://github.com/iarmankhan/fonts-that-compute)（Arman Khan、2026 年、コードは MIT、[解説](https://arman.wtf/writing/a-font-can-run-code)） | 20 桁までの四則演算、並べ替え、5×7 の点で描いた数字の読み取り（35 → 20 → 10 のネット。重みは −7〜7 の整数）。見えない字形 1 つを変数にし、足し算は字形の置き換え、繰り上がりは GSUB タイプ 8（右から左）、掛け算は九九の表と桁ずらし、割り算は引き算の繰り返し。著者の測定で足し算 約 0.4 ms、数字 1 つの読み取り 約 1.9 ms |
 | [Addition Font](http://litherum.blogspot.com/2019/03/addition-font.html)（Litherum、2019 年） | GSUB で足し算をする。lookup の再帰とグリフ列を記憶に使えば GSUB はチューリング完全だと論じている |
 | [The Terrible Secret of OpenType Glyph Substitution](https://ansuz.sooke.bc.ca/entry/131) | GSUB は前にしか進まないので、チューリング完全になるのは条件付きだと論じている |
 | [Sans Bullshit Sans](https://pixelambacht.nl/2015/sans-bullshit-sans/)（2015 年） | 単語の一覧を合字にして置き換える |

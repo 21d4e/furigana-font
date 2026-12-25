@@ -1,0 +1,7 @@
+typed 2×2 times 2×2: 3000/3000 right; 8 products, 37 KB, 53 µs, 6.67 µs a product
+typed 3×3 times 3×3: 3000/3000 right; 27 products, 161 KB, 1164 µs, 43.13 µs a product
+typed 4×4 times 4×4: 3000/3000 right; 64 products, 530 KB, 7828 µs, 122.32 µs a product
+fixed 8×8 times a vector: 1000/1000 right; 64 weights (half the inputs on), 5 KB, 31 µs, 0.49 µs a weight
+fixed 16×16 times a vector: 1000/1000 right; 256 weights (half the inputs on), 16 KB, 315 µs, 1.23 µs a weight
+fixed 30×30 times a vector: 1000/1000 right; 900 weights (half the inputs on), 75 KB, 3216 µs, 3.57 µs a weight
+for scale, furigana.ttf: a line of 34 characters 176 µs, 5 µs a character
