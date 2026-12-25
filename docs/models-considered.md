@@ -98,6 +98,8 @@
 - 出来合いのネットを足すだけでは足りない：同じ数だけルビを出したときの web の誤りは、1 個 4.00%、3 個 3.35%（規則の表 1.52%）。
 - 学習中：(a) 3 個の表のネットの点数を足し、一緒に学ぶ。(b) FastGRNN を「左側の点数＋右側の点数」に分ける（`SPLIT=1`）。足し算は読みごとに 1 回で、片側の点数は（漢字、その側の 4 字まで）だけで決まるので、規則と同じ形の表にできる見込み。
 
+**Jev のような選ぶモデルを先生役にする（2026-12-25）。** フォントには載らない。公開モデル（sarashina2.2 3B、Qwen3 4B、llm-jp-4 8B）は単独では Mecari に大きく劣り、読みの頻度と合わせて誤りが約 0.1 ポイント減るだけ。教材全部には使わない（[design-stateful.md](design-stateful.md) の 53）。
+
 **行列の掛け算はできるか（2026-12-25、`matrix_check.py`、`matrix_check.out`）。** できるが、このフォントには遅すぎる。きっかけは [Fonts that compute](https://github.com/iarmankhan/fonts-that-compute)（[prior-art.md](prior-art.md)）。HarfBuzz で確かめた。時間は、ほかの学習が動いている中での目安。
 
 | | 正しさ | 大きさ | 時間 |

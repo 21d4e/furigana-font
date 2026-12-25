@@ -1,0 +1,111 @@
+##### sarashina2.2 alone
+n-sarashina2.2-web.jsonl: 1200 places asked, standing for 25462; Mecari right 94.6%, the model alone 76.5%; where Mecari is wrong the model is right in 54.0%, where it is right in 77.8%
+   margin  0: fixes   739 (54.0% of the errors), breaks  5354, wrong to wrong   96; net  -4615
+   margin  1: fixes   716 (52.3% of the errors), breaks  5060, wrong to wrong   91; net  -4343
+   margin  2: fixes   703 (51.3% of the errors), breaks  4578, wrong to wrong   91; net  -3875
+   margin  3: fixes   685 (50.0% of the errors), breaks  4310, wrong to wrong   91; net  -3625
+   margin  4: fixes   657 (48.0% of the errors), breaks  3855, wrong to wrong   87; net  -3198
+   margin  6: fixes   598 (43.7% of the errors), breaks  2971, wrong to wrong   73; net  -2374
+   margin  8: fixes   548 (40.0% of the errors), breaks  2168, wrong to wrong   37; net  -1621
+   margin 10: fixes   479 (35.0% of the errors), breaks  1472, wrong to wrong   27; net   -993
+   margin 12: fixes   392 (28.7% of the errors), breaks  1124, wrong to wrong    5; net   -732
+n-sarashina2.2-gsd.jsonl: 1200 places asked, standing for 20888; Mecari right 94.6%, the model alone 75.7%; where Mecari is wrong the model is right in 47.7%, where it is right in 77.3%
+   margin  0: fixes   541 (47.7% of the errors), breaks  4477, wrong to wrong  144; net  -3936
+   margin  1: fixes   523 (46.0% of the errors), breaks  4192, wrong to wrong  144; net  -3669
+   margin  2: fixes   500 (44.0% of the errors), breaks  3907, wrong to wrong  136; net  -3407
+   margin  3: fixes   488 (43.0% of the errors), breaks  3665, wrong to wrong  121; net  -3177
+   margin  4: fixes   462 (40.7% of the errors), breaks  3270, wrong to wrong  117; net  -2808
+   margin  6: fixes   420 (37.0% of the errors), breaks  2743, wrong to wrong  110; net  -2323
+   margin  8: fixes   367 (32.3% of the errors), breaks  1800, wrong to wrong   83; net  -1432
+   margin 10: fixes   303 (26.7% of the errors), breaks  1097, wrong to wrong   45; net   -794
+   margin 12: fixes   235 (20.7% of the errors), breaks   680, wrong to wrong   27; net   -446
+margin 19.0 set on the first, on the second: fixes 8, breaks 0, net +8
+##### sarashina2.2 with reading frequencies
+learned on the other, tried on n-sarashina2.2-gsd.jsonl (1200 places; Mecari wrong in 1136 words)
+  readings' frequencies only
+    change when surer than 0.4: fixes  136 (12%), breaks   88, net   +49
+    change when surer than 0.5: fixes   91 (8%), breaks   66, net   +25
+    change when surer than 0.6: fixes   61 (5%), breaks    0, net   +61
+    change when surer than 0.7: fixes   11 (1%), breaks    0, net   +11
+    change when surer than 0.8: fixes    8 (1%), breaks    0, net    +8
+    or hide where some other reading has over 30%: hides 223 wrong and 132 right ones
+  with the model's score
+    change when surer than 0.4: fixes  178 (16%), breaks  110, net   +68
+    change when surer than 0.5: fixes  155 (14%), breaks   44, net  +111
+    change when surer than 0.6: fixes  102 (9%), breaks    0, net  +102
+    change when surer than 0.7: fixes   80 (7%), breaks    0, net   +80
+    change when surer than 0.8: fixes   38 (3%), breaks    0, net   +38
+    or hide where some other reading has over 30%: hides 288 wrong and 285 right ones
+learned on the other, tried on n-sarashina2.2-web.jsonl (1200 places; Mecari wrong in 1369 words)
+  readings' frequencies only
+    change when surer than 0.4: fixes  237 (17%), breaks  214, net   +23
+    change when surer than 0.5: fixes  173 (13%), breaks  161, net   +13
+    change when surer than 0.6: fixes  128 (9%), breaks   54, net   +74
+    change when surer than 0.7: fixes   32 (2%), breaks   27, net    +5
+    change when surer than 0.8: fixes   14 (1%), breaks    0, net   +14
+    or hide where some other reading has over 30%: hides 370 wrong and 455 right ones
+  with the model's score
+    change when surer than 0.4: fixes  338 (25%), breaks  402, net   -64
+    change when surer than 0.5: fixes  278 (20%), breaks  134, net  +145
+    change when surer than 0.6: fixes  205 (15%), breaks  107, net   +98
+    change when surer than 0.7: fixes  132 (10%), breaks    0, net  +132
+    change when surer than 0.8: fixes   37 (3%), breaks    0, net   +37
+    or hide where some other reading has over 30%: hides 465 wrong and 562 right ones
+##### Qwen3 alone
+n-Qwen3-web.jsonl: 1200 places asked, standing for 25462; Mecari right 94.6%, the model alone 68.3%; where Mecari is wrong the model is right in 47.3%, where it is right in 69.4%
+   margin  0: fixes   648 (47.3% of the errors), breaks  7362, wrong to wrong  137; net  -6714
+   margin  1: fixes   621 (45.3% of the errors), breaks  6880, wrong to wrong  132; net  -6259
+   margin  2: fixes   598 (43.7% of the errors), breaks  6478, wrong to wrong  119; net  -5881
+   margin  3: fixes   566 (41.3% of the errors), breaks  6157, wrong to wrong  114; net  -5591
+   margin  4: fixes   538 (39.3% of the errors), breaks  5702, wrong to wrong  110; net  -5164
+   margin  6: fixes   470 (34.3% of the errors), breaks  4551, wrong to wrong   87; net  -4081
+   margin  8: fixes   392 (28.7% of the errors), breaks  3667, wrong to wrong   73; net  -3275
+   margin 10: fixes   342 (25.0% of the errors), breaks  2597, wrong to wrong   68; net  -2254
+   margin 12: fixes   274 (20.0% of the errors), breaks  1901, wrong to wrong   59; net  -1627
+n-Qwen3-gsd.jsonl: 1200 places asked, standing for 20888; Mecari right 94.6%, the model alone 67.8%; where Mecari is wrong the model is right in 40.0%, where it is right in 69.4%
+   margin  0: fixes   454 (40.0% of the errors), breaks  6035, wrong to wrong  170; net  -5581
+   margin  1: fixes   443 (39.0% of the errors), breaks  5531, wrong to wrong  167; net  -5088
+   margin  2: fixes   424 (37.3% of the errors), breaks  5201, wrong to wrong  148; net  -4777
+   margin  3: fixes   382 (33.7% of the errors), breaks  4740, wrong to wrong  133; net  -4358
+   margin  4: fixes   352 (31.0% of the errors), breaks  4323, wrong to wrong  129; net  -3971
+   margin  6: fixes   307 (27.0% of the errors), breaks  3490, wrong to wrong  106; net  -3183
+   margin  8: fixes   273 (24.0% of the errors), breaks  2502, wrong to wrong   83; net  -2229
+   margin 10: fixes   220 (19.3% of the errors), breaks  1953, wrong to wrong   76; net  -1734
+   margin 12: fixes   182 (16.0% of the errors), breaks  1251, wrong to wrong   38; net  -1069
+margin 19.75 set on the first, on the second: fixes 34, breaks 110, net -76
+##### Qwen3 with reading frequencies
+learned on the other, tried on n-Qwen3-gsd.jsonl (1200 places; Mecari wrong in 1136 words)
+  readings' frequencies only
+    change when surer than 0.4: fixes  136 (12%), breaks   88, net   +49
+    change when surer than 0.5: fixes   91 (8%), breaks   66, net   +25
+    change when surer than 0.6: fixes   61 (5%), breaks    0, net   +61
+    change when surer than 0.7: fixes   11 (1%), breaks    0, net   +11
+    change when surer than 0.8: fixes    8 (1%), breaks    0, net    +8
+    or hide where some other reading has over 30%: hides 223 wrong and 132 right ones
+  with the model's score
+    change when surer than 0.4: fixes  133 (12%), breaks   88, net   +45
+    change when surer than 0.5: fixes   80 (7%), breaks   22, net   +58
+    change when surer than 0.6: fixes   38 (3%), breaks    0, net   +38
+    change when surer than 0.7: fixes   23 (2%), breaks    0, net   +23
+    change when surer than 0.8: fixes    4 (0%), breaks    0, net    +4
+    or hide where some other reading has over 30%: hides 261 wrong and 176 right ones
+learned on the other, tried on n-Qwen3-web.jsonl (1200 places; Mecari wrong in 1369 words)
+  readings' frequencies only
+    change when surer than 0.4: fixes  237 (17%), breaks  214, net   +23
+    change when surer than 0.5: fixes  173 (13%), breaks  161, net   +13
+    change when surer than 0.6: fixes  128 (9%), breaks   54, net   +74
+    change when surer than 0.7: fixes   32 (2%), breaks   27, net    +5
+    change when surer than 0.8: fixes   14 (1%), breaks    0, net   +14
+    or hide where some other reading has over 30%: hides 370 wrong and 455 right ones
+  with the model's score
+    change when surer than 0.4: fixes  251 (18%), breaks  214, net   +37
+    change when surer than 0.5: fixes  178 (13%), breaks  214, net   -36
+    change when surer than 0.6: fixes  110 (8%), breaks   54, net   +56
+    change when surer than 0.7: fixes   32 (2%), breaks   27, net    +5
+    change when surer than 0.8: fixes   18 (1%), breaks   27, net    -9
+    or hide where some other reading has over 30%: hides 420 wrong and 535 right ones
+##### llm-jp-4 8B instruct, and sarashina 3B on the same places (letters, then kana)
+i8l.jsonl 152 mecari right: 94 of 112  mecari wrong: 23 of 40
+i8l-3b.jsonl 152 mecari right: 83 of 112  mecari wrong: 25 of 40
+i8k.jsonl 111 mecari right: 70 of 83  mecari wrong: 16 of 28
+i8k-3b.jsonl 111 mecari right: 62 of 83  mecari wrong: 17 of 28
