@@ -1,7 +1,7 @@
 """Put what a person decided in the second review (review2_page.py) into the teaching text.
 
 usage: review2_apply.py jamdict.db review2.json answers.json suspects.json in.jsonl=out.jsonl ...      (from prototype/)
-The person's answer comes first, then our proposal.  "I do not know" and "it changes with the sentence": the reading becomes "?", which
+The person's answer comes first, then our proposal.  "I do not know": what review2_looked_up.txt found, by the text near the word.  Not found, and "it changes with the sentence": the reading becomes "?", which
 teaches the font to show nothing there.  Kind t: only at the places suspects.py found.  Kind p: wherever a word (or words) is read so.
 Where a book's own ruby says the same as Mecari (novels), nothing is changed.  Tatoeba's sentences after the first 130,000 are for testing."""
 
@@ -24,10 +24,14 @@ def one(job):
     db, review, answers, suspects, pair = job
     src, out = pair.split("=")
     said = json.load(open(answers, encoding="utf-8"))["a"]
-    at_places, everywhere = {}, {}
+    at_places, everywhere, looked = {}, {}, {}
+    for line in open(__file__.rsplit("/", 1)[0] + "/review2_looked_up.txt", encoding="utf-8"):
+        if line[0] != "#":
+            w, r, o, a, near = line.rstrip("\n").split("|")
+            looked.setdefault((w, r, o), []).append(({"=": "keep", ">": "fix", "~": "vary"}[a[0]], a[1:], near))
     for x in json.load(open(review, encoding="utf-8"))["rows"]:
         a = said.get(x["i"], x)
-        v = "vary" if a["v"] == "unsure" else a["v"]
+        v = looked[x["w"], x["r"], x["o"]] if a["v"] == "unsure" else a["v"]
         if v != "keep":
             (at_places if x["k"] == "t" else everywhere)[(x["w"], x["r"], x["o"]) if x["k"] == "t" else (x["w"], canon(x["r"]))] = v, a["t"]
     places = {}
@@ -72,10 +76,18 @@ def one(job):
                     if x:
                         found[at, at + len(ww)] = *x, rr, "p"
             changed, end = False, 0
-            for (a, b), (v, to, r, kind) in sorted(found.items()):
+            for (a, b), (v, to, r, kind) in sorted(found.items(), key=lambda x: x[0]):
                 if a < end:
                     continue
                 w = text[a:b]
+                if type(v) is list:
+                    v, to = next(x[:2] for x in v if x[2] in text[max(0, a - 14) : b + 14])
+                    stat["looked up: " + v] += 1
+                    look = " looked up"
+                    if v == "keep":
+                        continue
+                else:
+                    look = ""
                 if any(p < b and a < q for p, q in book.get(text, ())):
                     stat["the book agrees, left"] += 1
                     continue
@@ -90,7 +102,7 @@ def one(job):
                 labels[a:b] = new
                 end, changed = b, True
                 stat[v + " " + kind] += 1
-                what[v, w, r, to] += 1
+                what[v + look, w, r, to] += 1
             stat["sentences changed"] += changed
             starts, i = set(), 0
             for base, _, s in d["s"]:
@@ -109,5 +121,5 @@ if __name__ == "__main__":
         for out, stat, what in pool.map(one, [(*sys.argv[1:5], p) for p in sys.argv[5:]]):
             print(out, dict(stat))
             total += what
-    for v in ("fix", "vary", "left"):
+    for v in ("fix looked up", "vary looked up", "fix", "vary", "left"):
         print(v, " ".join(f"{w}({r}{'→' + t if t else ''}){n}" for (k, w, r, t), n in total.most_common() if k == v)[:2200])
