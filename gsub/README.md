@@ -8,21 +8,26 @@ A font that shows furigana by itself, in ordinary browsers. The rules that choos
 | ---: | ---: | ---: | ---: |
 | about 630,000 | 60,527 (the limit is 65,535) | 3,277 | 5.04 MB |
 
+An optional step adds a [table of corrections](corrections/README.md) and makes it 5.87 MB. That is the font the [introduction page](https://21d4e.github.io/furigana-font/) describes.
+
 ## How it works
 
 1. **On your computer:** Mecari ([analyzer/](../analyzer/README.md)) reads about 480,000 sentences. From its readings, rules of the form "this kanji between these characters → this reading" are learned. A rule sees at most three characters on each side, four in all. Rules expected to be right less than 75% of the time show no ruby.
 2. **In the font:** every kanji has one glyph per reading. Ten GSUB lookups choose between them: four carry numbers to the counters after them (3本 さんぼん), two hold the rules, and four place the ruby.
+3. **Corrections (optional):** a neural network, which runs only while the font is made, learns where the rules err. What it learned becomes a table in the font, looked up by four more lookups.
 
 Details and diagrams: [docs/gsub-architecture.md](../docs/gsub-architecture.md) (in Japanese).
 
 ## How well it reads
 
-Web pages with readings by people (KWDLC), share of the words that contain kanji:
+Web pages with readings by people (KWDLC), share of the words that contain kanji, wrong ruby / no ruby:
 
-| | Wrong ruby | No ruby |
+| | Rules only | With corrections |
 | --- | ---: | ---: |
-| The browser hands over whole lines (Safari) | 1.9% | 1.4% |
-| Chromium, which hands over kanji and kana separately | 2.6% | 6.7% |
+| The browser hands over whole lines (Safari) | 1.9 / 1.4% | 1.7 / 1.1% |
+| Chromium, which hands over kanji and kana separately | 2.6 / 6.7% | 2.3 / 6.8% |
+
+The corrections cost layout time (about 1.17 times) and hide a few more rubies in short, conversational sentences.
 
 More results and the decisions behind the design: [docs/gsub-results.md](../docs/gsub-results.md) (in Japanese).
 
@@ -41,6 +46,8 @@ sh gsub/build_font.sh
 ```
 
 This writes `build/furigana.ttf` and `build/furigana.ttf.woff2`. It takes about 70 minutes and 7 GB of memory. The same inputs give the same font, except for the time stamp in it.
+
+To add the corrections, make the table as described in [corrections/README.md](corrections/README.md), then run `sh gsub/correct_font.sh`. It writes `build/furigana-corrected.ttf`.
 
 ## Checking the font
 
@@ -64,6 +71,8 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 | `learn.py` | Step 1: text with readings → rules. Uses `crossfit.py` (how sure is a rule?), `complete.py` (known compounds), `names.py` and `doubt.py` (names) |
 | `make_font.py` | Step 2: rules → font. Uses `machine.py` (state machines as GSUB lookups) and `number_machine.py` (numbers and counters) |
 | `ruby_layout.py` | Step 3: ruby as glyphs of its own; long ruby leans over its neighbours. The numbers are in [ruby/](../ruby/README.md) |
+| `correct_font.sh`, `correct.py` | Optional: adds the table of corrections to the font |
+| `corrections/` | Makes that table with a neural network |
 | `rules.py`, `views.py`, `kana.py`, `forked.py` | Shared: what a rule is, how browsers cut a line, spelling of long vowels, parallel work |
 | `data/` | Makes the inputs: sentences, dictionary words, names |
 | `data/review/` | Doubtful readings of the teacher and what a person decided about them |
@@ -72,6 +81,7 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 | Check | Measures |
 | --- | --- |
 | `check_rules.py` | The font against the rules it was made from |
+| `check_corrections.py` | The corrected font against its table |
 | `score_text.py` | The font and the teacher against readings by people |
 | `compare_texts.py`, `lone_split.py` | Several fonts on the same texts; where two fonts differ |
 | `names_check.py`, `words_check.py` | Whole names, single dictionary words |
@@ -81,6 +91,4 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 
 ## History
 
-The [introduction page](https://21d4e.github.io/furigana-font/) describes a newer font, which adds a table of corrections to this one. The table is worked out with a neural network when the font is made; the font itself still has only GSUB. Its code is not in this folder yet.
-
-That code and the experiments that led here are on the branch [`claude/vigilant-dirac-xahm93`](https://github.com/21d4e/furigana-font/tree/claude/vigilant-dirac-xahm93) (`prototype/design/`, `docs/design-stateful.md`).
+The experiments that led here are on the branch [`claude/vigilant-dirac-xahm93`](https://github.com/21d4e/furigana-font/tree/claude/vigilant-dirac-xahm93) (`prototype/design/`, `docs/design-stateful.md`).
