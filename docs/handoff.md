@@ -75,9 +75,9 @@ direction.md の「決まっていること」のうち、特に間違えやす�
 | `furigana-net-candidate.woff2`（5.87 MB） | 今の既定のフォント（`a5`） | `4483574a5536` |
 | `furigana-net-data.tar.xz`（48 MB） | ネットの実験（37、41）のデータと規則の表 | `6b0bb6aa3359` |
 | `furigana-text-data.tar.xz`（21 MB） | ウェブ・ニュース・小説の文と語（試作の学習用と試験用）、web と wiki の人の読み | `7b81cd4b51bc` |
-| `furigana-dataset-20261226-2.tar.xz`（61 MB） | 自作のふりがなデータをまとめ直したもの。4 回目の確認まで反映。説明は中の `README.md`。ネット用の追加文が入っているのはこれだけ。読みを振った 12-17 の Mecari のモデルも、公式の配布が無くなったのでここに入れた。外部のデータと合わせて集めるスクリプト `get_furigana_data.py` は、利用者に直接渡した（公開しない） | `1db0667da235` |
+| `furigana-dataset-20261226-3.tar.xz`（60 MB） | 自作のふりがなデータをまとめ直したもの。5 回目の確認まで反映。説明は中の `README.md`。ネット用の追加文が入っているのはこれだけ。読みを振った 12-17 の Mecari のモデルも、公式の配布が無くなったのでここに入れた。外部のデータと合わせて集めるスクリプト `get_furigana_data.py` は、利用者に直接渡した（公開しない） | `0fa09fb522b4` |
 
-どれも `prototype/` で展開する（`furigana-dataset-20261226-2.tar.xz` だけは `prototype/build/` で）。
+どれも `prototype/` で展開する（`furigana-dataset-20261226-3.tar.xz` だけは `prototype/build/` で）。
 
 ```bash
 tar -xJf furigana-default-20261225.tar.xz
@@ -169,7 +169,7 @@ Chromium の区切りと同じかどうかと、読みが何字違うかを測�
 - 規則版は作り直して比べた（design-stateful.md の 58）。既定（ネット版）とネット単独版は、まだ前の教材のまま。`complete.py` の直しは `claude/gsub-rules` にあり、`main` にはまだ無い。
 - 人の読みの集計（KWDLC など）は試験用なので、推測にも表示にも使っていない。
 
-## 読みの確認 5 回目（回答待ち）
+## 読みの確認 5 回目（2026-12-26 に反映）
 
 今教えている読み（`build/clean6/`）のうち、まちがいらしいものを確かめるページ。スラッグは `fbd0244b-b461-4b33-94d8-f3133fe3ab1e`、答えは `review/answers`（`{a:{id:{v:fix|varies|unsure|no,t,w,n}}}`）。`review5.json` は文の断片を含むので git に入れない（ページと一緒に置いてある）。
 
@@ -178,4 +178,10 @@ Chromium の区切りと同じかどうかと、読みが何字違うかを測�
 - 直す予定（662 か所）：学習済みのネットが別の読みを強く推した 9,640 か所から、確信の強いものを Claude が読んで、まちがいと判断したもの。**`v:"no"` の付いたもの以外は `new` の読みに直す。**
 - まだ見ていないもの：小説の文の 1,996 か所と、そのほかの文の約 1,285 か所。確信が弱いか、小説の独特な読みが混ざるもの。
 - 作り方：`design/review5/find/`（候補を探す）→ `design/taught_patterns.py`、`design/review5_make.py` → `design/review5/index.html`。型の行の最初の 4 欄を変えると id が変わる。
-- 直すのは「入れました」と返事をもらってから。`review5.json` の `at` が [ファイル, 行, 文字] で、`build/clean6/` の場所を指す。型の場所は `taught_patterns.py` の出力の `places`。
+- 答え（`design/review5_answers.json`）：使い方 42 型すべて、1 か所ずつの 66 問すべて（うち「わからない」7）。「直さない」は 0。「〜が主である」は、推測の「しゅ」ではなく「おも」のまま。
+- 反映：`design/review5_apply.py`。`build/clean6/` → `build/clean7/`（ネット用の追加文 `newcc`・`newwiki` も同じフォルダ）。1,003 文、漢字 1,206 字。文と語の切れ目は同じ。先に `design/taught_patterns.py build/review5-allkinds.json build/clean6/{labelled,wikipedia,cc,novel-taught,newcc,newwiki}.jsonl` を動かす。
+- 1 か所ずつの答えは、前後の語まで書いてあるものが多いので `design/review5_places.json` に字ごとに書き直した。「わからない」の 7 つは、文から分かる 2 つ（秒の書きまちがいらしい「29分」＝ふん、本文に読みのある「心」＝こころ）だけ読みを付け、5 つはルビを出さない。
+- 直した字の隣が古い読みのままだと「長安」が「ながあん」になるので、隣も直した（`design/review5_neighbours.json`、71 字）。
+- 型に入ったが別の意味だった 6 か所（人名の秦、橋の下、木の側、「蔵六造」）は今の読みのまま（`review5_apply.py` の `OTHER`）。
+- `review5.json` の `at` は [ファイル, 行, 文字] で、`build/clean6/` の場所を指す。
+- フォントは、まだこの版で作り直していない。

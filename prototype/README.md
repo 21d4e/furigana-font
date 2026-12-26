@@ -81,6 +81,10 @@ mkdir -p build/clean3 build/clean5
 # 4 回目の確認。hidden.json は hidden_groups.py で作る（同じ場所を行と文字の位置で引く）
 mkdir -p build/clean6
 .venv/bin/python design/review4_apply.py jamdict.db build/hidden.json design/review4_answers.json $(for x in labelled wikipedia cc novel-taught; do echo build/clean5/$x.jsonl=build/clean6/$x.jsonl; done)
+# 5 回目の確認。newcc・newwiki はネット用の追加文（4 回目まで反映したもの）で、同じフォルダに置く
+mkdir -p build/clean7
+.venv/bin/python design/taught_patterns.py build/review5-allkinds.json build/clean6/{labelled,wikipedia,cc,novel-taught,newcc,newwiki}.jsonl
+.venv/bin/python design/review5_apply.py jamdict.db build/review5-allkinds.json build/review5.json design/review5_answers.json design/review5_places.json design/review5_neighbours.json $(for x in labelled wikipedia cc novel-taught newcc newwiki; do echo build/clean6/$x.jsonl=build/clean7/$x.jsonl; done)
 
 # 合わせる
 .venv/bin/python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/words-jc.jsonl build/words-jcn.jsonl build/sudachi-units.txt

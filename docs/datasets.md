@@ -7,14 +7,14 @@
 
 ## 読みがなを振ったもの
 
-元のデータに読みが無いか、あっても使わず、こちらで読みを振ったもの。振ったのは Mecari で（小説だけは本のルビでも直した）、読みを漢字ごとに分けてある。学習用の文だけ、怪しい読みを 4 回確認して直した。全部を人が読んだわけではない。
+元のデータに読みが無いか、あっても使わず、こちらで読みを振ったもの。振ったのは Mecari で（小説だけは本のルビでも直した）、読みを漢字ごとに分けてある。学習用の文だけ、怪しい読みを 5 回確認して直した。全部を人が読んだわけではない。
 
 ### 自作データの置き場所
 
-`build/dataset/` にまとめた（書庫 `furigana-dataset-20261226-2.tar.xz`）。一覧、形、文の条件は [dataset_README.md](../prototype/design/dataset_README.md)。中身は `train/`（フォントに教えた文、確認済み）、`train-net/`（ネットだけに教えた文）、`test/`（試験用）、`other/`（使っていない語の一覧）と、確認で変えた読みの一覧 `changes.tsv`。作るのは `design/dataset_pack.py`、検査は `design/dataset_check.py`（結果は `dataset_check.out`）。
+`build/dataset/` にまとめた（書庫 `furigana-dataset-20261226-3.tar.xz`）。一覧、形、文の条件は [dataset_README.md](../prototype/design/dataset_README.md)。中身は `train/`（フォントに教えた文、確認済み）、`train-net/`（ネットだけに教えた文）、`test/`（試験用）、`other/`（使っていない語の一覧）と、確認で変えた読みの一覧 `changes.tsv`。作るのは `design/dataset_pack.py`、検査は `design/dataset_check.py`（結果は `dataset_check.out`）。
 
-- `train/` の 4 つは `build/clean6/` と 1 行ずつ同じ。いまのフォントに教えたのは、4 回目の確認を入れる前の `build/clean5/`。
-- 確認で変えた語は 15,130 か所：読みを直した 9,507、ルビを出さないことにした 5,623。
+- `train/` の 4 つは `build/clean7/` と 1 行ずつ同じ。いまのフォントに教えたのは、4、5 回目の確認を入れる前の `build/clean5/`。
+- 確認で変えた語は 16,099 か所：読みを直した 10,472、ルビを出さないことにした 5,627。
 - 壊れた行と、同じファイルの中での重複は無い。学習と試験の両方にある文は十数行。
 - `build/clean/`〜`clean4/` は途中の版で、もう使わない。
 
