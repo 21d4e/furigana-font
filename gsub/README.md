@@ -81,4 +81,6 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 
 ## History
 
-The experiments that led here, including a version with a neural network inside the font, are on the branch [`claude/vigilant-dirac-xahm93`](https://github.com/21d4e/furigana-font/tree/claude/vigilant-dirac-xahm93) (`prototype/design/`, `docs/design-stateful.md`).
+The [introduction page](https://21d4e.github.io/furigana-font/) describes a newer font, which adds a table of corrections to this one. The table is worked out with a neural network when the font is made; the font itself still has only GSUB. Its code is not in this folder yet.
+
+That code and the experiments that led here are on the branch [`claude/vigilant-dirac-xahm93`](https://github.com/21d4e/furigana-font/tree/claude/vigilant-dirac-xahm93) (`prototype/design/`, `docs/design-stateful.md`).
