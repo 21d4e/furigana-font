@@ -73,8 +73,9 @@ direction.md の「決まっていること」のうち、特に間違えやす�
 | `furigana-net-candidate.woff2`（5.87 MB） | 今の既定のフォント（`a5`） | `4483574a5536` |
 | `furigana-net-data.tar.xz`（48 MB） | ネットの実験（37、41）のデータと規則の表 | `6b0bb6aa3359` |
 | `furigana-text-data.tar.xz`（21 MB） | ウェブ・ニュース・小説の文と語（試作の学習用と試験用）、web と wiki の人の読み | `7b81cd4b51bc` |
+| `furigana-dataset-20261226.tar.xz`（46 MB） | 自作のふりがなデータをまとめ直したもの。説明は中の `README.md`。ネット用の追加文が入っているのはこれだけ | `a8eec4323097` |
 
-どれも `prototype/` で展開する。
+どれも `prototype/` で展開する（`furigana-dataset-20261226.tar.xz` だけは `prototype/build/` で）。
 
 ```bash
 tar -xJf furigana-default-20261225.tar.xz
