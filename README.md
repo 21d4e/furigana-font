@@ -2,7 +2,7 @@
 
 Fonts that show furigana (readings) above the kanji in Japanese text. The aim is that choosing the font is enough: the text itself needs no markup.
 
-![The Wasm font](wasm/images/ruby.png)
+![The Wasm font](wasm/images/sample.png)
 
 ## Two fonts
 
@@ -10,7 +10,7 @@ There are two separate fonts, which find the readings in different ways. The two
 
 | | Wasm font | GSUB font |
 | --- | --- | --- |
-| Status | **Available** ([wasm/](wasm/README.md)) | **Not here yet** ([gsub/](gsub/README.md)); a prototype is in progress on another branch |
+| Status | **Available** ([wasm/](wasm/README.md)) | **Code only** ([gsub/](gsub/README.md)); no font is released until the licenses of the training data are settled |
 | Purpose | Demonstration | Meant for distribution |
 | How it works | Runs the model that decides the readings ([Mecari](https://github.com/google/mecari)) as WebAssembly inside the font | Holds the rules that decide the readings in the font's GSUB table |
 | Where it works | Only with a HarfBuzz built with the Wasm shaper; not in ordinary browsers | Ordinary browsers |
@@ -19,7 +19,7 @@ There are two separate fonts, which find the readings in different ways. The two
 
 Mecari's model runs as WebAssembly inside the font. When an application shapes text, HarfBuzz runs the program in the font, which decides the readings and places them above the kanji. Nothing is sent over the network.
 
-<img src="wasm/images/architecture.png" width="600" alt="The application passes the text and the font to HarfBuzz. HarfBuzz runs the program inside the font as WebAssembly: it receives the text, runs Mecari's model with the analyzer to decide the readings, calls back to HarfBuzz's OpenType shaper to lay out the text, places the ruby, and returns the glyphs and their positions. The application draws them.">
+<img src="wasm/images/architecture.png" width="600" alt="The application passes the text and the font to HarfBuzz. HarfBuzz runs the program inside the font as WebAssembly: it receives the text, runs Mecari's model with the analyzer to decide the readings, calls back to HarfBuzz's OpenType shaper to lay out the text, measures the free space and places the ruby in it, and returns the glyphs and their positions. The application draws them.">
 
 The analyzer is not Mecari's own program but a rewrite of its core in Rust ([analyzer/](analyzer/README.md)). Without the Wasm shaper, as in ordinary browsers, the program does not run and the text appears without ruby.
 
@@ -40,11 +40,12 @@ The analyzer is not Mecari's own program but a rewrite of its core in Rust ([ana
 | --- | --- |
 | [analyzer/](analyzer/README.md) | The analyzer (Rust) that splits text into words and gives their readings with Mecari's model, and the converter for that model. Shared by both fonts: the Wasm font contains it, and the GSUB font uses it as the teacher its rules are made from |
 | [wasm/](wasm/README.md) | The Wasm font and its checks |
-| [gsub/](gsub/README.md) | The place for the GSUB font; still empty |
+| [gsub/](gsub/README.md) | The GSUB font: learning the rules, building the font, checks |
+| [ruby/](ruby/README.md) | How ruby looks, the same in both fonts, how far it may reach in each, and a check of both |
 | [docs/](docs) | Research and measurements (in Japanese) |
 | `build/` | Downloads and built fonts; not in Git |
 
-Both fonts are to follow the same layout: `<folder>/build_font.sh` builds the font, and `<folder>/check/` checks it.
+Both fonts follow the same layout: `<folder>/build_font.sh` builds the font, and `<folder>/check/` checks it.
 
 ## License
 
@@ -53,3 +54,4 @@ Both fonts are to follow the same layout: `<folder>/build_font.sh` builds the fo
   One part comes from FarmHash (MIT); see [analyzer/LICENSE-farmhash](analyzer/LICENSE-farmhash).
 - The built fonts contain Sawarabi Mincho (SIL Open Font License 1.1) and Mecari's model (Apache License 2.0). The Wasm font also contains
   Unicode tables from ICU (Unicode License) and Rust libraries (talc and others, MIT). Include these notices when you distribute a font.
+- The GSUB font is made from texts and dictionaries with licenses of their own, which are not settled yet; see [docs/gsub-data.md](docs/gsub-data.md) (in Japanese) before you distribute it.

@@ -70,6 +70,8 @@ static int face_copy_table(wasm_exec_env_t e, uint32_t face, uint32_t tag, uint3
 }
 static int font_get_glyph_h_advance(wasm_exec_env_t e, uint32_t font, uint32_t g) { return 500; }
 
+static void font_get_scale(wasm_exec_env_t e, uint32_t font, uint32_t x, uint32_t y) { *(int *)nat(x) = *(int *)nat(y) = 1000; }
+
 static NativeSymbol natives[] = {
   {"buffer_copy_contents", buffer_copy_contents, "(ii)i", NULL},
   {"buffer_set_contents", buffer_set_contents, "(ii)i", NULL},
@@ -78,6 +80,7 @@ static NativeSymbol natives[] = {
   {"font_get_face", font_get_face, "(i)i", NULL},
   {"face_copy_table", face_copy_table, "(iii)i", NULL},
   {"font_get_glyph_h_advance", font_get_glyph_h_advance, "(ii)i", NULL},
+  {"font_get_scale", font_get_scale, "(iii)", NULL},
 };
 
 static void put_utf8(uint32_t c) {
@@ -92,9 +95,11 @@ int main(int argc, char **argv) {
   unsigned char *wasm = slurp(argv[1], &wn), *txt;
   model = slurp(argv[2], &model_n); txt = slurp(argv[3], &tn);
   /* a ruby map for every hiragana in one width (100%), glyph = code point */
-  rby_n = 12 + 8 * 0x56; rby = malloc(rby_n);
-  ((uint32_t *)rby)[0] = 0x56; ((uint32_t *)rby)[1] = 1; ((uint32_t *)rby)[2] = 100;
-  for (uint32_t i = 0; i < 0x56; i++) { ((uint32_t *)rby)[3 + 2 * i] = 0x3041 + i; ((uint32_t *)rby)[4 + 2 * i] = 0x3041 + i; }
+  const uint32_t head[10] = {0x56, 1, 5000, 1250, 2500, 625, 1875, 16000, 8000, 10000};  /* make_font.py: counts, rules, widths */
+  rby_n = sizeof head + 8 * 0x56; rby = malloc(rby_n);
+  memcpy(rby, head, sizeof head);
+  uint32_t *rec = (uint32_t *)(rby + sizeof head);
+  for (uint32_t i = 0; i < 0x56; i++) rec[2 * i] = rec[2 * i + 1] = 0x3041 + i;
 
   RuntimeInitArgs init; memset(&init, 0, sizeof init);
   init.mem_alloc_type = Alloc_With_System_Allocator;

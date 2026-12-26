@@ -3,11 +3,11 @@
 A font that runs the [analyzer](../analyzer/README.md) in HarfBuzz's Wasm shaper and draws the readings as ruby. The model is inside the font too.
 It is a demonstration, not a font for distribution. It needs a [HarfBuzz built with the Wasm shaper](#enabling-the-wasm-shaper-in-harfbuzz); anywhere else, such as in ordinary browsers, it looks like the original font, without ruby.
 
-![Ruby from HarfBuzz's Wasm shaper](images/ruby.png)
+![Ruby from HarfBuzz's Wasm shaper](images/sample.png)
 
 [How the Wasm font works](../README.md#how-the-wasm-font-works) shows the steps in a diagram.
-See [ruby-no-digits.png](images/ruby-no-digits.png) for text with numbers and [ruby-date.png](images/ruby-date.png) for fractions and dates.
-The other pictures in `images/` belong to the [record of the experiments](../docs/wasm-experiments.md) (in Japanese); some show an earlier version that put ruby over digits as well.
+See [sample-digits.png](images/sample-digits.png) for text with numbers and [sample-dates.png](images/sample-dates.png) for fractions and dates.
+The other pictures in `images/` belong to the [record of the experiments](../docs/wasm-experiments.md) (in Japanese); they show earlier versions, some of which put ruby over digits as well.
 
 ## Building the font
 
@@ -105,8 +105,8 @@ This builds the font with the newest model and checks it. If it passes, write th
 
 - Kanji and Latin letters get ruby; kana, spaces, Arabic digits, symbols and emoji do not. When digits and kanji form one word, as in 100万, only 万 gets まん;
   a word of only Latin letters and digits, such as 12:00p.m., gets none. In a date that starts with the character of an era, such as 大5.9.4, only 大 gets たいしょう.
-- A reading wider than its characters may reach over neighboring kana or punctuation by up to one ruby character. If that is not enough, condensed ruby glyphs (80%, 65%, 50%) are used,
-  and only what still does not fit widens the spacing of the text.
+- The program works out the place of each reading from the free space around it: a long one is first made a little narrower, down to 80%, then reaches over its neighbours as far as it still needs and there is room; only if that is not enough is it made narrower still.
+  The width of the text never changes. See [ruby/README.md](../ruby/README.md).
 
 How it came to this, and the figures for speed and size, are in [docs/wasm-experiments.md](../docs/wasm-experiments.md) (in Japanese).
 
@@ -115,6 +115,6 @@ How it came to this, and the figures for speed and size, are in [docs/wasm-exper
 | File | Role |
 | --- | --- |
 | `src/lib.rs` | The module for HarfBuzz's Wasm shaper (exports only `shape`) |
-| `make_font.py` | Adds `Wasm`, `Mrs ` (the model), the ruby glyphs (in four widths) and `Rby ` (the table from kana to ruby glyphs) to a font |
+| `make_font.py` | Adds `Wasm`, `Mrs ` (the model), the ruby glyphs (in 46 widths) and `Rby ` (how far ruby may reach, and the table from kana to ruby glyphs) to a font |
 | `build_font.sh` | Does everything from converting the model to the font |
 | `check/` | Replacing the model, and the checks |

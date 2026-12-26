@@ -1,0 +1,173 @@
+"""How sure is a rule of text it has not seen? The training text is cut into K parts; rules learned on the others are tried on each part.
+
+A rule's evidence is what it did on unseen parts. Many rules (those that hold one word) never met any, so they start from what
+rules like them did: the same template, a like number of wins and purity in training.
+  score = (right + m * prior) / (n + m)
+"""
+
+import zlib
+from collections import Counter, defaultdict
+
+from forked import forked
+from rules import NAMING, TEMPLATES, is_han, keys, learn_kanji, runs
+from views import chromium_runs, views
+
+G = {}
+
+
+def bucket(k, n, right):
+    """what makes rules alike; k = None for the default reading"""
+    size = 0 if n == 0 else 1 if n <= 2 else 2 if n <= 4 else 3 if n <= 10 else 4 if n <= 40 else 5  # both views are counted, so 2 = seen in one word
+    p = right / n if n else 0
+    return (-1 if k is None else k[0], size, 0 if p < 0.6 else 1 if p < 0.8 else 2 if p < 0.95 else 3 if p < 1 else 4)
+
+
+def _part(part):
+    """everything about the kanji of one part: the model, what it does inside, and what models learned without each fold do on that fold"""
+    data, fold_of, guard, K, parts = G["args"]
+    occ, first = defaultdict(list), {}  # kanji -> [(reading, keys, fold)]
+    for n, (text, labels) in enumerate(data):
+        for a, b in runs(text):
+            for i in range(a, b):
+                c = text[i]
+                if ord(c) % parts == part and labels[i] is not None:
+                    first.setdefault(c, (n, i))
+                    occ[c].append((labels[i], dict(keys(text, i)), fold_of[n]))
+
+    def tallies(items, default, table):
+        """{rule: [times right, times it decided]}"""
+        out = defaultdict(lambda: [0, 0])
+        for lab, ks, _ in items:
+            k = max(((t, key) for t, key in ks.items() if (t, key) in table), default=None, key=lambda k: k[0])
+            ok = (default if k is None else table[k]) == lab
+            c = out[k]
+            c[0] += ok
+            c[1] += 1
+        return out
+
+    model, inside, own, like = {}, {}, {}, defaultdict(lambda: [0, 0])
+    for kanji, items in occ.items():
+        model[kanji] = learn_kanji([x[:2] for x in items], guard)
+        inside.update({(kanji, k): c for k, c in tallies(items, *model[kanji]).items()})
+        for j in range(K):
+            learn, unseen = [x for x in items if x[2] != j], [x for x in items if x[2] == j]
+            if not learn or not unseen:
+                continue
+            m = learn_kanji([x[:2] for x in learn], guard)
+            known = tallies(learn, *m)
+            for k, c in tallies(unseen, *m).items():
+                right, n = known.get(k, (0, 0))
+                for total in (own.setdefault((kanji, k), [0, 0]), like[bucket(k, n, right)]):
+                    for i, v in enumerate(c):
+                        total[i] += v
+    return model, first, inside, own, dict(like)
+
+
+def crossfit(data, guard, K=4, procs=None, parts=32):
+    """-> (model on all data, its tallies inside, evidence on unseen parts, {bucket: the same summed}). The kanji do not depend on
+    each other, so they are done in parts: fewer in memory at once."""
+    folds = [zlib.crc32(d[0].encode()) % K for d in data]
+    seen_as = views(data)
+    of = folds + [f for d, f in zip(data, folds) for a, b in chromium_runs(d[0]) if any(x is not None for x in d[1][a:b])]
+    assert len(of) == len(seen_as)
+    G["args"] = seen_as, of, guard, K, parts
+    model, first, inside, own, like = {}, {}, {}, {}, defaultdict(lambda: [0, 0])
+    for m, f, i, o, lk in forked(_part, parts, procs):
+        model.update(m)
+        first.update(f)
+        inside.update(i)
+        own.update(o)
+        for b, c in lk.items():
+            like[b] = [x + y for x, y in zip(like[b], c)]
+    G.clear()
+    return {k: model[k] for k in sorted(model, key=first.get)}, inside, own, dict(like)
+
+
+def scorer(inside, own, like, m=2):
+    def score(key):
+        c = inside.get(key, (0, 0))
+        b = like.get(bucket(key[1], c[1], c[0]), (0, 0))
+        prior = (b[0] + 1) / (b[1] + 2)
+        r = own.get(key, (0, 0))
+        return (r[0] + m * prior) / (r[1] + m)
+
+    return score
+
+
+def restore(items, t, key, lab):
+    """rules with longer contexts for the places a new rule (t, key) -> lab would misread; None if more than 5% cannot be told apart"""
+    here = [x for x in items if x[2].get(t) == key]
+    fixes, left = {}, [x for x in here if x[0] != lab and x[1] <= t]
+    for q in range(t + 1, len(TEMPLATES)):
+        for k in sorted({x[2][q] for x in left if q in x[2]}):
+            labs = {x[0] for x in items if x[2].get(q) == k and x[1] <= q}
+            if len(labs) == 1:
+                fixes[q, k] = labs.pop()
+        left = [x for x in left if (q, x[2].get(q)) not in fixes]
+    return None if len(left) > 0.05 * len(here) else fixes
+
+
+def confirm(data, model, unsure, procs=None, parts=32):
+    """see _confirm; done in parts, as crossfit"""
+    G["confirm"] = data, model, unsure, parts
+    out = {}
+    for d in forked(_confirm_part, parts, procs):
+        out.update(d)
+    G.clear()
+    return out
+
+
+def _confirm_part(part):
+    data, model, unsure, parts = G["confirm"]
+    return _confirm(data, {k: v for k, v in model.items() if ord(k) % parts == part}, unsure)
+
+
+def _confirm(data, model, unsure, least=2, purity=0.95, repair=0.5):
+    """Rules that bring back what a hidden rule got right in text we know: 筆 + any kanji is right about half the time for new
+    words, but 筆者 is known. For each such place the shortest context that is (nearly) always read this way becomes a rule:
+    kanji beside it first (the word), then any characters. A hidden rule that names a character may be such a context.
+    repair: a word may be this impure (男子 is だんし, but 美男子 びなんし) if longer contexts then restore what it breaks.
+
+    data: views the rules were learned from
+    unsure((kanji, rule)): is the rule hidden?   -> {(kanji, (template, context)): reading}"""
+    occ = defaultdict(list)  # kanji -> [(reading, template of the winner, keys, hidden and right)]
+    for text, labels in data:
+        for i, lab in enumerate(labels):
+            if lab is None or text[i] not in model:
+                continue
+            default, table = model[text[i]]
+            ks = dict(keys(text, i))
+            k = max((t for t, key in ks.items() if (t, key) in table), default=None)
+            rule = None if k is None else (k, ks[k])
+            got = default if k is None else table[rule]
+            occ[text[i]].append((lab, -1 if k is None else k, ks, got == lab and unsure((text[i], rule))))
+    added = {}
+    for kanji, items in occ.items():
+        if not any(x[3] for x in items):
+            continue
+        done = [False] * len(items)
+        for word in (True, False):
+            for t in NAMING:  # short to long
+                groups = defaultdict(list)
+                for n, (_, top, ks, _) in enumerate(items):
+                    if t in ks and not done[n] and top <= t and all(map(is_han, ks[t][0] + ks[t][1])) == word:
+                        groups[ks[t]].append(n)
+                for key, ns in groups.items():
+                    want = [items[n][0] for n in ns if items[n][3]]
+                    if not want or len(ns) < least:
+                        continue
+                    lab = Counter(want).most_common(1)[0][0]  # ties: the first seen, so that builds repeat
+                    good = sum(items[n][0] == lab for n in ns)
+                    fixes = {}
+                    if good < purity * len(ns):
+                        if not word or good < repair * len(ns):
+                            continue
+                        fixes = restore(items, t, key, lab)
+                        if fixes is None:
+                            continue
+                    added[kanji, (t, key)] = lab
+                    for q, r in fixes.items():
+                        added.setdefault((kanji, q), r)
+                    for n in ns:
+                        done[n] = True
+    return added

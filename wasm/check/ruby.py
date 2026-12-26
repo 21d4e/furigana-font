@@ -17,7 +17,7 @@ class RubyFont:
         n, m = struct.unpack_from('<II', d)
         self.ruby = {}   # glyph id -> kana
         for i in range(n):
-            cp, *glyphs = struct.unpack_from('<%dI' % (1 + m), d, 8 + 4 * m + 4 * (1 + m) * i)
+            cp, *glyphs = struct.unpack_from('<%dI' % (1 + m), d, 36 + 4 * m + 4 * (1 + m) * i)
             self.ruby.update((g, chr(cp)) for g in glyphs)
         order, hm = f.getGlyphOrder(), f['hmtx']
         self.radv = {g: hm[order[g]][0] for g in self.ruby}

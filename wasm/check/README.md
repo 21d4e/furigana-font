@@ -29,6 +29,7 @@ The exit code is 1 if any check fails.
 | Mecari's program | A file in `analyzer/check/upstream.txt` has changed since the commit the analyzer follows. Prints the commits and files | Read the changes, follow them in the analyzer (or leave it, if they do not matter), and move the commit in `upstream.txt` |
 | Model format | The model has fields the analyzer does not know, or another feature version. Stops here | Make the analyzer follow the new format, and update `FIELDS` and `FEATURE_VERSION` in `convert.py` |
 | Letters | The text changed, a reading contains something other than kana, a kanji lost its ruby, ruby is over the wrong characters or over digits, symbols or emoji, or ruby collides | Fix the analyzer or the way the font is made |
+| Ruby | Only if the GSUB font `build/furigana.ttf` is there: the same ruby has another size or height or is narrower, reaches too far or meets another, or the text changed its width | Fix the placement: [ruby/README.md](../../ruby/README.md) |
 | Public demo | Of 300 sentences read one at a time, words are split differently, or words of kanji and digits read differently | The analyzer does something other than Mecari. Fix it |
 
 If the demo runs another model, the two cannot be compared; the check says so and fails.

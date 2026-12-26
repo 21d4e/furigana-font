@@ -3,6 +3,7 @@
 #   program    Mecari's program has not changed where the analyzer follows it (analyzer/check/check_upstream.py)
 #   format     the model has the format the analyzer knows (analyzer/tools/convert.py); stops here if not
 #   letters    the ruby is whole, over its own characters, and the text is untouched (check_text.py)
+#   ruby       it looks as in the GSUB font and uses the space beside it properly (ruby/check.py); only if build/furigana.ttf is there
 #   demo       the analyzer reads as Mecari itself does with this model (analyzer/check/check_demo.py)
 # usage:  sh wasm/check/check_model.sh [models-YYYYMMDD]     (default: the newest release)
 #   RUNTIME  where build_runtime.sh put its programs (default build/runtime)
@@ -40,6 +41,12 @@ find $W/sets -name '*.txt' | xargs -P 4 -I{} sh -ec 's=$(basename {} .txt)
   $T/meter $WASM $MODEL {} 2> $W/rs-spans/$s.err > $W/rs-spans/$s.jsonl'
 
 $PY wasm/check/check_text.py build/furigana-wasm.ttf $W $W/sets/*.txt || bad=1
+if [ -s build/furigana.ttf ]; then
+  # shellcheck disable=SC2046 # names without spaces
+  $PY ruby/check.py build/furigana.ttf build/furigana-wasm.ttf $W $(cd $W/sets && ls *.txt | sed "s/.txt$//") || bad=1
+else
+  echo "ruby: not compared, there is no build/furigana.ttf"
+fi
 $PY analyzer/check/check_demo.py "$TAG" $W || bad=1
 if [ $bad = 0 ]; then echo "all checks passed"; else echo "CHECKS FAILED: see above"; fi
 exit $bad
