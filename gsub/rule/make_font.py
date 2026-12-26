@@ -20,6 +20,8 @@ import sys
 import time
 from collections import defaultdict
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, "../common"), os.path.join(HERE, "../../ruby")]
 import number_machine as nm
 from fontTools.feaLib.builder import Builder, addOpenTypeFeaturesFromString
 from fontTools.otlLib.builder import ChainContextualBuilder, ChainContextualRule
@@ -29,8 +31,7 @@ from machine import Read, Reverse, Step, Sweep, Track
 from number_machine import DIGITS, cell, fsym, group
 from rules import ANY, BARE, is_han
 
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../ruby"))
-import ruby_style  # noqa: E402
+import ruby_style
 
 # fontTools picks whichever table format compiles smaller, and one table per rule (format 3) can be smaller than one class-based
 # table (format 2). But the font has room for only about 6,000 tables, so prefer few tables over few bytes.

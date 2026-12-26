@@ -28,7 +28,7 @@ Which characters get ruby, and which reading, is each font's own business.
 | Long ruby over several characters | Stays over its characters | Reaches like any other |
 | Readings that are rare in the training text | Stay over their kanji: the font has no glyph numbers left for more shapes | Reach like any other |
 
-The code is `gsub/ruby_layout.py`, and `reaches` in `wasm/src/lib.rs`. A shaper cannot make a glyph narrower, so the Wasm font holds each kana in 46 widths, from 100% down to 10% in steps of 2%.
+The code is `gsub/common/ruby_layout.py`, and `reaches` in `wasm/src/lib.rs`. A shaper cannot make a glyph narrower, so the Wasm font holds each kana in 46 widths, from 100% down to 10% in steps of 2%.
 
 The Wasm font puts one ruby over a whole word (学校 がっこう), unless the word mixes kanji and kana; the GSUB font puts one over each kanji (がっ, こう).
 

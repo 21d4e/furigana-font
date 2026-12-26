@@ -14,7 +14,7 @@ import re
 import sys
 from collections import Counter
 
-sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 from rules import SENTENCES, is_han, load
 
 half = lambda s: "".join(chr(ord(c) - 0xFEE0) if re.match("[０-９Ａ-Ｚａ-ｚ]", c) else c for c in s)  # noqa: E731

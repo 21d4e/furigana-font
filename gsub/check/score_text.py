@@ -12,7 +12,7 @@ import sys
 from collections import Counter
 
 HERE = __file__.rsplit("/", 2)[0]  # gsub/
-sys.path[:0] = [HERE, HERE + "/data"]
+sys.path[:0] = [HERE + "/common", HERE + "/data"]
 from kana import canon
 from other_text import teacher, words
 from reader import reader

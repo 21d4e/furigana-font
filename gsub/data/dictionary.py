@@ -21,7 +21,7 @@ import sys
 from collections import Counter, defaultdict
 from functools import lru_cache
 
-sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 from kana import canon
 from rules import SENTENCES, is_han, load
 

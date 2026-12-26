@@ -2,7 +2,7 @@
 
 試作のビルドで実際に当たった制約の一覧。あとで lint の規則にするためのメモ。
 「検査の案」は、ビルドのあとにフォントか `.fea` を見て機械的に調べられる形で書く。
-道具は fontTools（feaLib）と HarfBuzz。数字は、いまの `gsub/make_font.py` になる前の試作で測ったもので、書いた時点のまま残す。
+道具は fontTools（feaLib）と HarfBuzz。数字は、いまの `gsub/rule/make_font.py` になる前の試作で測ったもので、書いた時点のまま残す。
 「測ったこと」の番号と、ここに無いスクリプトは[試作のブランチ](https://github.com/21d4e/furigana-font/blob/claude/vigilant-dirac-xahm93/docs/design-stateful.md)にある。
 
 ## 表の大きさ

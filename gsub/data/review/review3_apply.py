@@ -11,7 +11,7 @@ import sqlite3
 import sys
 from collections import Counter
 
-sys.path[:0] = [__file__.rsplit("/", 2)[0], __file__.rsplit("/", 3)[0]]  # gsub/data/, gsub/
+sys.path[:0] = [__file__.rsplit("/", 2)[0], __file__.rsplit("/", 3)[0] + "/common"]  # gsub/data/, gsub/common/
 
 
 def ident(x):

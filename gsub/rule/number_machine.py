@@ -19,6 +19,7 @@ import sys
 import unicodedata
 from collections import Counter, defaultdict
 
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 from rules import SENTENCES, is_han
 
 DIGITS = "0123456789"

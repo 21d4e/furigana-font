@@ -17,7 +17,7 @@ import sys
 import zlib
 from collections import Counter
 
-sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 import genre_text as G
 
 held_out = lambda writer: zlib.crc32(writer.encode()) % 5 == 0  # noqa: E731

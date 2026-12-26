@@ -1,6 +1,6 @@
 # Inputs of the GSUB font
 
-How to make the files that `gsub/build_font.sh` reads. Run everything from the root of the repository; the results go to `build/`, which is not in Git.
+How to make the files that `gsub/rule/build_font.sh` reads. Run everything from the root of the repository; the results go to `build/`, which is not in Git.
 
 **Do not publish these files** without reading [docs/gsub-data.md](../../docs/gsub-data.md) (in Japanese): most hold other people's text.
 
@@ -36,7 +36,7 @@ The first 130,000 sentences teach, the other 20,000 test. Tatoeba's export chang
 curl -sSfL -o build/jpn_sentences.tsv.bz2 https://downloads.tatoeba.org/exports/per_language/jpn/jpn_sentences.tsv.bz2
 bzcat build/jpn_sentences.tsv.bz2 | cut -f3 | head -150000 > build/sentences.txt
 node analyzer/check/ask_demo.js build/sentences.txt $L
-$PY gsub/number_machine.py $L build/number_table.json
+$PY gsub/rule/number_machine.py $L build/number_table.json
 ```
 
 ## 3. Dictionary words and names

@@ -14,6 +14,7 @@ import json
 import sys
 import time
 
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 from complete import complete
 from crossfit import confirm, crossfit, scorer
 from doubt import doubt, reliance, widen

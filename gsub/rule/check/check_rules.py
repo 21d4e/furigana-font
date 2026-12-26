@@ -8,7 +8,8 @@ import json
 import sys
 from collections import Counter
 
-sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+GSUB = __file__.rsplit("/", 3)[0]
+sys.path[:0] = [GSUB + "/common", GSUB + "/rule", GSUB + "/check"]
 import number_machine as nm
 from reader import reader
 from rules import ANY, BARE, SENTENCES, is_han, load, predict, runs
