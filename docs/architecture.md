@@ -106,7 +106,7 @@ flowchart LR
 
 ## ネットの表（2026-12-26 からの既定）
 
-規則が選んだ読みを、もう 1 枚の表で直す。表は PC でネット（左右を別々に読む FastGRNN）から作る。フォントの中でネットは動かず、増えたのも GSUB の段だけ。 ネットの図、層の大きさ、FastGRNN を選んだ理由、学習の設定は、整理したブランチの [gsub-architecture.md](https://github.com/21d4e/furigana-font/blob/claude/gsub-rules/docs/gsub-architecture.md) にある。
+規則が選んだ読みを、もう 1 枚の表で直す。表は PC でネット（左右を別々に読む FastGRNN）から作る。フォントの中でネットは動かず、増えたのも GSUB の段だけ。 ネットの図、層の大きさ、FastGRNN を選んだ理由、学習の設定は、`main` の [gsub-architecture.md](https://github.com/21d4e/furigana-font/blob/main/docs/gsub-architecture.md) にある。
 
 ```mermaid
 flowchart LR
