@@ -38,6 +38,9 @@ mkdir -p $H
   $PY $C/places.py $H/font.ttf $N/numbering.npz $N/unseen.npz tatoeba=$H/tatoeba.unseen.jsonl novels=$H/novels.unseen.jsonl newwords=$H/words.unseen.jsonl newnames=$N/newnames.jsonl
 }
 
+# what stands beside the kanji of the texts the font was taught: more contexts for the table. How the font reads them says nothing, so nobody learns from it
+[ -s $N/taught.npz ] || $PY $C/places.py "$FONT" $N/numbering.npz $N/taught.npz tatoeba=$T/labelled.jsonl:0:130000 wiki=$T/wikipedia.jsonl cc=$T/cc.jsonl novels=$T/novel-taught.jsonl
+
 # the network: places to learn from in an epoch. Names are only ever seen whole (view 0)
 [ -s $N/net.pt ] || {
   $NET -u $C/network.py $N/numbering.npz $N/net.part ${EPOCHS:-12} cc=$N/new.npz:cc:600000 wiki=$N/new.npz:wiki:400000 tatoeba=$N/unseen.npz:tatoeba:200000 novels=$N/unseen.npz:novels:400000 \
@@ -48,7 +51,7 @@ mkdir -p $H
 
 # the table
 [ -s $N/contexts.npz ] || $NET $C/contexts.py $N/numbering.npz $N/net.pt $N/contexts.npz seen=$N/new.npz:cc seen=$N/new.npz:wiki seen=$N/known.npz:words seen=$N/known.npz:names seen=$N/unseen.npz:novels \
-  new=$N/unseen.npz:tatoeba new=$N/unseen.npz:newwords new=$N/unseen.npz:newnames
+  new=$N/unseen.npz:tatoeba new=$N/unseen.npz:newwords new=$N/unseen.npz:newnames new=$N/taught.npz:tatoeba new=$N/taught.npz:wiki new=$N/taught.npz:cc new=$N/taught.npz:novels
 [ -s $N/table.pkl ] || $NET $C/table.py $N/numbering.npz $N/net.pt $N/contexts.npz $N/table.pkl
 [ -s $N/counts.npz ] || $PY $C/answers.py count $N/table.pkl $N/counts.npz cc=$N/new.npz:cc wiki=$N/new.npz:wiki words=$N/known.npz:words names=$N/known.npz:names tatoeba=$N/unseen.npz:tatoeba \
   novels=$N/unseen.npz:novels newwords=$N/unseen.npz:newwords newnames=$N/unseen.npz:newnames han=$N/known.npz:han
