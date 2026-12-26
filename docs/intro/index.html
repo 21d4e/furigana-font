@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ふりがなフォントの紹介</title>
-<meta name="claude:search" content="漢字にふりがなが付く日本語フォントの紹介ページ。原稿用紙に書いた例文で表示を見せ、GSUB 版と Wasm 版の 2 つのフォントを比べ、それぞれの仕組みを 3 つの絵で説明し、苦手なことも書く。ルビフォントのランディングページ。">
+<meta name="claude:search" content="漢字にふりがなが付く日本語フォントの紹介ページ。原稿用紙に書いた例文で表示を見せ、GSUB 版と Wasm 版の 2 つのフォントを比べ、苦手なことも書く。どちらかを押すと詳しい構成の画面へ移り、GSUB の 10 段の置き換えや、Wasm の語の候補と点数を図で見られる。ルビフォントのランディングページ、アーキテクチャ図。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1a2030);--ink:light-dark(#22242c,#f3f1e8);--soft:light-dark(#5d6070,#b9bccb);--sun:light-dark(#ffd535,#f2c521);--red:#d9331f;--grid:#e98a76;--sky:light-dark(#dff1fb,#22334a);--mark:light-dark(#d9331f,#ff8a73)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a2030);--ink:light-dark(#22242c,#f3f1e8);--soft:light-dark(#5d6070,#b9bccb);--sun:light-dark(#ffd535,#f2c521);--red:#d9331f;--grid:#e98a76;--sky:light-dark(#dff1fb,#22334a);--mark:light-dark(#d9331f,#ff8a73);--hot:light-dark(#ffe5de,#4f2b36)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;font-weight:500;overflow-x:clip}
@@ -38,8 +38,53 @@ rt{color:var(--mark);font-size:.4em;font-weight:600}
 @media(max-width:760px){.how{grid-template-columns:1fr}.how svg{max-width:340px}}
 p,.two dd{text-wrap:pretty}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:26px}
-.two article{background:var(--bg);border-radius:8px;padding:clamp(18px,2.6vw,30px);border-top:10px solid var(--sun)}
-.two article+article{border-color:var(--mark)}
+.two .card{display:flex;flex-direction:column;text-decoration:none;background:var(--bg);border-radius:8px;padding:clamp(18px,2.6vw,30px);border-top:10px solid var(--sun)}
+.two .card+.card{border-color:var(--mark)}
+.more{margin-top:auto;padding-top:18px;font-weight:900;font-size:18px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.card:hover{outline:3px solid var(--ink)}a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.go{display:inline-block;margin-top:26px;padding:10px 0;font-weight:900;font-size:18px;text-underline-offset:5px;text-decoration-thickness:2px}
+.nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 24px;margin-bottom:22px;font-weight:700}.nav a{padding:9px 0}
+main[hidden]{display:none}h1:focus{outline:0}
+.top{padding-bottom:clamp(30px,5vw,56px)}.top.w{background:light-dark(#ffd9cf,#4a2833);color:var(--ink)}
+.pg h2{font-size:clamp(24px,3.4vw,32px)}
+.steps{list-style:none;padding:0;margin-top:24px;margin-bottom:0}
+.st{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:8px 32px;padding-block:18px;border-top:2px solid light-dark(#e3e5ec,#38415c);align-items:center}
+.st h3{margin:0}.st p{margin:2px 0 0;font-size:15.5px;line-height:1.65;color:var(--soft)}
+@media(max-width:760px){.st{grid-template-columns:1fr}}
+.tape{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.c{text-align:center;border-radius:4px;padding:2px 0 5px}
+.c i{display:block;font:600 13px/1.4 "Klee One",serif;height:1.4em;color:var(--mark);white-space:nowrap}
+.c b{display:block;font:600 clamp(22px,3vw,29px)/1.25 "Klee One",serif}
+.c.hot,.runs .bad{background:var(--hot)}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:5px 2px 0}
+.cells u{height:9px;border:1px dashed var(--soft);border-radius:2px;text-decoration:none}.cells u.on{background:var(--mark);border:1px solid var(--mark)}
+.note{grid-column:1/-1;font-size:14px;line-height:1.5;padding-top:4px}
+.own span{font:600 26px/2 "Klee One",serif}.own em{display:block;font-style:normal;color:var(--soft);font-size:14px}
+.scroll{overflow-x:auto;margin-top:22px}.scroll>*{min-width:640px}
+.dia{display:block;width:100%;height:auto;font-family:inherit}
+.runs{display:flex;flex-wrap:wrap;gap:10px 8px;margin-bottom:20px}
+.runs>span{background:var(--bg);border:2px solid var(--ink);border-radius:5px;padding:4px 10px 6px;font:600 clamp(20px,4.6vw,30px)/1.75 "Klee One",serif;white-space:nowrap}
+.runs .bad{border-color:var(--mark)}.runs small{display:block;font:700 13px/1.5 "Zen Maru Gothic",sans-serif}
+.runs rt,.own rt{font-size:13px}
+.flow{display:grid;grid-template-columns:minmax(0,4fr) 40px minmax(0,13fr) 40px minmax(0,4fr);align-items:center;margin-top:24px;font-size:15.5px;line-height:1.55}
+.bx{border:2px solid var(--ink);border-radius:8px;padding:12px 14px}.flow b{display:block;font-size:17px;font-weight:900}
+.pr{background:var(--hot);border-color:var(--mark);margin-top:10px}
+.pr ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:18px}
+.pr li{position:relative;background:var(--bg);border-radius:5px;padding:7px 12px}
+.pr li+li::before{content:"";position:absolute;top:-14px;left:50%;border:8px solid transparent;border-top:10px solid var(--mark);border-bottom:0;translate:-50% 0}
+.ar{justify-self:center;width:26px;height:4px;background:var(--mark);position:relative}.ar::after{content:"";position:absolute;right:-6px;top:-7px;border:9px solid transparent;border-left:13px solid var(--mark);border-right:0}
+.swipe{display:none}
+@media(max-width:760px){.flow{grid-template-columns:1fr}.ar{rotate:90deg;margin-block:20px}.swipe{display:block;margin:20px 0 -14px;font-size:14px;color:var(--soft)}}
+.lat{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px 4px}
+.lat b{font:600 34px/1.4 "Klee One",serif;text-align:center}
+.lat div{border:1.5px solid var(--soft);border-radius:5px;background:var(--bg);text-align:center;padding:3px 2px;line-height:1.35;white-space:nowrap}
+.lat div.on{border:3px solid var(--mark);background:var(--hot)}.lat div b{display:block;font-size:19px;line-height:1.35}.lat div span{font-size:14px;font-variant-numeric:tabular-nums}
+.sum{display:grid;gap:10px;margin-top:24px;max-width:760px!important;margin-left:max(0px,calc((100% - 1080px)/2))!important}
+.sum div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:8px 14px;border-radius:5px;background:var(--bg)}.sum div:first-child{background:var(--sun);color:#22242c;font-weight:900}
+.sum span:last-child{font-variant-numeric:tabular-nums}
+.parts{display:grid;gap:16px;margin-top:24px}.parts div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;font-weight:700}
+.parts i{grid-column:1/-1;display:block;height:26px;border-radius:4px;background:var(--mark);min-width:4px;margin-top:3px}
+.parts small{grid-column:1/-1;font-size:15px;font-weight:500;color:var(--soft)}
 .two h3{font-size:26px;margin-bottom:4px}.two p{font-size:16px;margin-bottom:14px}
 .two dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 12px;margin:0;font-size:16px;line-height:1.55}
 .two dt{color:var(--soft)}.two dd{margin:0;font-weight:700}
@@ -47,6 +92,7 @@ p,.two dd{text-wrap:pretty}
 .pink{background:light-dark(#ffe8e1,#3b2530)}
 section+.join{padding-top:0}
 a{color:inherit;text-underline-offset:3px}
+.nums.q{grid-template-columns:repeat(4,minmax(0,1fr))!important}.nums.q dd{font-size:clamp(22px,3.4vw,36px)}@media(max-width:760px){.nums.q{grid-template-columns:1fr 1fr!important}}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px;margin-top:34px;margin-bottom:0;border-top:3px solid var(--sun);padding-top:20px}
 .nums dt{font-size:15px;color:var(--soft);line-height:1.5}.nums dd{margin:0;font-size:clamp(23px,4.6vw,46px);font-weight:900;line-height:1.2;white-space:nowrap}
 .bar{display:flex;height:64px;margin-top:22px;border-radius:6px;overflow:hidden}
@@ -61,6 +107,8 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs></svg>
+<main id="v-home">
 <header>
   <h1><span class="nb">漢字に、</span><span class="nb">ふりがなが付く</span><span class="nb">フォント</span></h1>
   <p>文字に当てるだけで、読みが漢字の上に出ます。前後の字を見て、読み方も選びます。</p>
@@ -87,10 +135,10 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
   <h2><span class="nb">仕組みの違う、</span><span class="nb">2 つのフォントがあります</span></h2>
   <p>ふりがなの出し方が違う、別々のフォントです。どちらも通信はせず、読みの決め方をフォントの中に持っています。</p>
   <div class="two">
-    <article><h3>GSUB 版</h3><p>ふだんのブラウザで使うためのフォント</p>
-      <dl><dt>読みの決め方</dt><dd>前もって作った規則で、字を取り替える</dd><dt>動く場所</dt><dd>ふつうのブラウザ</dd><dt>大きさ</dt><dd>約 5 MB</dd><dt>1 字の時間</dt><dd>約 0.005 ミリ秒</dd><dt>いまの状態</dt><dd>試作中。配布をめざす</dd></dl></article>
-    <article><h3>Wasm 版</h3><p>フォントの中でプログラムを動かす実演</p>
-      <dl><dt>読みの決め方</dt><dd>読み付けのプログラムが、その場で文を調べる</dd><dt>動く場所</dt><dd>Wasm を有効にした HarfBuzz だけ</dd><dt>大きさ</dt><dd>約 15 MB</dd><dt>1 字の時間</dt><dd>約 0.5 ミリ秒</dd><dt>いまの状態</dt><dd>自分で作って試せる</dd></dl></article>
+    <a class="card" href="#gsub"><h3>GSUB 版</h3><p>ふだんのブラウザで使うためのフォント</p>
+      <dl><dt>読みの決め方</dt><dd>前もって作った規則で、字を取り替える</dd><dt>動く場所</dt><dd>ふつうのブラウザ</dd><dt>大きさ</dt><dd>約 5 MB</dd><dt>1 字の時間</dt><dd>約 0.005 ミリ秒</dd><dt>いまの状態</dt><dd>試作中。配布をめざす</dd></dl><span class="more">詳しい構成を見る →</span></a>
+    <a class="card" href="#wasm"><h3>Wasm 版</h3><p>フォントの中でプログラムを動かす実演</p>
+      <dl><dt>読みの決め方</dt><dd>読み付けのプログラムが、その場で文を調べる</dd><dt>動く場所</dt><dd>Wasm を有効にした HarfBuzz だけ</dd><dt>大きさ</dt><dd>約 15 MB</dd><dt>1 字の時間</dt><dd>約 0.5 ミリ秒</dd><dt>いまの状態</dt><dd>自分で作って試せる</dd></dl><span class="more">詳しい構成を見る →</span></a>
   </div>
   <p class="src">大きさはウェブ用の形式（WOFF2）。時間は HarfBuzz で測った目安です。HarfBuzz は、文字を並べる部品で、Chrome なども使っています。</p>
 </section>
@@ -117,6 +165,7 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
     <div><dt>ふりがなが付く漢字</dt><dd>3,277 字</dd></div>
     <div><dt>ウェブ用の大きさ</dt><dd>5.04 MB</dd></div>
   </dl>
+  <p style="margin-bottom:0"><a class="go" href="#gsub">GSUB 版の詳しい構成を見る →</a></p>
 </section>
 
 <section class="txt join">
@@ -154,6 +203,7 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
     <div><h3>ふつうのブラウザでは動かない</h3><p>HarfBuzz の Wasm は実験中の機能で、はじめは切れています。動かない場所では、ふりがなのない普通のフォントに見えます。</p></div>
     <div><h3>大きくて、時間がかかる</h3><p>プログラムとデータを丸ごと持つので、GSUB 版の約 3 倍の大きさです。文字を並べる時間も、ずっと長くなります。</p></div>
   </div>
+  <p style="margin-bottom:0"><a class="go" href="#wasm">Wasm 版の詳しい構成を見る →</a></p>
 </section>
 
 <footer>
@@ -161,6 +211,128 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
   <p style="margin-bottom:12px">GSUB 版は試作で、まだ配布していません。学習に使った文と辞書のライセンスを確かめているところです。Wasm 版は、<a href="https://github.com/21d4e/furigana-font">GitHub のリポジトリ</a>にある手順で作って試せます。</p>
   <p>字の形は、どちらもさわらび明朝をもとにしています。このページの例は、2 つのフォントで確かめた読みを、別の書体で書き写したものです。</p>
 </footer>
+</main>
+
+<main id="v-gsub" class="pg" hidden>
+<header class="top">
+  <nav class="nav"><a href="#home">← 紹介へ戻る</a><a href="#wasm">Wasm 版の構成 →</a></nav>
+  <h1 tabindex="-1"><span class="nb">GSUB 版は、</span><span class="nb">10 段の置き換えで</span><span class="nb">読みを決めます</span></h1>
+  <p>フォントの標準機能 GSUB（字形の置き換え）だけで動きます。ニューラルネットも、外部の辞書も、プログラムも使いません。</p>
+</header>
+<section>
+  <h2>フォントの中で起きること</h2>
+  <p>漢字は「字＋読み」の組ごとに別の字形を持っています。読みを決めるとは、その字形を取り替えることです。下は「今日は3人で行った」を 1 行まとめて渡したときの、実際の途中経過です。色の付いた字が、その段で変わったところです。</p>
+  <ol class="steps" id="steps"></ol>
+</section>
+<section class="sky">
+  <h2><span class="nb">前後の字を見て、</span><span class="nb">最初に合った規則を使う</span></h2>
+  <p>約 63 万本の規則は、どれも「漢字と前後の字の並び → 読み」という表の 1 行です。優先順位の高いものから試します。見る範囲は片側 3 字まで、両側を合わせて 4 字までです。</p>
+  <p class="swipe">図は横に動かせます →</p>
+  <div class="scroll" tabindex="0"><svg class="dia" viewBox="0 0 760 262" role="img" aria-label="漢字 1 字の前後最大 3 字を見る規則を優先順位の順に試し、合えばその読み、どれにも合わなければ既定の読みを使う。当たる見込みが 75% 未満ならルビを出さない。">
+    <g id="win"></g></svg></div>
+</section>
+<section>
+  <h2><span class="nb">規則は PC で作り、</span><span class="nb">フォントに焼き込む</span></h2>
+  <p>読みを考えるのは作るときだけです。できたフォントに、読み付けのソフト Mecari は入りません。</p>
+  <p class="swipe">図は横に動かせます →</p>
+  <div class="scroll" tabindex="0"><svg class="dia" viewBox="0 0 760 420" role="img" aria-label="文に Mecari が読みを付け、怪しい読みを確かめて直し、辞書の語と合わせて規則を学ぶ。地名と人名、数の読みの表を足し、GSUB に変換してフォントにする。"><g id="make"></g></svg></div>
+</section>
+<section class="sky">
+  <h2><span class="nb">Chromium では、</span><span class="nb">文が切れて渡される</span></h2>
+  <p>フォントが見られるのは、ブラウザが一度に渡した範囲だけです。Chrome のもとになっている Chromium は漢字とかなを分けて渡すので、同じフォントでも結果が変わります。</p>
+  <h3 style="margin-top:24px">1 行をまとめて渡す場合（Safari）</h3>
+  <div class="runs"><span><ruby>今日<rt>きょう</rt></ruby>は3<ruby>人<rt>にん</rt></ruby>で<ruby>行<rt>い</rt></ruby>った</span></div>
+  <h3>Chromium の場合</h3>
+  <div class="runs"><span><ruby>今日<rt>きょう</rt></ruby></span><span>は3</span><span class="bad"><ruby>人<rt>ひと</rt></ruby><small>3 が見えず誤り</small></span><span>で</span><span class="bad">行<small>かなが見えず、ふりがななし</small></span><span>った</span></div>
+  <p>人が読みを付けたウェブの文では、誤りは 1 行で 1.9%、Chromium で 2.6%。ふりがななしは 1.4% と 6.7% です。</p>
+  <dl class="nums q">
+    <div><dt>語の規則</dt><dd>約 63 万本</dd></div>
+    <div><dt>字形（上限 65,535）</dt><dd>60,527</dd></div>
+    <div><dt>ふりがなが付く漢字</dt><dd>3,277 字</dd></div>
+    <div><dt>大きさ（WOFF2）</dt><dd>5.04 MB</dd></div>
+  </dl>
+</section>
+<footer><nav class="nav" style="margin-bottom:0"><a href="#home">← 紹介へ戻る</a><a href="#wasm">Wasm 版の構成 →</a></nav></footer>
+</main>
+
+<main id="v-wasm" class="pg" hidden>
+<header class="top w">
+  <nav class="nav"><a href="#home">← 紹介へ戻る</a><a href="#gsub">GSUB 版の構成 →</a></nav>
+  <h1 tabindex="-1"><span class="nb">Wasm 版は、</span><span class="nb">フォントの中の</span><span class="nb">プログラムが</span><span class="nb">読みを決めます</span></h1>
+  <p>読み付けのソフト Mecari の中心を Rust で書き直し、Mecari のデータと一緒にフォントへ入れました。文字を並べる部品 HarfBuzz が、それを Wasm として動かします。</p>
+</header>
+<section>
+  <h2><span class="nb">文を渡してから、</span><span class="nb">表示されるまで</span></h2>
+  <p>アプリから見ると、ふつうのフォントと同じです。文字を渡すと、字形と位置が返ってきます。</p>
+  <div class="flow">
+    <div class="bx"><b>アプリ</b>文とフォントを渡す</div><i class="ar"></i>
+    <div class="bx hb"><b>HarfBuzz（Wasm を有効にしたもの）</b>
+      <div class="bx pr"><b>フォントの中のプログラム</b>
+        <ol>
+          <li><b>文を受け取る</b>最初の 1 回だけ、言葉のデータも読み込む</li>
+          <li><b>読みを決める</b>語の候補に点数を付け、いちばん良い並びを選ぶ</li>
+          <li><b>本文を並べる</b>HarfBuzz の、ふつうのフォントの処理を呼ぶ</li>
+          <li><b>ふりがなを置く</b>漢字の上に、小さなかなの字形を足す</li>
+        </ol></div></div><i class="ar"></i>
+    <div class="bx"><b>画面に描く</b>返ってきた字形と位置を使う</div>
+  </div>
+</section>
+<section class="pink">
+  <h2><span class="nb">フォントの中身は、</span><span class="nb">ほとんどが言葉のデータ</span></h2>
+  <p>圧縮する前のフォントは約 25 MB です。プログラムは、その 1% ほどしかありません。</p>
+  <div class="parts" id="parts"></div>
+  <p class="src">ウェブ用の形式（WOFF2）に圧縮すると、約 15 MB になります。</p>
+</section>
+<section>
+  <h2><span class="nb">語の候補を並べて、</span><span class="nb">点数を足す</span></h2>
+  <p>「今日は3人で行った」を調べたときの、実際の候補と点数です。点数は大きい（0 に近い）ほど良く、文の始めから終わりまでつながる並びの中で、合計がいちばん大きいものを選びます。</p>
+  <p class="swipe">図は横に動かせます →</p>
+  <div class="scroll" tabindex="0"><div class="lat" id="lat" role="img" aria-label="今日は3人で行った の語の候補。今日は きょう マイナス 5.25 と こんにち マイナス 6.29、人は にん マイナス 2.40 と ひと マイナス 3.63、行っ は いっ マイナス 5.75 と おこなっ マイナス 6.29 など。選ばれたのは、きょう、は、さん、にん、で、いっ、た。"></div></div>
+  <p class="src">候補の一部だけを載せています。「3」の読みも選びますが、算用数字にふりがなは付けません。</p>
+  <div class="sum">
+    <div><span>きょう・は・さん・にん・で・いっ・た</span><span>−23.74</span></div>
+    <div><span>行っ を「おこなっ」にすると</span><span>−24.28</span></div>
+    <div><span>今日 を「こん」「じつ」に分けると</span><span>−24.69</span></div>
+    <div><span>今日 を「こんにち」にすると</span><span>−24.79</span></div>
+  </div>
+</section>
+<section class="pink">
+  <h2><span class="nb">点数は、</span><span class="nb">小さな手がかりの足し算</span></h2>
+  <p>候補の 1 つずつについて、当てはまる手がかりを集め、それぞれの重みを足します。「今日」を「きょう」と読む候補では、15 個の手がかりを使いました。</p>
+  <div class="weak">
+    <div><h3>語と読みの組</h3><p>「今日」を「きょう」と読むこと自体の、ありやすさ。語の長さや、読みの長さも見ます。</p></div>
+    <div><h3>すぐとなりの字</h3><p>うしろが「は」であること。うしろが、ひらがなであること。</p></div>
+    <div><h3>まわりの字の種類</h3><p>前後が漢字か、かなか、数字か。その並び方も手がかりになります。</p></div>
+  </div>
+  <p style="margin-top:28px">重みは、Mecari が学習した値をそのまま使います。1,000 文で Mecari の公開デモのプログラムと比べ、両方がふりがなを出した 976 文すべてで、同じかなになりました。</p>
+</section>
+<section>
+  <h2><span class="nb">ふりがなを、</span><span class="nb">ぶつからないように置く</span></h2>
+  <p>読みが決まったら、漢字の上に小さなかなを足します。漢字より長い読みは、次の順に試します。</p>
+  <div class="how">
+    <div><svg viewBox="0 0 300 150" role="img" aria-label="寿司の真上に、すし"><g id="r1"></g></svg><h3>収まれば、中央に置く</h3><p>読みが漢字の幅より短ければ、真ん中に置きます。</p></div>
+    <div><svg viewBox="0 0 300 150" role="img" aria-label="東京の上の とうきょう が、右の で の上まで少し出る"><g id="r2"></g></svg><h3>となりのかなに掛ける</h3><p>はみ出す分は、となりのかなの上に、ふりがな 1 字分まで出します。</p></div>
+    <div><svg viewBox="0 0 300 150" role="img" aria-label="東京駅の とうきょう を細くして、駅の えき とぶつからないようにする"><g id="r3"></g></svg><h3>細い字に替える</h3><p>となりにもふりがながあれば、幅を 80%、65%、50% に詰めた字を使います。</p></div>
+  </div>
+  <p style="margin-top:28px">それでも足りないときだけ、漢字の間を広げます。</p>
+</section>
+<section class="pink">
+  <h2><span class="nb">動かせる量には、</span><span class="nb">上限がある</span></h2>
+  <p>HarfBuzz は、フォントの中のプログラムが長く動きすぎないように、命令の数を制限しています。いちばん重い文でも、上限の約 4% で済みました。</p>
+  <dl class="nums q">
+    <div><dt>1 字に使う命令</dt><dd>約 22 万</dd></div>
+    <div><dt>1 字ごとに増える上限</dt><dd>約 400 万</dd></div>
+    <div><dt>1 字の時間</dt><dd>約 0.5 ミリ秒</dd></div>
+    <div><dt>最初の読み込み</dt><dd>約 0.1 秒</dd></div>
+  </dl>
+  <div class="weak">
+    <div><h3>専用の HarfBuzz が要る</h3><p>Wasm の機能を入れて作った HarfBuzz でだけ動きます。Chrome や Firefox では、ふりがなは出ません。</p></div>
+    <div><h3>文が切れると、読みも変わる</h3><p>アプリが漢字とかなを分けて渡すと、「食べた」の「食」が「しょく」になることがあります。</p></div>
+    <div><h3>自分で試せる</h3><p>フォントと HarfBuzz の作り方は、<a href="https://github.com/21d4e/furigana-font/blob/main/wasm/README.md">リポジトリの説明</a>（英語）にあります。</p></div>
+  </div>
+</section>
+<footer><nav class="nav" style="margin-bottom:0"><a href="#home">← 紹介へ戻る</a><a href="#gsub">GSUB 版の構成 →</a></nav></footer>
+</main>
 <script>
 {
 const L=[[['明','あ'],['日','した'],['は'],['友','とも'],['達','だち'],['と'],['図','と'],['書','しょ'],['館','かん']],[['で'],['本','ほん'],['を'],['読','よ'],['み'],['ま'],['す'],['。'],['']]];
@@ -175,6 +347,57 @@ const say=(x,y,c,n,f='#22242c')=>`<text x="${x}" y="${y}" text-anchor="middle" f
 document.getElementById('d').innerHTML='<rect x="6" y="66" width="104" height="44" rx="5" fill="#fff" stroke="#22242c" stroke-width="2"/>'+say(58,95,'明日は…',22)+`<path d="M118 88H146" stroke="var(--mark)" stroke-width="4" stroke-linecap="round"/>${head(160,88,1)}`+'<path d="M170 16H262L292 46V160H170z" fill="#fff" stroke="#22242c" stroke-width="2.5" stroke-linejoin="round"/><path d="M262 16V46H292" fill="none" stroke="#22242c" stroke-width="2.5" stroke-linejoin="round"/>'+say(215,42,'フォント',16)+'<rect x="182" y="58" width="98" height="40" rx="4" fill="#ffd535"/><rect x="182" y="106" width="98" height="40" rx="4" fill="#ffd535"/>'+say(231,84,'プログラム',17)+say(231,132,'言葉のデータ',15);
 document.getElementById('e').innerHTML=say(150,34,'明日は友達と',30,'currentColor')+'<path d="M150 46V62" stroke="var(--mark)" stroke-width="4" stroke-linecap="round"/><path d="M150 76l-8 -12h16z" fill="var(--mark)"/>'+word(8,88,92,'明日','あした',1)+word(106,88,42,'は','')+word(154,88,92,'友達','ともだち',1)+word(252,88,42,'と','');
 document.getElementById('f').innerHTML='<rect x="10" y="38" width="280" height="96" rx="5" fill="#fff" stroke="#22242c" stroke-width="2"/>'+say(62,68,'あした',19,'#d9331f')+say(192,68,'ともだち',19,'#d9331f')+[...'明日は友達と'].map((c,i)=>say(40+i*44,116,c,42)).join('');
+const T=[...'今日は3人で行った'], R=(...a)=>Object.fromEntries(a);
+const d0={0:'いま',4:'ひと'}, d1={...d0,4:'にん'}, d2={...d1,0:'きょ',1:'う',6:'い'};
+// ruby, hot characters, lit cells {char:[left-to-right, right-to-left]}
+const S=[
+ ['1. マスを足す','どの字のうしろにも、見えないマスを 2 つ置く。数を数えるための覚え書きに使う。漢字は、まず既定の読みになっている。',d0,[0,1,2,3,4,5,6,7,8],{},'日と行は、既定の読みに自信がないのでふりがななし'],
+ ['2. 右から左へ伝える','数字のマスに、うしろの助数詞を書く。',d0,[3],{3:[0,1]},'3 のマス：「うしろは 人」'],
+ ['3. 左から右へ伝える','助数詞のマスに、前の数を書く。',d0,[3,4],{3:[1,1],4:[1,0]},'人 のマス：「前は 3」'],
+ ['4. 数の読みを出す','マスを見て、助数詞の読みを選ぶ。数字そのものにはふりがなを付けない。',d1,[3,4],{3:[1,1],4:[1,0]},'人は「ひと」から「にん」へ'],
+ ['5. 語の規則','マスを飛ばして前後の字を見て、読みを選ぶ。読みの大半はここで決まる。',d2,[0,1,6],{},'今日は「きょう」、行った は「いった」に'],
+ ['6. 漢字の並びの規則','隣がどの漢字かは問わず、「隣も漢字」というだけで読みを選ぶ。約 4,550 本。',null,'写真','<ruby>写<rt>うつ</rt></ruby><ruby>真<rt>しん</rt></ruby> → <ruby>写<rt>しゃ</rt></ruby><ruby>真<rt>しん</rt></ruby>'],
+ ['7. まとめ読みを広げる','1 字ずつに分けられない読みを、語の全体に掛ける。',null,'','<ruby>服部<rt>はっとり</rt></ruby>'],
+ ['8. 片方だけのふりがなを消す','漢字 2 字の並びで片方しか読みが分からなければ、両方とも出さない。',null,'','1列<ruby>置<rt>お</rt></ruby>き → 1列置き'],
+ ['9. ふりがなを分けて置く','「字＋読み」の字形を、漢字とふりがなの 2 つの字形に分ける。',d2,[0,1,4,6],{},'見た目は同じ。次の段でふりがなだけを動かせるようになる'],
+ ['10. 長いふりがなをはみ出させる','3 文字以上のふりがなは、隣に空きがあれば、少しはみ出して広く置く。',null,'','<ruby>私<rt>わたし</rt></ruby>は'],
+];
+document.getElementById('steps').innerHTML=S.map(([h,p,r,hot,cells,note])=>{
+  const right=r?`<div class="tape">${T.map((t,i)=>`<div class="c${hot.includes(i)?' hot':''}"><i>${r[i]||''}</i><b>${t}</b><div class="cells">${[0,1].map(k=>`<u${(cells[i]||[])[k]?' class="on"':''}></u>`).join('')}</div></div>`).join('')}<div class="note">${note}</div></div>`
+    :`<div class="own"><span>${cells}</span><em>この文では何も変わらない段なので、別の例</em></div>`;
+  return `<li class="st"><div><h3>${h}</h3><p>${p}</p></div>${right}</li>`}).join('');
+const t=(x,y,s,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||14}" font-weight="${o.w||500}" fill="${o.f||'currentColor'}">${s}</text>`;
+const box=(x,y,w,h,a,hot)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${hot?'var(--hot)':'var(--bg)'}" stroke="${hot?'var(--mark)':'currentColor'}" stroke-width="${hot?2:1.3}"/>`+a.map((s,i)=>t(x+w/2,y+h/2+5+(i-(a.length-1)/2)*20,s,{w:i?400:700,s:i?13:15})).join('');
+const ar=(d,l,lx,ly,a)=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>`+(l?t(lx,ly,l,{s:13,a:a||'start'}):'');
+document.getElementById('win').innerHTML=[...'は3人で行ったよ'].map((c,i)=>{const x=136+i*62,k=i===4,see=i>=1&&i<=7;
+  return `<rect x="${x}" y="14" width="54" height="54" rx="4" fill="${k?'var(--hot)':'var(--bg)'}" stroke="${k?'var(--mark)':'currentColor'}" stroke-width="${k?2.5:1.3}" ${see?'':'opacity=".3"'}/>`+t(x+27,50,c,{s:26})}).join('')
+  +`<path d="M198 78v8h178v-8M446 78v8h178v-8" fill="none" stroke="currentColor" stroke-width="1.3"/>`+t(287,104,'前 3 字まで',{s:13})+t(535,104,'うしろ 3 字まで',{s:13})+t(411,106,'読みたい字',{s:13,w:700,f:'var(--mark)'});
+document.getElementById('win').innerHTML+=box(10,146,170,66,['語の規則','優先順位の順に試す'])+box(300,146,150,66,['既定の読み','漢字ごとに 1 つ'])+box(520,130,230,42,['確か → ふりがなを出す'],1)+box(520,196,230,56,['不確か → ふりがななし','当たる見込み 75% 未満'])
+  +ar('M180 179H298','どれも合わない',239,170,'middle')+ar('M450 172L518 152')+ar('M450 186L518 222')+ar('M95 146V124H635V128','合った',110,140);
+document.getElementById('make').innerHTML=box(10,10,360,62,['文 約 48 万','会話・Wikipedia・ウェブ・青空文庫'])+box(420,10,330,62,['辞書の語 約 33 万','読みは辞書のもの'])
+  +ar('M190 72V104')+box(10,106,360,46,['Mecari が読みを付ける'])+ar('M190 152V184')+box(10,186,360,46,['怪しい読みを確かめて直す'])
+  +ar('M190 232V264')+ar('M585 72V240H330V264')+box(10,266,360,62,['規則を学ぶ','よく当たる並びを選ぶ'],1)
+  +box(420,266,155,62,['地名・人名','約 27 万件'])+box(595,266,155,62,['数の読みの表','数と助数詞'])
+  +ar('M190 328V360')+ar('M497 328V360')+ar('M672 328V360')+box(10,362,740,46,['GSUB に変換 → フォント（TTF / WOFF2）'],1);
+
+document.getElementById('parts').innerHTML=[['言葉のデータ','20.6 MB',20.64,'辞書 約 82 万語（11.0 MB）と、点数の重み（9.5 MB）など'],['文字の形','3.7 MB',3.68,'もとの書体と、4 つの幅のふりがな'],['プログラム','0.25 MB',.247,'語に分け、読みを選び、ふりがなを置く'],['その他','0.08 MB',.08,'文字の対応表など']]
+  .map(([a,b,v,c])=>`<div><span>${a}</span><span>${b}</span><i style="width:${v/20.64*100}%"></i><small>${c}</small></div>`).join('');
+// real candidates and scores of the analyzer: column, width, word, reading, score, chosen
+document.getElementById('lat').innerHTML=T.map((c,i)=>`<b style="grid-area:1/${i+1}">${c}</b>`).join('')+[[2,1,2,'きょう',-5.25,1],[3,1,2,'こんにち',-6.29],[4,1,1,'こん',-3.32],[5,1,1,'いま',-3.33],[4,2,1,'じつ',-2.88],[5,2,1,'ひ',-2.99],[2,3,1,'は',-1.47,1],[2,4,1,'さん',-3.05,1],[3,4,1,'みっ',-3.95],[2,5,1,'にん',-2.40,1],[3,5,1,'ひと',-3.63],[4,5,1,'じん',-3.94],[2,6,1,'で',-3.08,1],[2,7,2,'いっ',-5.75,1],[3,7,2,'おこなっ',-6.29],[4,7,1,'ぎょう',-3.77],[4,8,1,'っ',-5.19],[2,9,1,'た',-2.74,1]]
+  .map(([r,c,w,y,v,on])=>`<div style="grid-area:${r}/${c}/auto/span ${w}"${on?' class="on"':''}><b>${y}</b><span>−${(-v).toFixed(2)}</span></div>`).join('');
+// ruby placement: base characters 64 wide, kana 32 wide
+const K=(x,c)=>say(x,122,c,62,'currentColor'), Y=(x,w,str)=>[...str].map((c,i)=>`<g transform="translate(${x+w*(i+.5)} 54) scale(${w/32} 1)"><text text-anchor="middle" font-size="31" font-weight="600" fill="var(--mark)">${c}</text></g>`).join('');
+const ln=(a,b)=>`<path d="M${a} 134H${b}" stroke="currentColor" stroke-width="2.5"/>`;
+document.getElementById('r1').innerHTML=K(118,'寿')+K(182,'司')+Y(118,32,'すし')+ln(88,212);
+document.getElementById('r2').innerHTML=K(86,'東')+K(150,'京')+K(214,'で')+Y(54,32,'とうきょう')+ln(56,180);
+document.getElementById('r3').innerHTML=K(86,'東')+K(150,'京')+K(214,'駅')+Y(54,25.6,'とうきょう')+Y(182,32,'えき')+ln(56,180)+ln(184,244);
+const V={home:'ふりがなフォントの紹介',gsub:'GSUB 版の構成',wasm:'Wasm 版の構成'}; let now='home', homeY=0;
+const show=()=>{const h=location.hash.slice(1), v=V[h]?h:'home'; if(v===now)return;
+  if(now==='home')homeY=scrollY;
+  for(const k in V)document.getElementById('v-'+k).hidden=k!==v;
+  now=v; document.title=V[v]; scrollTo(0,v==='home'?homeY:0);
+  if(v!=='home')document.querySelector(`#v-${v} h1`).focus({preventScroll:true})};
+history.scrollRestoration='manual'; addEventListener('hashchange',show); show();
 }
 </script>
 </body>
