@@ -14,14 +14,17 @@ node shot.js                                                          # Chromium
 
 ## GSUB 版のフォント（いまの既定）
 
-ふつうの文（Tatoeba、Wikipedia、ウェブ、青空文庫の小説。怪しい読みは人が確かめた）と語（JMdict、SudachiDict、Mozc）で学んだ規則に、地名・人名を足したもの。仕組みと成績は [design-stateful.md](../docs/design-stateful.md)。
+ふつうの文（Tatoeba、Wikipedia、ウェブ、青空文庫の小説。怪しい読みは人が確かめた）と語（JMdict、SudachiDict、Mozc）で学んだ規則に、地名・人名を足し、ネットで作った表で直したもの（2026-12-26 から）。ネットそのものは入っていない。仕組みと成績は [design-stateful.md](../docs/design-stateful.md)。
 すべて `prototype/` で実行する。`build/` は Git に入れていない。
 
 ```bash
-sh design/build_font.sh                    # build/furigana.ttf と .woff2。約 70 分、メモリ 7 GB
+sh design/build_font.sh build/rules.ttf    # 規則だけのフォント。約 70 分、メモリ 7 GB
+B=build/rules sh design/side_font.sh new r6/a5.pkl   # ネットの表を重ねて build/new.ttf と .woff2（いまの既定）。約 4 分
 NAMES= sh design/build_font.sh build/small.ttf   # 地名・人名なし
 WIKI= sh design/build_font.sh build/tatoeba.ttf  # Tatoeba の文だけ
 ```
+
+`r6/a5.pkl` は手渡しの書庫 `furigana-net-table.tar.xz` の中にある（[handoff.md](../docs/handoff.md)）。表は、同じ入力から作った規則のフォントに合わせて作ってある。
 
 入力の作り方（一度だけ）。`mecari-cli` と `build/mecari-rs.bin` は [mecari-rs の README](feasibility/wasm/mecari-rs/README.md) の手順で作る。
 

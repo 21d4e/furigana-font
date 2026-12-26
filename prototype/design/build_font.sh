@@ -1,5 +1,5 @@
 #!/bin/sh
-# The default font: sentences (Tatoeba, Wikipedia, web pages, old novels; doubtful readings checked) + common words, then names on top.  usage (from prototype/): sh design/build_font.sh [out.ttf]
+# The rules' font (the default font is this one with a network's table on top: side_font.sh): sentences (Tatoeba, Wikipedia, web pages, old novels; doubtful readings checked) + common words, then names on top.  usage (from prototype/): sh design/build_font.sh [out.ttf]
 # Takes about 70 minutes and 7 GB of memory (PROCS=4 is faster but needs more than 16 GB). How to make the inputs: README.md, "GSUB 版のフォント". NAMES= sh design/build_font.sh leaves the names out, WIKI= all sentences but Tatoeba's; TAUGHT: the folder of the sentences.
 set -e
 OUT=${1:-build/furigana.ttf}

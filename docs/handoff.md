@@ -1,6 +1,6 @@
 # 引き継ぎ
 
-2026-12-25 時点。新しいセッションは、まずこの文書と [direction.md](direction.md)（決まったこと）を読む。測った経緯は [design-stateful.md](design-stateful.md) にある（長いので、要る節だけ）。
+2026-12-26 時点。新しいセッションは、まずこの文書と [direction.md](direction.md)（決まったこと）を読む。測った経緯は [design-stateful.md](design-stateful.md) にある（長いので、要る節だけ）。
 
 ## ブランチ
 
@@ -15,15 +15,15 @@
 
 | 既定のフォント（`build/furigana.ttf`） | 値 |
 | --- | --- |
-| WOFF2 | 5.04 MB |
-| 規則 | 約 66 万本 |
-| 字形 | 60,527（上限 65,535） |
-| 実物の Chromium、ウェブの文（27,840 字）：誤ったルビ / ルビなし | 411 / 1,164 |
-| 実物の Chromium、Tatoeba の文（14,757 字）：同 | 199 / 882 |
-| 人の読みと比べた誤り / ルビなし、ウェブ（KWDLC）：1 行、Chromium | 1.9 / 1.4%、2.6 / 6.7% |
-| 学習に無い名前を含む JMnedict の名前：正しい / 誤り | 37.8% / 23.3% |
+| WOFF2 | 5.87 MB |
+| 規則 | 約 66 万本と、ネットで作った表（文脈 約 15 万、答え 約 2.2 万、漢字 2,167 字） |
+| 字形 | 60,637（上限 65,535） |
+| 実物の Chromium、ウェブの文（27,840 字）：誤ったルビ / ルビなし | 384 / 1,202 |
+| 実物の Chromium、Tatoeba の文（14,757 字）：同 | 206 / 1,034 |
+| 人の読みと比べた誤り / ルビなし、ウェブ（KWDLC）：1 行、Chromium | 1.7 / 1.1%、2.3 / 6.8% |
+| 学習に無い名前を含む JMnedict の名前：正しい / 誤り | 40.6% / 22.8% |
 
-2026-12-25 に、ウェブと小説の文も教え、3 回の確認を反映した規則だけのフォントに替えた（design-stateful.md の 52）。前の既定は `build/old-default/`。
+2026-12-26 に、規則だけのフォントにネットの表を重ねたもの（`a5`、design-stateful.md の 55）に替えた。規則だけの前の既定は `build/rules-default/`（`clean5-novel` と同じ）、その前は `build/old-default/`。下の図と、公開中の紹介ページは、規則だけのフォントのもの。
 
 構成の図は [architecture.md](architecture.md)（Markdown 用）と `prototype/design/architecture-rules/index.html`（同じ内容の詳しいページ）。初めての人向けの紹介ページは `docs/intro/index.html`。1 つのファイルの中で画面を切り替え、`#gsub` と `#wasm` でそれぞれの詳しい構成が開く。2026-12-26 に https://21d4e.github.io/furigana-font/ で公開した。`main` の `docs/intro/` が変わると `.github/workflows/pages.yml` が出し直す（直すときは、小さなプルリクエストで `main` に入れる）。`design/architecture/` は初期の試作の図。
 
@@ -46,7 +46,7 @@ direction.md の「決まっていること」のうち、特に間違えやす�
 - ニューラルネット（LogicNets、FastGRNN、小型 Transformer など）と決定木：載る形では文で規則の表に負ける。GSUB で小さな整数の足し算はできるが、ネットをそのまま計算するには回数が多すぎる。足し算が自由でも、今のフォントに足したルビは、難しい名前で半分しか当たらない（37、38、41）。LogicNets の型は、学習のしかたの調整でウェブの誤りが 8.5 → 5.6%（256 状態）、7.8 → 4.7%（1,024 状態）に減り、学習率を 2 倍にすると 3.95%（256 状態、12 周）と 4.00%（1,024 状態、6 周）まで来たが、規則の表の 1.57% には届かない。今のフォントがルビを出さない所を補わせても、難しい名前では足したルビの半分以上が誤りだったので、終わりにした（37）。
 - 規則の答えを直すネット（左右の点数に分けた FastGRNN、`fixnet.py` の `SPLIT=1`）：GSUB だけで動いた。名前と単独の語の誤りが増えるので、今の教材のままでは採らない（45）。名前と語と小説も教えると、ネット自体は既定より良くなる（知らない名前 37.4 → 42.6%、誤りは 22.6 → 23.2%）が、表に直すと得の多くが消え、WOFF2 7.87 MB、組む時間 約 1.5 倍（46）。似た字を組にまとめて表にすると、約 20 万行で前の 65 万行より良くなり、1 行まるごとのウェブ、Wikipedia、ニュースでは、同じ文を規則に教えるより誤りも少ない。名前は 39.7% で目標の 41% に届かない。フォントに載せると WOFF2 5.83 MB、組む時間 1.35 倍で、知らない名前は 38.8 / 誤り 23.2%（47、48）。既定は未変更。次の候補は、文と小説を教えた規則（clean-novel）を土台にネットを学習し直すこと。
 - 今の既定にネットを重ねたもの（`p2as.ttf`、54）：実物の Chromium では誤りは同じで、ルビなしが約 5% 減り、名前が当たりやすい。WOFF2 5.83 MB、組む時間は前の既定の 1.30 倍（今の既定の約 1.1 倍）。普通の語だけのときの誤りは 1.3 → 1.6%。既定にはしていない。検証は続ける
-- **その次の版（`a5.ttf`、55）**：表の答えを数え直した。実物の Chromium の誤りが 411 → 384 に減り、名前も良い。WOFF2 5.87 MB、組む時間は前の既定の 1.29 倍。**既定にするかはユーザーの判断待ち。** 作り方は `design/side_font.sh`。
+- **その次の版（`a5.ttf`、55）**：表の答えを数え直した。実物の Chromium の誤りが 411 → 384 に減り、名前も良い。WOFF2 5.87 MB、組む時間は前の既定の 1.29 倍。**2026-12-26 に既定にした。** 作り方は `design/side_font.sh`。
 - 辞書をさらに増やす：効果が小さくなっている（40）。
 - 送り仮名が見えない 1 字の漢字（Chromium での「行く」「行う」）：辞書や専用の表では直らない（35）。
 - 語の切れ目の層：Chromium で効かず、組む時間が約 4 倍（23、24）。
@@ -65,10 +65,10 @@ direction.md の「決まっていること」のうち、特に間違えやす�
 | ファイル | 中身 | SHA-256 の先頭 |
 | --- | --- | --- |
 | `furigana-build-inputs.tar.xz`（44 MB） | フォントを作る入力、試験の文と名前、前の既定のフォント（古い） | `39c99efc24a8` |
-| `furigana-default-20261225.tar.xz`（97 MB） | 今の既定を作る入力（確認を反映した `clean5/` を含む）、確認の元データ、今の既定のフォント。**上のものの代わりに使う** | `c67cbfd7e2ff` |
+| `furigana-default-20261225.tar.xz`（97 MB） | 規則を作る入力（確認を反映した `clean5/` を含む）、確認の元データ、規則だけのフォント（前の既定）。**上のものの代わりに使う** | `c67cbfd7e2ff` |
 | `furigana-net-20261225.tar.xz`（70 MB） | ネットの重み（`b006.pt`）、表、`p2as.ttf`。`net/` に展開される | `8b95a228ad01` |
-| `furigana-net-table.tar.xz`（3 MB） | `a5` の表、元の表（`v2.pkl`）、答えの数え上げ | `8f59ad78caf5` |
-| `furigana-net-candidate.woff2`（5.87 MB） | `a5` のフォント | `4483574a5536` |
+| `furigana-net-table.tar.xz`（3 MB） | 今の既定に使うネットの表（`r6/a5.pkl`）、元の表（`v2.pkl`）、答えの数え上げ | `8f59ad78caf5` |
+| `furigana-net-candidate.woff2`（5.87 MB） | 今の既定のフォント（`a5`） | `4483574a5536` |
 | `furigana-net-data.tar.xz`（48 MB） | ネットの実験（37、41）のデータと規則の表 | `6b0bb6aa3359` |
 | `furigana-text-data.tar.xz`（21 MB） | ウェブ・ニュース・小説の文と語（試作の学習用と試験用）、web と wiki の人の読み | `7b81cd4b51bc` |
 
@@ -91,10 +91,14 @@ tar -xJf furigana-default-20261225.tar.xz
 uv venv .venv && uv pip install --python .venv/bin/python fonttools brotli uharfbuzz
 ```
 
-フォントを作る（約 70 分、メモリ 7 GB）。いまの既定を上書きしないよう、別の名前で出す。
+フォントを作る（約 70 分、メモリ 7 GB）。いまの既定を上書きしないよう、別の名前で出す。1 つ目が規則だけのフォント、2 つ目がネットの表を重ねたもの（約 4 分。同じ入力なら、いまの既定と同じフォントになることを確かめた）。
 
 ```bash
-sh design/build_font.sh build/new.ttf > build/new.log 2>&1
+sh design/build_font.sh build/rules.ttf > build/rules.log 2>&1
+```
+
+```bash
+B=build/rules sh design/side_font.sh new r6/a5.pkl > build/new.log 2>&1
 ```
 
 いまの既定と比べる（約 2 分。Linux と Playwright の Chromium が要る。入力は書庫に入っている）。
@@ -103,7 +107,7 @@ sh design/build_font.sh build/new.ttf > build/new.log 2>&1
 sh design/check_font.sh build/furigana.ttf build/new.ttf
 ```
 
-`build/new.log` の `font == model` が全字一致であることも見る。
+`build/rules.log` の `font == model` が全字一致であることと、`build/new.log` の `DIFFERENT` が「釉薬」の 2 か所だけであることも見る。
 
 ## どの機械で何をするか
 
