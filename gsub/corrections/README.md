@@ -49,7 +49,16 @@ This writes `build/furigana-corrected.ttf` and `.woff2`, and checks on 1,000 sen
 
 - **Table → font:** yes. This code made the font of 2026-12-26 again from its table; only the time stamp differed.
 - **Network → table:** nearly. From the network of that day it made the same table for 2,166 of the 2,167 kanji; for 子 a few contexts got another, equally good state.
-- **Training:** no. The network of that day went on from the weights of earlier experiments, and its texts were counted a little differently. `make_table.sh` trains from nothing, so its table is a different one. `START=net.pt` goes on from a trained network.
+- **Training:** no. The network of that day went on from the weights of earlier experiments. `make_table.sh` trains from nothing, so its table is a different and slightly weaker one:
+
+| New web sentences, per kanji, wrong / no ruby | Whole lines | Chromium |
+| --- | ---: | ---: |
+| Rules font | 0.82 / 0.76% | 1.61 / 5.17% |
+| Network font of 2026-12-26 | 0.71 / 0.55% | 1.40 / 5.07% |
+| `make_table.sh`, 12 rounds of training | 0.77 / 0.67% | 1.39 / 5.30% |
+| The same with `EPOCHS=30` (half an hour more) | 0.76 / 0.62% | 1.40 / 5.27% |
+
+`START=net.pt` goes on from a trained network.
 
 ## Files
 
