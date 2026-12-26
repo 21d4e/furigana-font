@@ -2,9 +2,8 @@
 //! mecari-rs finds above the kanji and letters, as ruby glyphs.
 //!
 //! The font holds: 'Wasm' (this module), 'Mrs ' (the model, analyzer/tools/convert.py's output) and 'Rby ' (a map from
-//! kana to the font's ruby glyphs, which make_font.py draws half size, raised above the line, in several
-//! widths: u32 kana count n, u32 width count m, m u32 widths in percent (the first 100), then n records of u32
-//! codepoint and m u32 glyphs).
+//! kana to the font's ruby glyphs in many widths, and the numbers that say where ruby may go; make_font.py describes it).
+//! Where ruby goes is the same in the GSUB font: ruby/README.md has the rules.
 //!
 //! HarfBuzz does not run a module that exports malloc and free, or that has a start function; this one exports
 //! only `shape` and its memory. The allocator works in a fixed arena inside the module's initial memory, so the
@@ -69,6 +68,7 @@ extern "C" {
     fn font_get_face(font: u32) -> u32;
     fn face_copy_table(face: u32, tag: u32, blob: *mut Blob) -> i32;
     fn font_get_glyph_h_advance(font: u32, glyph: u32) -> i32;
+    fn font_get_scale(font: u32, x: *mut i32, y: *mut i32);
 }
 
 const fn tag(t: &[u8; 4]) -> u32 {
@@ -111,14 +111,34 @@ unsafe fn state(font: u32) -> Option<&'static State> {
 fn rd32(map: &[u8], o: usize) -> u32 {
     u32::from_le_bytes([map[o], map[o + 1], map[o + 2], map[o + 3]])
 }
+/// The numbers in 'Rby ' are in 1/UNIT.
+const UNIT: i64 = 10000;
+/// Where the ruby may go (ruby/README.md): the rules of ruby/ruby_style.py, as make_font.py put them into 'Rby '.
+struct Rules {
+    lean: i32,       // over a neighbour
+    edge_left: i32,  // where there is no neighbour, or a narrow one
+    edge_right: i32,
+    narrow: i32,     // a neighbour narrower than this is narrow
+    spread: i64,     // kana over several characters may move apart up to this many times their width
+}
+fn rules(map: &[u8], em: i32) -> Rules {
+    let part = |i: usize| (rd32(map, 8 + 4 * i) as i64 * em as i64 / UNIT) as i32;
+    Rules { lean: part(0), edge_left: part(1), edge_right: part(2), narrow: part(3), spread: rd32(map, 24) as i64 }
+}
+const WIDTHS: usize = 28;
 /// The number of ruby widths in 'Rby '.
 fn ruby_levels(map: &[u8]) -> usize {
     rd32(map, 4) as usize
 }
+/// The widest width that is at most `room` / `full` of the full one, or the narrowest.
+fn ruby_level(map: &[u8], room: i32, full: i32) -> usize {
+    let n = ruby_levels(map);
+    (0..n).find(|&i| rd32(map, WIDTHS + 4 * i) as i64 * full as i64 <= room as i64 * UNIT).unwrap_or(n - 1)
+}
 /// The ruby glyph for a kana in width `level` (0: full), or 0.
 fn ruby_glyph(map: &[u8], cp: u32, level: usize) -> u32 {
     let (n, m) = (rd32(map, 0) as usize, ruby_levels(map));
-    let base = 8 + 4 * m;
+    let base = WIDTHS + 4 * m;
     let rec = 4 * (1 + m);
     // the records are sorted by code point
     let (mut lo, mut hi) = (0, n);
@@ -166,12 +186,6 @@ fn is_latin_letter(c: u32) -> bool {
 }
 fn hira(c: u32) -> u32 {
     if (0x30A1..=0x30F6).contains(&c) { c - 0x60 } else { c }
-}
-
-/// Characters a reading may reach over: kana, the prolonged sound mark and punctuation.
-fn may_overhang(c: u32) -> bool {
-    matches!(c, 0x3041..=0x309F | 0x30A0..=0x30FF | 0x3001..=0x3003 | 0x3008..=0x3011 | 0x3014..=0x301F
-        | 0xFF01 | 0xFF08 | 0xFF09 | 0xFF0C | 0xFF0E | 0xFF1A | 0xFF1B | 0xFF1F | 0xFF5E | 0xFF61..=0xFF65)
 }
 
 /// A reading to draw: over the characters [begin, end) of the text.
@@ -410,28 +424,44 @@ pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32
     let extra: usize = rubies.iter().map(|r| r.kana.len()).sum();
     let mut oi: Vec<Info> = Vec::with_capacity(glyphs.len() + extra);
     let mut op: Vec<Pos> = Vec::with_capacity(glyphs.len() + extra);
-    // The characters that carry a reading; a reading may reach over a neighbour only if it carries none.
-    let mut covered = vec![false; n];
+    let (mut em, mut em_y) = (0, 0);
+    font_get_scale(font, &mut em, &mut em_y);
+    let rule = rules(st.ruby, em);
+    // The width of each character, 0 for all but the first of a cluster.
+    let mut width = vec![0i32; n];
+    let mut i = 0;
+    for (g, p) in glyphs.iter().zip(pos) {
+        while i + 1 < n && clusters[i + 1] <= g.cluster {
+            i += 1;
+        }
+        width[i] += p.x_advance;
+    }
+    // The characters that no reading may reach over: those with ruby, except one character with one kana, which leaves
+    // room on both sides.
+    let mut closed = vec![false; n];
     for r in &rubies {
-        for x in &mut covered[r.begin..r.end] {
-            *x = true;
+        let short = r.end - r.begin == 1 && r.kana.len() == 1 && width[r.begin] >= em;
+        for x in &mut closed[r.begin..r.end] {
+            *x = !short;
         }
     }
-    let free = |i: usize| i < n && !covered[i] && may_overhang(cps[i]);
+    // How far a reading may reach over a neighbour, in a line without one, or over a narrow one: `edge`, but over a
+    // very narrow one only its share, so that two readings do not meet there.
+    let room = |i: Option<usize>, edge: i32| match i {
+        Some(i) if closed[i] => 0,
+        Some(i) if width[i] >= rule.narrow => rule.lean,
+        Some(i) => core::cmp::min(edge, width[i] * edge / (rule.edge_left + rule.edge_right)),
+        None => edge,
+    };
     // Clusters run forward (left to right): the glyphs of characters [b, e) are those with clusters in
-    // [clusters[b], clusters[e]). `pen` is where the next glyph starts; `ruby_end` where the last reading ends.
+    // [clusters[b], clusters[e]).
     let mut g = 0;
-    let mut pen: i32 = 0;
-    let mut ruby_end: i32 = i32::MIN;
     for r in &rubies {
         while g < glyphs.len() && glyphs[g].cluster < clusters[r.begin] {
             oi.push(glyphs[g]);
             op.push(pos[g]);
-            pen += pos[g].x_advance;
             g += 1;
         }
-        let base_start = pen;
-        let bf = oi.len();
         let mut w = 0;
         while g < glyphs.len() && glyphs[g].cluster < clusters[r.end] {
             oi.push(glyphs[g]);
@@ -439,95 +469,42 @@ pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32
             w += pos[g].x_advance;
             g += 1;
         }
-        let bl = oi.len();
-        // The reading in each width the font has: (glyph, advance) per kana.
-        let levels = ruby_levels(st.ruby);
+        // The kana in one of the widths the font has: (glyph, advance), and their sum.
         let glyphs_at = |lv: usize| -> (Vec<(u32, i32)>, i32) {
-            let mut v = Vec::with_capacity(r.kana.len());
-            let mut rw = 0;
-            for &k in &r.kana {
-                let gid = ruby_glyph(st.ruby, k, lv);
-                if gid != 0 {
-                    let a = font_get_glyph_h_advance(font, gid);
-                    v.push((gid, a));
-                    rw += a;
-                }
-            }
-            (v, rw)
+            let v: Vec<(u32, i32)> = (r.kana.iter())
+                .map(|&k| ruby_glyph(st.ruby, k, lv))
+                .filter(|&gid| gid != 0)
+                .map(|gid| (gid, font_get_glyph_h_advance(font, gid)))
+                .collect();
+            let sum = v.iter().map(|x| x.1).sum();
+            (v, sum)
         };
         let (mut kana, mut rw) = glyphs_at(0);
         if kana.is_empty() {
-            pen = base_start + w;
             continue;
         }
-        // Where the reading starts, relative to the base's start.
-        let mut left = (w - rw) / 2;
+        // Where the first kana starts, from the start of the characters, and the space between two kana. The text
+        // keeps its width: a long reading reaches over its neighbours and is made narrower until it fits.
+        let (x0, gap);
         if rw > w {
-            // Over a neighbour that is kana or punctuation without a reading, the reading may reach by up to one
-            // of its own (full width) characters, as JIS X 4051 allows, but not over the previous reading.
-            let one = rw / kana.len() as i32;
-            let room_l = if r.begin > 0 && free(r.begin - 1) {
-                core::cmp::max(0, core::cmp::min(one, base_start - ruby_end))
-            } else {
-                0
-            };
-            let room_r = if free(r.end) { one } else { 0 };
-            // How far it reaches left and right, and what is still missing, for a reading `ex` wider than the base.
-            let fit = |ex: i32| -> (i32, i32, i32) {
-                let half = ex / 2;
-                let mut l = core::cmp::min(half, room_l);
-                let mut rr = core::cmp::min(ex - half, room_r);
-                rr = core::cmp::min(room_r, rr + (half - l));
-                l = core::cmp::min(room_l, l + (ex - l - rr));
-                (l, rr, ex - l - rr)
-            };
-            // If it does not fit, the reading is condensed: the widest of the narrower widths that fits, or the
-            // narrowest; what is still missing is made by spacing the base out, 1:2:1 (half a share before the
-            // first character and after the last).
-            let (mut l, _, mut need) = fit(rw - w);
-            let mut lv = 1;
-            while need > 0 && lv < levels {
-                let (k2, rw2) = glyphs_at(lv);
-                if k2.len() == kana.len() {
-                    kana = k2;
-                    rw = rw2;
-                }
-                let f2 = fit(core::cmp::max(0, rw - w));
-                l = f2.0;
-                need = f2.2;
-                lv += 1;
-            }
-            if rw <= w {
-                l = -(w - rw) / 2;
-                need = 0;
-            }
-            if need > 0 {
-                let shares = op[bf..bl].iter().filter(|p| p.x_advance != 0).count() as i32;
-                if shares > 0 {
-                    let unit = need / shares;
-                    let mut extra = need - unit * shares;
-                    for p in &mut op[bf..bl] {
-                        if p.x_advance != 0 {
-                            let u = unit + if extra > 0 { 1 } else { 0 };
-                            extra -= if extra > 0 { 1 } else { 0 };
-                            p.x_offset += u / 2;
-                            p.x_advance += u;
-                            w += u;
-                        }
-                    }
-                }
-            }
-            left = -l;
+            let left = room((0..r.begin).rev().find(|&i| width[i] > 0), rule.edge_left);
+            let right = room((r.end..n).find(|&i| width[i] > 0), rule.edge_right);
+            (kana, rw) = glyphs_at(ruby_level(st.ruby, left + w + right, rw));
+            x0 = core::cmp::max(-left, core::cmp::min((w - rw) / 2, w + right - rw));
+            gap = 0;
+        } else {
+            let k = kana.len() as i32;
+            let most = (rw as i64 * (rule.spread - UNIT) / UNIT) as i32 / k;
+            gap = if k > 1 && r.end - r.begin > 1 { core::cmp::min((w - rw) / k, most) } else { 0 };
+            x0 = (w - rw - gap * (k - 1)) / 2;
         }
-        // The kana: glyphs with no advance, placed from `left` (they follow the base, so the pen is at its end).
-        let mut x = left - w;
+        // The kana: glyphs with no advance (they follow the characters, so the pen is at their end).
+        let mut x = x0 - w;
         for (gid, a) in kana {
             oi.push(Info { codepoint: gid, mask: 0, cluster: clusters[r.begin], var1: 0, var2: 0 });
             op.push(Pos { x_advance: 0, y_advance: 0, x_offset: x, y_offset: 0, var: 0 });
-            x += a;
+            x += a + gap;
         }
-        pen = base_start + w;
-        ruby_end = core::cmp::max(ruby_end, base_start + left + rw);
     }
     while g < glyphs.len() {
         oi.push(glyphs[g]);

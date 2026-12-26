@@ -29,6 +29,9 @@ from machine import Read, Reverse, Step, Sweep, Track
 from number_machine import DIGITS, cell, fsym, group
 from rules import ANY, BARE, is_han
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../ruby"))
+import ruby_style  # noqa: E402
+
 # fontTools picks whichever table format compiles smaller, and one table per rule (format 3) can be smaller than one class-based
 # table (format 2). But the font has room for only about 6,000 tables, so prefer few tables over few bytes.
 _size = ChainContextualBuilder.getCompiledSize_
@@ -37,7 +40,7 @@ ChainContextualBuilder.getCompiledSize_ = lambda self, subtables: _size(self, su
 # then overlaps the single-glyph inputs of other rules, and the whole lookup falls back to one table per rule. Keep rules apart.
 Builder._add_contextual_rule = staticmethod(lambda chain, prefix, glyphs, suffix, lookups: chain.rules.append(ChainContextualRule(prefix, glyphs, suffix, lookups)))
 
-EM, RUBY, RUBY_Y, ASCENT = 1000, 0.5, 940, 1400  # ruby: half size, its baseline, and the line height it needs
+EM = 1000
 CHUNK = 500  # rules per subtable: a class-based subtable must stay under 64 KB
 
 
@@ -98,17 +101,12 @@ class Glyphs:
     def draw(self, ch, name, reading):
         """the character with its ruby above, squeezed into its width (ruby_layout.py takes the two apart again)"""
         g, ruby, over = self.cmap[ord(ch)], kana(reading), span(reading)
-        w, n = self.hmtx[g][0], len(ruby)
-        room = w * over
-        k = min(RUBY, room / (max(n, 1) * EM))
-        step = max(k * EM, room / n) if n > 1 else k * EM
-        if over > 1:
-            step = min(step, 1.6 * k * EM)  # もず on 百舌鳥 stays one word in the middle
-        x0 = (room - (step * (n - 1) + k * EM)) / 2
+        w = self.hmtx[g][0]
+        k, step, x0 = ruby_style.arrange(len(ruby), w * over / EM, over > 1)
         pen = TTGlyphPen(self.outlines)
         pen.addComponent(g, (1, 0, 0, 1, 0, 0))
         for i, c in enumerate(ruby):
-            pen.addComponent(self.cmap[ord(c)], (k, 0, 0, RUBY, round(x0 + i * step), RUBY_Y))
+            ruby_style.put(pen, self.cmap[ord(c)], k, (x0 + i * step) * EM, EM)
         self.add(name, pen.glyph(), w)
         self.names[name] = reading
 
@@ -265,7 +263,7 @@ def main(base_path, rules_path, numbers_path, out):
     for v in [*g.names, *digits]:  # the left bearing must be the outline's own left edge, or renderers shift the glyph
         g.glyf[v].recalcBounds(g.glyf)
         g.hmtx[v] = (g.hmtx[v][0], g.glyf[v].xMin)
-    font["hhea"].ascent = font["OS/2"].sTypoAscender = font["OS/2"].usWinAscent = ASCENT
+    ruby_style.line_height(font)
     for n in font["name"].names:
         if n.nameID in (1, 3, 4, 6):
             n.string = "FuriganaCombined"

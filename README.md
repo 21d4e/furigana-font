@@ -2,7 +2,7 @@
 
 Fonts that show furigana (readings) above the kanji in Japanese text. The aim is that choosing the font is enough: the text itself needs no markup.
 
-![The Wasm font](wasm/images/ruby.png)
+![The Wasm font](wasm/images/sample.png)
 
 ## Two fonts
 
@@ -41,6 +41,7 @@ The analyzer is not Mecari's own program but a rewrite of its core in Rust ([ana
 | [analyzer/](analyzer/README.md) | The analyzer (Rust) that splits text into words and gives their readings with Mecari's model, and the converter for that model. Shared by both fonts: the Wasm font contains it, and the GSUB font uses it as the teacher its rules are made from |
 | [wasm/](wasm/README.md) | The Wasm font and its checks |
 | [gsub/](gsub/README.md) | The GSUB font: learning the rules, building the font, checks |
+| [ruby/](ruby/README.md) | How ruby looks and where it goes: the rules both fonts share, and a check that they follow them |
 | [docs/](docs) | Research and measurements (in Japanese) |
 | `build/` | Downloads and built fonts; not in Git |
 

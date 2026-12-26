@@ -63,7 +63,7 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 | `build_font.sh` | Runs the three steps below |
 | `learn.py` | Step 1: text with readings → rules. Uses `crossfit.py` (how sure is a rule?), `complete.py` (known compounds), `names.py` and `doubt.py` (names) |
 | `make_font.py` | Step 2: rules → font. Uses `machine.py` (state machines as GSUB lookups) and `number_machine.py` (numbers and counters) |
-| `ruby_layout.py` | Step 3: ruby as glyphs of its own; long ruby leans over its neighbours |
+| `ruby_layout.py` | Step 3: ruby as glyphs of its own; long ruby leans over its neighbours. The rules are shared with the Wasm font: [ruby/](../ruby/README.md) |
 | `rules.py`, `views.py`, `kana.py`, `forked.py` | Shared: what a rule is, how browsers cut a line, spelling of long vowels, parallel work |
 | `data/` | Makes the inputs: sentences, dictionary words, names |
 | `data/review/` | Doubtful readings of the teacher and what a person decided about them |

@@ -4,7 +4,7 @@ in.ttf comes from make_font.py, where every kanji + reading is one glyph and the
 three kana (わたし, しょう) get two thirds of their width. Two steps are added after the readings are settled:
   RUBY    the glyph of a kanji with ruby -> the ruby (advance 0) + the kanji alone, under the same glyph name as before
   LEAN    ruby of 3 or more kana on one kanji takes a wider shape where there is room beside the kanji
-Room, in widths of the kanji: 0.25 over kana, punctuation, a kanji without ruby or with ruby of one kana (that leaves 0.25 free on each
+The rules and their numbers are shared with the Wasm font (ruby/README.md, ruby/ruby_style.py). Room, in widths of the kanji: 0.25 over kana, punctuation, a kanji without ruby or with ruby of one kana (that leaves 0.25 free on each
 side); where the font sees no neighbour (the end of a line, or where Chromium cut the text) or a narrow one, 0.06 to the left, so that a
 line that starts with わたし is not clipped by its box, and 0.19 to the right, which together fit a space; none over a kanji with
 ruby of two or more kana. So two rubies never meet inside the text the font sees.
@@ -23,8 +23,11 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables as ot
 from rules import load
 
-SEEN, LEFT, RIGHT = 0.25, 0.0625, 0.1875  # LEFT, RIGHT: no neighbour in sight
-RUBY = 0.5  # size of the kana
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../ruby"))
+import ruby_style  # noqa: E402
+
+SEEN, LEFT, RIGHT = ruby_style.LEAN, ruby_style.EDGE_LEFT, ruby_style.EDGE_RIGHT  # LEFT, RIGHT: no neighbour in sight
+EM = 1000
 OFTEN = 2
 
 
@@ -36,7 +39,7 @@ def main(src, out, *texts):
     used = Counter(lab.split("/")[0] for p in texts for _, labels in load(p) for lab in labels if lab)
     font = TTFont(src)
     names = json.load(open(src + ".names.json"))["names"]
-    glyf, hmtx, cmap = font["glyf"], font["hmtx"], font.getBestCmap()
+    glyf, hmtx = font["glyf"], font["hmtx"]
     old = font.getGlyphOrder()
     marks = {g for g, c in font["GDEF"].table.GlyphClassDef.classDefs.items() if c == 3}
 
@@ -64,15 +67,15 @@ def main(src, out, *texts):
         draw(r, kanas)
         shapes[r] = over, n
         ruby_of |= dict.fromkeys(gs, r)
-        if over == 1 and n * RUBY * 1000 > w and used[text] >= OFTEN:
+        if over == 1 and n * ruby_style.SIZE * EM > w and used[text] >= OFTEN:
             wider.append((r, n, w, kanas))
     for left, right in rooms[1:]:
         for r, n, w, kanas in wider:
             room = (1 + left + right) * w
-            k = min(RUBY, room / (n * 1000))
-            x0 = -left * w + (room - k * n * 1000) / 2
+            k = ruby_style.fit(n, room / EM)
+            x0 = -left * w + (room - k * n * EM) / 2
             v = f"{r}.l{int(left * 1000)}r{int(right * 1000)}"
-            draw(v, [(g, k, h, round(x0 + i * k * 1000), y) for i, (g, _, h, _, y) in enumerate(kanas)])
+            draw(v, [(g, k, h, round(x0 + i * k * EM), y) for i, (g, _, h, _, y) in enumerate(kanas)])
             lean[left, right][r] = v
     for g in ruby_of:
         base = glyf[g].components[0]
@@ -114,7 +117,7 @@ def main(src, out, *texts):
 
     # who stands beside, once RUBY has made the line "ruby kanji ruby kanji kana"
     kanji = list(names)  # with or without ruby
-    wide = [g for g in old if g not in marks and g != ".notdef" and hmtx[g][0] >= 500]
+    wide = [g for g in old if g not in marks and g != ".notdef" and hmtx[g][0] >= ruby_style.NARROW * EM]
     long = [r for r, (over, n) in shapes.items() if over == 1 and n > 1] + [v for m in lean.values() for v in m.values()]
     group = defaultdict(list)
     for r, (over, _) in shapes.items():
