@@ -196,7 +196,7 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
     </div>
     <div>
       <svg viewBox="0 0 300 170" role="img" aria-label="語の上に、ふりがなが置かれる"><g id="f"></g></svg>
-      <h3>ふりがなを置く</h3><p>語の上に、かなの字を並べます。長い読みは、まわりの空きを測って、重ならない場所へ自動で置きます。</p>
+      <h3>ふりがなを置く</h3><p>語の上に、かなの字を並べます。長い読みは少し細くし、まわりの空きを測って、重ならない場所へ自動で置きます。</p>
     </div>
   </div>
   <div class="weak">
@@ -315,13 +315,13 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
 </section>
 <section>
   <h2><span class="nb">空きを測って、</span><span class="nb">ふりがなを自動で置く</span></h2>
-  <p>読みが漢字より短ければ、真ん中に置きます。長ければ、プログラムがまわりの空きを測り、要る分だけ広げます。図の青い帯が、使った空きです。</p>
+  <p>読みが漢字より短ければ、真ん中に置きます。長ければ、まず幅を 8 割まで細くします。それでも余る分だけ、プログラムがまわりの空きを測って広げます。図の青い帯が、使った空きです。</p>
   <div class="how">
-    <div><svg viewBox="0 0 300 150" role="img" aria-label="湖の上の みずうみ が、左の が と右の に の上へ半分ずつ広がる"><g id="r1"></g></svg><h3>両側へ、要る分だけ広げる</h3><p>となりのかなや句読点の上へ、片側にふりがな 1 字分まで。漢字の上は、その半分までにします。</p></div>
+    <div><svg viewBox="0 0 300 150" role="img" aria-label="湖の上の みずうみ が少し細くなり、左の が と右の に の上へ少しずつ広がる"><g id="r1"></g></svg><h3>少し細くして、残りを両側へ</h3><p>となりのかなや句読点の上へ、片側にふりがな 1 字分まで。漢字の上は、その半分までにします。</p></div>
     <div><svg viewBox="0 0 300 150" role="img" aria-label="行の頭の湖では、みずうみ が右の に の上へ寄る"><g id="r2"></g></svg><h3>片側が狭ければ、反対へ寄せる</h3><p>行の頭では、左にほとんど出られません。その分、右の空きを多く使います。</p></div>
-    <div><svg viewBox="0 0 300 150" role="img" aria-label="私は志を では、わたし と こころざし が は の上の空きを分け合い、間を少し空ける"><g id="r3"></g></svg><h3>2 つで空きを分け合う</h3><p>長い読みが近くに並ぶと、間の空きを分けて使い、少しすきまを残します。</p></div>
+    <div><svg viewBox="0 0 300 150" role="img" aria-label="志を承る では、こころざし と うけたまわ が を の上の空きを分け合い、間を少し空ける"><g id="r3"></g></svg><h3>2 つで空きを分け合う</h3><p>とても長い読みが近くに並ぶと、間の空きを分けて使い、少しすきまを残します。</p></div>
   </div>
-  <p style="margin-top:28px">それでも足りないときだけ、細い字に替えます。幅は 100% から 10% まで 46 通りあります。本文の字の位置は動かしません。</p>
+  <p style="margin-top:28px">それでも足りないときだけ、もっと細い字に替えます。幅は 100% から 10% まで 46 通りあります。本文の字の位置は動かしません。</p>
 </section>
 <section class="pink">
   <h2><span class="nb">動かせる量には、</span><span class="nb">上限がある</span></h2>
@@ -406,10 +406,10 @@ const place=(id,x0,text,rubies)=>{const E=60, B=(a,b)=>b-a>.02?`<rect x="${x0+a*
   document.getElementById(id).innerHTML=rubies.map(([i,x,w,y])=>B(x,i)+B(i+1,x+w*[...y].length)).join('')
   +[...text].map((c,i)=>say(x0+(i+.5)*E,120,c,58,'currentColor')).join('')
   +rubies.map(([,x,w,y])=>[...y].map((c,i)=>`<g transform="translate(${x0+(x+w*(i+.5))*E} 52) scale(${w/.5} 1)"><text text-anchor="middle" font-size="29" font-weight="600" fill="var(--mark)">${c}</text></g>`).join('')).join('')};
-place('r1',60,'が湖に',[[1,.5,.5,'みずうみ']]);
+place('r1',60,'が湖に',[[1,.7,.4,'みずうみ']]);
 place('r2',30,'湖に行く',[[0,-.062,.39,'みずうみ'],[2,2.25,.5,'い']]);
 document.getElementById('r2').innerHTML+='<path d="M26 14V136" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>';
-place('r3',30,'私は志を',[[0,-.062,.47,'わたし'],[2,1.5,.4,'こころざし']]);
+place('r3',30,'志を承る',[[0,-.062,.29,'こころざし'],[2,1.562,.38,'うけたまわ']]);
 const V={home:'ふりがなフォントの紹介',gsub:'GSUB 版の構成',wasm:'Wasm 版の構成'}; let now='home', homeY=0;
 const show=()=>{const h=location.hash.slice(1), v=V[h]?h:'home'; if(v===now)return;
   if(now==='home')homeY=scrollY;
