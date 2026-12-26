@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
   unsigned char *wasm = slurp(argv[1], &wn), *txt;
   model = slurp(argv[2], &model_n); txt = slurp(argv[3], &tn);
   /* a ruby map for every hiragana in one width (100%), glyph = code point */
-  const uint32_t head[9] = {0x56, 1, 5000, 1250, 2500, 625, 1875, 16000, 10000};  /* make_font.py: counts, rules, widths */
+  const uint32_t head[10] = {0x56, 1, 5000, 1250, 2500, 625, 1875, 16000, 8000, 10000};  /* make_font.py: counts, rules, widths */
   rby_n = sizeof head + 8 * 0x56; rby = malloc(rby_n);
   memcpy(rby, head, sizeof head);
   uint32_t *rec = (uint32_t *)(rby + sizeof head);

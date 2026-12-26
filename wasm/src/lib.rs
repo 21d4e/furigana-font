@@ -121,12 +121,13 @@ struct Rules {
     edge_left: i32,  // past the ends of the line
     edge_right: i32,
     spread: i64,     // kana over several characters may move apart up to this many times their width
+    squeeze: i64,    // a reading that is too wide first becomes this narrow, and only then reaches further
 }
 fn rules(map: &[u8], em: i32) -> Rules {
     let part = |i: usize| (rd32(map, 8 + 4 * i) as i64 * em as i64 / UNIT) as i32;
-    Rules { reach: part(0), gap: part(1), lean: part(2), edge_left: part(3), edge_right: part(4), spread: rd32(map, 28) as i64 }
+    Rules { reach: part(0), gap: part(1), lean: part(2), edge_left: part(3), edge_right: part(4), spread: rd32(map, 28) as i64, squeeze: rd32(map, 32) as i64 }
 }
-const WIDTHS: usize = 32;
+const WIDTHS: usize = 36;
 /// The number of ruby widths in 'Rby '.
 fn ruby_levels(map: &[u8]) -> usize {
     rd32(map, 4) as usize
@@ -384,7 +385,7 @@ fn readings(an: &Analyzer, text: &str, n: usize) -> Vec<Ruby> {
     out
 }
 
-/// A reading over its characters: where they start and end in the line, and how wide the reading is at full size.
+/// A reading over its characters: where they start and end in the line, and how wide the reading wants to be.
 struct Place {
     begin: i32,
     end: i32,
@@ -401,6 +402,12 @@ impl Place {
     fn free(&self) -> i32 {
         if self.one { core::cmp::max((self.end - self.begin - self.kana) / 2, 0) } else { 0 }
     }
+}
+/// How wide a reading wants to be over characters `over` wide, if it is `full` at full size: one that is too wide becomes
+/// a little narrower, so that it reaches less far.
+fn wanted(full: i32, over: i32, rule: &Rules) -> i32 {
+    let squeezed = (full as i64 * rule.squeeze + UNIT - 1) / UNIT;
+    core::cmp::min(full, core::cmp::max(over, squeezed as i32))
 }
 /// How far each reading reaches to the left and to the right of its characters. A reading that is too wide takes what
 /// it needs from the free space beside it, half on each side; what one side cannot give, the other does. Two that want
@@ -518,7 +525,7 @@ pub unsafe extern "C" fn shape(_plan: u32, font: u32, buffer: u32, features: u32
         .map(|r| Place {
             begin: start[r.begin],
             end: start[r.end],
-            kana: glyphs_at(r, 0).1,
+            kana: wanted(glyphs_at(r, 0).1, start[r.end] - start[r.begin], &rule),
             one: r.end - r.begin == 1,
             kanji: [r.begin > 0 && takes_ruby(cps[r.begin - 1]), r.end < n && takes_ruby(cps[r.end])],
         })

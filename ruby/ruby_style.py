@@ -12,6 +12,7 @@ EDGE_LEFT, EDGE_RIGHT = 0.0625, 0.1875  # the same where no neighbour is in sigh
 NARROW = 0.5  # GSUB font: a neighbour narrower than this is narrow
 REACH = 0.5  # Wasm font: the furthest a long ruby may reach over anything else: one kana of ruby
 GAP = 0.125  # Wasm font: what two long rubies leave free between them, if there is room
+SQUEEZE = 0.8  # Wasm font: a long ruby first becomes this narrow, against its full width, and only then reaches over its neighbours
 SPREAD = 1.6  # over several characters kana move apart, up to this many times their width
 
 

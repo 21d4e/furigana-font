@@ -5,7 +5,7 @@ usage: make_font.py in.ttf mecari_hb.wasm analyzer-model.bin out.ttf
 Adds 'Wasm' (the crate), 'Mrs ' (convert.py's model), ruby glyphs for the kana (each kana of the font, small and raised above
 the line, in many widths; not in cmap), room for them above the line, and 'Rby ', all in u32:
   kana count n, width count m
-  REACH, GAP, LEAN, EDGE_LEFT, EDGE_RIGHT, SPREAD of ruby/ruby_style.py, in 1/10000
+  REACH, GAP, LEAN, EDGE_LEFT, EDGE_RIGHT, SPREAD, SQUEEZE of ruby/ruby_style.py, in 1/10000
   m widths, the first full, then narrower and narrower, in 1/10000 of the full width
   n records, by code point: code point, then m glyph ids, one per width
 """
@@ -47,10 +47,10 @@ def main(src, wasm, model, out):
     if "post" in f:
         f["post"].formatType = 3.0  # no glyph names to extend
     style.line_height(f)
-    rule = [round(x * UNIT) for x in (style.REACH, style.GAP, style.LEAN, style.EDGE_LEFT, style.EDGE_RIGHT, style.SPREAD)]
+    rule = [round(x * UNIT) for x in (style.REACH, style.GAP, style.LEAN, style.EDGE_LEFT, style.EDGE_RIGHT, style.SPREAD, style.SQUEEZE)]
     with open(wasm, "rb") as w, open(model, "rb") as m:
         tables = {"Wasm": w.read(), "Mrs ": m.read()}
-    tables["Rby "] = struct.pack(f"<{8 + len(levels)}I", len(kana), len(levels), *rule, *levels) + records
+    tables["Rby "] = struct.pack(f"<{9 + len(levels)}I", len(kana), len(levels), *rule, *levels) + records
     for tag, data in tables.items():
         f[tag] = newTable(tag)
         f[tag].data = data

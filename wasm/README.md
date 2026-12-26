@@ -105,7 +105,7 @@ This builds the font with the newest model and checks it. If it passes, write th
 
 - Kanji and Latin letters get ruby; kana, spaces, Arabic digits, symbols and emoji do not. When digits and kanji form one word, as in 100万, only 万 gets まん;
   a word of only Latin letters and digits, such as 12:00p.m., gets none. In a date that starts with the character of an era, such as 大5.9.4, only 大 gets たいしょう.
-- The program works out the place of each reading from the free space around it: a long one reaches over its neighbours as far as it needs and there is room, and only then is it made narrower.
+- The program works out the place of each reading from the free space around it: a long one is first made a little narrower, down to 80%, then reaches over its neighbours as far as it still needs and there is room; only if that is not enough is it made narrower still.
   The width of the text never changes. See [ruby/README.md](../ruby/README.md).
 
 How it came to this, and the figures for speed and size, are in [docs/wasm-experiments.md](../docs/wasm-experiments.md) (in Japanese).

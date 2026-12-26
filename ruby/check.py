@@ -5,8 +5,9 @@ usage: check.py gsub.ttf wasm.ttf build/check SET ...
 build/check/{rs-shaped,rs-spans}/SET.jsonl is what wasm/check/check_model.sh wrote for the Wasm font.
 The fonts find readings in different ways. Compared is the ruby that both show, the same kana over the same characters, where the
 characters beside it leave it the same room in both. It has to have the same size and height; the GSUB font chooses among finished
-shapes and the Wasm font works out the place, so the Wasm font's kana may be wider, but not narrower.
-Exits with 1 if that is not so, if the Wasm font changes the width of a line, if two rubies meet in it, or if one reaches too far.
+shapes and the Wasm font works out the place, so the widths differ; but the Wasm font's kana may be narrower only down to SQUEEZE.
+Exits with 1 if that is not so, if the Wasm font changes the width of a line, if two rubies meet in it, if one reaches too far, or
+if one reaches over its neighbours without having become narrower first.
 (gsub/check/ruby_check.py looks at the GSUB font.)
 """
 
@@ -16,7 +17,7 @@ from collections import Counter
 
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
-from ruby_style import REACH, SIZE
+from ruby_style import REACH, SIZE, SQUEEZE
 
 NEAR = 0.02  # em: the Wasm font has its kana in steps of 0.01
 
@@ -98,7 +99,11 @@ def main(gsub, wasm, work, *sets):
             ra = in_gsub(a, names, text)
             ca, cb = closed(ra), closed(rb)
             for (i, j), kb in rb.items():
-                c["rubies that reach too far"] += kb[0][1] < -REACH - 0.002 or kb[-1][1] + kb[-1][2] > j - i + REACH + 0.002
+                far = max(-kb[0][1], kb[-1][1] + kb[-1][2] - (j - i))
+                c["rubies that reach over a neighbour"] += far > 0.002
+                c["em they reach, together"] += max(-kb[0][1], 0) + max(kb[-1][1] + kb[-1][2] - (j - i), 0)
+                c["rubies that reach too far"] += far > REACH + 0.002
+                c["rubies that reach before they are narrower"] += far > 0.002 and kb[0][2] > SQUEEZE * SIZE + 0.002
             for (i, j), kb in rb.items():
                 ka = ra.get((i, j))
                 if not ka or [k[0] for k in ka] != [k[0] for k in kb] or (i - 1 in ca) != (i - 1 in cb) or (j in ca) != (j in cb):
@@ -106,19 +111,21 @@ def main(gsub, wasm, work, *sets):
                 c["rubies compared"] += 1
                 c["of 3 or more kana"] += len(kb) > 2
                 w = kb[0][2]
-                if any(abs(p[k] - q[k]) > 0.001 for p, q in zip(ka, kb, strict=True) for k in (3, 4)) or w < ka[0][2] - NEAR:
+                if any(abs(p[k] - q[k]) > 0.001 for p, q in zip(ka, kb, strict=True) for k in (3, 4)) or w < min(ka[0][2], SQUEEZE * SIZE) - NEAR:
                     wrong.append((text, i, [tuple(round(v, 3) for v in k[1:]) for k in ka], [tuple(round(v, 3) for v in k[1:]) for k in kb]))
                 elif w > ka[0][2] + NEAR:
                     c["wider in the Wasm font"] += 1
+                elif w < ka[0][2] - NEAR:
+                    c["narrower in the Wasm font"] += 1
                 else:
                     c["as wide"] += 1
                     c["in the same place, too"] += all(abs(p[1] - q[1]) < NEAR for p, q in zip(ka, kb, strict=True))
                 c["narrow in the GSUB font"] += ka[0][2] < SIZE - 0.001
                 c["narrow in the Wasm font"] += w < SIZE - 0.001
     c["different"] = len(wrong)  # the first five are printed
-    print(*(f"{k}: {v}" for k, v in c.items()), sep="\n")
+    print(*(f"{k}: {v:.6g}" for k, v in c.items()), sep="\n")
     print(*wrong[:5], sep="\n")
-    return bool(wrong or c["lines whose width changed"] or c["kana that meet"] or c["rubies that reach too far"] or not c["rubies compared"])
+    return bool(wrong or c["lines whose width changed"] or c["kana that meet"] or c["rubies that reach too far"] or c["rubies that reach before they are narrower"] or not c["rubies compared"])
 
 
 if __name__ == "__main__":
