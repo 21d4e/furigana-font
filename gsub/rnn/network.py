@@ -89,6 +89,8 @@ def corrected(net, win, rule):
 
 
 def main(numbering, out, epochs, *specs):
+    from places import read_places  # before the training: should it fail, no hours are lost
+
     cut = specs.index("--")
     torch.set_num_threads(int(os.environ.get("THREADS", 4)))
     torch.manual_seed(0)
@@ -133,8 +135,6 @@ def main(numbering, out, epochs, *specs):
             run += float(loss.detach())
         print(f"epoch {e + 1} ({time.time() - t0:.0f}s) loss {run / (size // BATCH):.4f}", flush=True)
         torch.save(net.state_dict(), out)
-
-    from places import read_places
 
     for spec in specs[cut + 1 :]:
         name, spec = spec.split("=")

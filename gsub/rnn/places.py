@@ -16,9 +16,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "../common"), os.path.join(HERE, "../check")]
-from fontTools.ttLib import TTFont
 from forked import forked
-from reader import reader
 from rules import BARE, is_han, load
 from views import chromium_runs
 
@@ -36,6 +34,10 @@ def read_places(spec):
 
 
 def main(font, numbering, out, *parts):
+    # not at the top: the Python that has PyTorch reads places too, and may not have these
+    from fontTools.ttLib import TTFont
+    from reader import reader
+
     z = np.load(numbering)
     cand, kana, chars = z["cand"], z["kana"], {str(c): i + 2 for i, c in enumerate(z["chars"])}
     top = cand.shape[1]
