@@ -1,6 +1,7 @@
 """Is our own data sound? For each file: broken records, repeated lines, readings withheld ("?"), and lines shared with the other files.
 
 usage: dataset_check.py name=file.jsonl[:from[:to]] ...        A name that starts with "test/" is test data; the rest teaches.
+Prints characters and line numbers, never the text: the result is in Git, and much of the text is not ours to publish.
 """
 
 import json
@@ -24,7 +25,7 @@ for arg in sys.argv[1:]:
         seen[t] += 1
         if "".join(s[0] for s in d["s"]) != t:
             c["broken"] += 1
-            odd[name, "broken"].append(t)
+            odd[name, "broken"].append(f"line {i + 1}")
         for k, r, _ in d["s"]:
             n = len(HAN.findall(k))
             if n:
@@ -32,7 +33,7 @@ for arg in sys.argv[1:]:
                 what = "none" if r in ("", "∅") else "?" if "?" in r else "~" if r == "~" else "ok" if KANA.fullmatch(r.split("/")[0]) else "strange"
                 c[what] += n
                 if what in ("none", "strange"):
-                    odd[name, what].append(f"{t[:24]} {k}={r}")
+                    odd[name, what].append(f"{k}={r} (line {i + 1})")
     c["repeats"] = c["lines"] - len(seen)
     for t in seen:
         where[t].add(name)
