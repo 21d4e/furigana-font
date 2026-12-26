@@ -1,6 +1,8 @@
-# The table of corrections
+# Network font (`rnn`)
 
-What the network font has and the rules font has not. The rules read each kanji from at most four characters around it, and the first rule that fits decides alone. A small neural network, trained on the places where the rules go wrong, sees four characters on each side. What it learned is written down as a table, and the table goes into the font. **The network itself stays on your computer; the font still has only GSUB.**
+The [rules font](../rule/README.md) plus a table of corrections. **No RNN runs in the font, and the font does not do without the rules:** the rules read first, then the table, which was worked out with an RNN on your computer, corrects them. The font has only GSUB.
+
+The rules read each kanji from at most four characters around it, and the first rule that fits decides alone. A small neural network, trained on the places where the rules go wrong, sees four characters on each side. What it learned is written down as a table, and the table goes into the font.
 
 ## How it works
 
@@ -8,7 +10,7 @@ What the network font has and the rules font has not. The rules read each kanji 
 2. **The network** (`network.py`): one half reads the characters on the left, the other those on the right, both from the outside in (FastGRNN). Each gives every reading of the kanji a score, without seeing the other side.
 3. **The table** (`contexts.py`, `table.py`): because the halves do not see each other, each becomes a table of its own: *what stands on the left → a state*, *what stands on the right → a state*. A third table says *(reading of the rules, left state, right state) → another reading*. The scores are added while the table is made, so the font adds nothing.
 4. **The answers** (`answers.py`): the states come from the network, but what a pair of them reads as is counted anew in texts. An answer stays only if it saves errors by more than chance. It may also hide a ruby.
-5. **The font** (`../correct.py`): two more invisible cells behind the kanji that have a table hold the states.
+5. **The font** (`correct.py`): two more invisible cells behind the kanji that have a table hold the states.
 
 ## Making the table
 
@@ -32,7 +34,7 @@ $PY $R/review_apply.py $DB build/doubtful.json build/review.json $R/review_answe
 Then:
 
 ```bash
-sh gsub/corrections/make_table.sh
+sh gsub/rnn/make_table.sh
 ```
 
 This writes `build/corrections.json`. It takes about 3 hours and 7 GB of memory: most of it goes into the font without the quarter and into the training. An interrupted run goes on where it stopped.
@@ -40,7 +42,7 @@ This writes `build/corrections.json`. It takes about 3 hours and 7 GB of memory:
 ## Putting it into the font
 
 ```bash
-sh gsub/correct_font.sh
+sh gsub/rnn/build_font.sh
 ```
 
 This writes `build/furigana-corrected.ttf` and `.woff2`, and checks on 1,000 sentences that the font does exactly what the table says. The same table gives the same font, except for the time stamp.
@@ -64,7 +66,7 @@ This writes `build/furigana-corrected.ttf` and `.woff2`, and checks on 1,000 sen
 
 | File | Contents |
 | --- | --- |
-| `make_table.sh` | Runs all steps below |
+| `make_table.sh` | Runs the steps from `hold_out.py` to `answers.py`. Uses `learn.py` and `make_font.py` of [rule/](../rule/README.md) for the font without the quarter |
 | `hold_out.py` | Sets aside a quarter of every text |
 | `numbering.py` | Characters and readings as numbers |
 | `places.py` | Every kanji with its surroundings, its reading, and what a font shows there |
@@ -72,7 +74,7 @@ This writes `build/furigana-corrected.ttf` and `.woff2`, and checks on 1,000 sen
 | `contexts.py` | What the network says about every context met |
 | `table.py` | Network → table |
 | `answers.py` | Counts the answers and writes `corrections.json`; its head describes the format |
-| `../correct.py`, `../correct_font.sh` | Table → font |
-| `../check/check_corrections.py` | The font against the table |
+| `build_font.sh`, `correct.py` | Table + rules font → network font |
+| `check/check_corrections.py` | The font against the table |
 
 **Do not publish the inputs or `corrections.json`** before the licenses in [docs/gsub-data.md](../../docs/gsub-data.md) (in Japanese) are settled: like the font, the table is derived from those texts.

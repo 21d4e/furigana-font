@@ -12,7 +12,7 @@ from collections import Counter
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # gsub/
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../common"))
 from rules import BARE, load
 
 SLOTS = 24  # readings of one kanji that the network can choose from

@@ -1,8 +1,8 @@
 #!/bin/sh
-# Builds the GSUB font.  usage: sh gsub/build_font.sh [out.ttf]        (default: build/furigana.ttf; also writes out.ttf.woff2)
+# Builds the GSUB font.  usage: sh gsub/rule/build_font.sh [out.ttf]        (default: build/furigana.ttf; also writes out.ttf.woff2)
 # About 70 minutes and 7 GB of memory with PROCS=2; more processes are faster but need more memory. How to make the inputs: gsub/data/README.md
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 OUT=${1:-build/furigana.ttf}
 export PROCS=${PROCS-2} PYTHONHASHSEED=0
 PY=.venv/bin/python
@@ -18,6 +18,6 @@ for f in $BASE $TALK $MORE $WORDS $NAMES $REAL_NAMES $NUMBERS; do
   [ -s "$f" ] || { echo "missing: $f (see gsub/data/README.md)" >&2; exit 1; }
 done
 STEM=${OUT%.ttf}
-$PY -u gsub/learn.py "$STEM-rules.json" $NAMES $REAL_NAMES $TALK $WORDS $MORE
-$PY -u gsub/make_font.py $BASE "$STEM-rules.json" $NUMBERS "$STEM-plain.ttf"
-$PY gsub/ruby_layout.py "$STEM-plain.ttf" "$OUT" $TALK $MORE
+$PY -u gsub/rule/learn.py "$STEM-rules.json" $NAMES $REAL_NAMES $TALK $WORDS $MORE
+$PY -u gsub/rule/make_font.py $BASE "$STEM-rules.json" $NUMBERS "$STEM-plain.ttf"
+$PY gsub/common/ruby_layout.py "$STEM-plain.ttf" "$OUT" $TALK $MORE

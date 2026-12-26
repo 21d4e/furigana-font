@@ -8,7 +8,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
 HERE = __file__.rsplit("/", 2)[0]  # gsub/
-sys.path[:0] = [HERE, HERE + "/data"]
+sys.path[:0] = [HERE + "/common", HERE + "/data"]
 
 
 def sets(args):

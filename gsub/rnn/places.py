@@ -14,7 +14,7 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(HERE, "../check")]
+sys.path[:0] = [os.path.join(HERE, "../common"), os.path.join(HERE, "../check")]
 from forked import forked
 from reader import reader
 from rules import BARE, is_han, load

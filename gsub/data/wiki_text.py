@@ -12,7 +12,7 @@ import re
 import struct
 import sys
 
-sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 from rules import is_han
 
 

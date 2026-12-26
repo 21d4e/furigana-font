@@ -14,7 +14,7 @@ import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
-sys.path[:0] = [__file__.rsplit("/", 2)[0], __file__.rsplit("/", 3)[0]]  # gsub/data/, gsub/
+sys.path[:0] = [__file__.rsplit("/", 2)[0], __file__.rsplit("/", 3)[0] + "/common"]  # gsub/data/, gsub/common/
 import dictionary as D
 from doubtful import judging, kanji_words
 from genre_text import hira

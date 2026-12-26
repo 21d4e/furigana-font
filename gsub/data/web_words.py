@@ -66,7 +66,7 @@ elif sys.argv[1] != "--label":
 else:
     import sqlite3
 
-    sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+    sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
     import dictionary as D
     from rules import SENTENCES, is_han, load
 

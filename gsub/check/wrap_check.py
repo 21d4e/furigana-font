@@ -14,7 +14,7 @@ import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 from rules import SENTENCES, is_han, load
 
 path, data = sys.argv[1:3]

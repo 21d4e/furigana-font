@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # gsub/
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../common"))
 from forked import forked
 from places import W, read_places
 from rules import BARE as NO_RUBY

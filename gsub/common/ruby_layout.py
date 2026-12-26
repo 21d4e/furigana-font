@@ -23,7 +23,7 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables as ot
 from rules import load
 
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../ruby"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../ruby"))
 import ruby_style  # noqa: E402
 
 SEEN, LEFT, RIGHT = ruby_style.LEAN, ruby_style.EDGE_LEFT, ruby_style.EDGE_RIGHT  # LEFT, RIGHT: no neighbour in sight

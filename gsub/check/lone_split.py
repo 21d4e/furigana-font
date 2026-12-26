@@ -3,7 +3,7 @@ usage: lone_split.py before.ttf after.ttf texts.jsonl[:from] ...      also: how 
 
 import sys
 
-sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 import numpy as np
 from reader import reader
 from rules import load

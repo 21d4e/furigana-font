@@ -2,7 +2,7 @@
 
 usage: correct.py plain.ttf corrections.json out.ttf        (then ruby_layout.py, as without this step)
 
-corrections.json (corrections/answers.py) says for a kanji: what stands on its left -> a state, what stands on its right -> a state, and
+corrections.json (answers.py) says for a kanji: what stands on its left -> a state, what stands on its right -> a state, and
 (reading of the rules, left state, right state) -> another reading. A kanji in the table gets two more invisible cells, one for each side.
 New lookups, in the order they run:
   SIDE L, R  right after EXPAND, when every character still has its first glyph. The group of the character beside the kanji picks a

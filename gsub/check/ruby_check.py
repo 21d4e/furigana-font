@@ -10,7 +10,7 @@ from collections import Counter
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
-sys.path.insert(0, __file__.rsplit("/", 2)[0])  # gsub/
+sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/common")
 from rules import load
 from views import chromium_runs
 

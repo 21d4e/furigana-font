@@ -8,14 +8,15 @@ There are two fonts, kept apart:
 
 | | Rules font | Network font |
 | --- | --- | --- |
-| How readings are chosen | About 630,000 rules | The same rules, then a [table of corrections](corrections/README.md) worked out with a neural network |
-| Made by | `build_font.sh` | `correct_font.sh`, from a rules font and a table |
+| Folder | [rule/](rule/README.md) | [rnn/](rnn/README.md) |
+| How readings are chosen | About 630,000 rules | The same rules, then a table of corrections worked out with a neural network (an RNN) |
+| Made by | `rule/build_font.sh` | `rnn/build_font.sh`, from a rules font and the table |
 | File | `build/furigana.ttf` | `build/furigana-corrected.ttf` |
 | Glyphs (the limit is 65,535) | 60,527 | 60,637 |
 | Kanji with readings | 3,277 | 3,277 |
 | WOFF2 | 5.04 MB | 5.87 MB |
 
-Neither needs the other when text is shown. The [introduction page](https://21d4e.github.io/furigana-font/) describes the network font.
+The folder `rnn/` is named after the network that makes its table. **The RNN runs on your computer, never in the font**, and the network font contains the rules too: to build it you need a rules font first. When text is shown, neither font needs the other. The [introduction page](https://21d4e.github.io/furigana-font/) describes the network font.
 
 ## How it works
 
@@ -49,19 +50,25 @@ uv venv .venv && uv pip install --python .venv/bin/python fonttools brotli uharf
 Make the inputs once, as described in [data/README.md](data/README.md). Then:
 
 ```bash
-sh gsub/build_font.sh
+sh gsub/rule/build_font.sh
 ```
 
-This writes `build/furigana.ttf` and `build/furigana.ttf.woff2`. It takes about 70 minutes and 7 GB of memory. The same inputs give the same font, except for the time stamp in it.
+This writes the rules font, `build/furigana.ttf` and `.woff2`. It takes about 70 minutes and 7 GB of memory. The same inputs give the same font, except for the time stamp in it.
 
-For the network font, make the table as described in [corrections/README.md](corrections/README.md), then run `sh gsub/correct_font.sh`. It writes `build/furigana-corrected.ttf`.
+For the network font, make its table as described in [rnn/README.md](rnn/README.md), then:
+
+```bash
+sh gsub/rnn/build_font.sh
+```
+
+This writes `build/furigana-corrected.ttf` and `.woff2`.
 
 ## Checking the font
 
-Does the font do what the rules say? This must report no difference:
+Does the rules font do what the rules say? This must report no difference (`rnn/build_font.sh` checks the network font by itself):
 
 ```bash
-.venv/bin/python gsub/check/check_rules.py build/furigana.ttf build/furigana-rules.json build/number_table.json build/labelled.jsonl
+.venv/bin/python gsub/rule/check/check_rules.py build/furigana.ttf build/furigana-rules.json build/number_table.json build/labelled.jsonl
 ```
 
 Compare a new font with an earlier one: names, single words, where the ruby lands, line breaks in the real Chromium, and speed (about 2 minutes; needs Linux, Node.js and Playwright's Chromium):
@@ -74,27 +81,24 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 
 | Path | Contents |
 | --- | --- |
-| `build_font.sh` | Runs the three steps below |
-| `learn.py` | Step 1: text with readings → rules. Uses `crossfit.py` (how sure is a rule?), `complete.py` (known compounds), `names.py` and `doubt.py` (names) |
-| `make_font.py` | Step 2: rules → font. Uses `machine.py` (state machines as GSUB lookups) and `number_machine.py` (numbers and counters) |
-| `ruby_layout.py` | Step 3: ruby as glyphs of its own; long ruby leans over its neighbours. The numbers are in [ruby/](../ruby/README.md) |
-| `correct_font.sh`, `correct.py` | The network font: puts the table of corrections into a rules font |
-| `corrections/` | Makes that table with a neural network |
-| `rules.py`, `views.py`, `kana.py`, `forked.py` | Shared: what a rule is, how browsers cut a line, spelling of long vowels, parallel work |
-| `data/` | Makes the inputs: sentences, dictionary words, names |
+| [rule/](rule/README.md) | The rules font: text with readings → rules → font |
+| [rnn/](rnn/README.md) | The network font: the network, its table, and the table → font |
+| `common/` | Used by both: `rules.py` (what a rule is), `views.py` (how browsers cut a line), `kana.py` (spelling of long vowels), `forked.py` (parallel work), `ruby_layout.py` (the last step of both fonts: ruby as glyphs of its own; long ruby leans over its neighbours. The numbers are in [ruby/](../ruby/README.md)) |
+| [data/](data/README.md) | Makes the inputs: sentences, dictionary words, names |
 | `data/review/` | Doubtful readings of the teacher and what a person decided about them |
-| `check/` | Checks and measurements |
+| `check/` | Checks and measurements for either font |
 
 | Check | Measures |
 | --- | --- |
-| `check_rules.py` | The font against the rules it was made from |
-| `check_corrections.py` | The corrected font against its table |
-| `score_text.py` | The font and the teacher against readings by people |
-| `compare_texts.py`, `lone_split.py` | Several fonts on the same texts; where two fonts differ |
-| `names_check.py`, `words_check.py` | Whole names, single dictionary words |
-| `ruby_check.py` | Size of the ruby, and whether two rubies meet |
-| `wrap_check.py` | Readings in the real Chromium, on one line and wrapped |
-| `chromium_ab.js` | Line widths and layout time of two fonts in Chromium |
+| `rule/check/check_rules.py` | The rules font against its rules |
+| `rnn/check/check_corrections.py` | The network font against its table |
+| `check/check_font.sh` | Two fonts side by side: names, words, ruby, Chromium and speed |
+| `check/score_text.py` | The font and the teacher against readings by people |
+| `check/compare_texts.py`, `lone_split.py` | Several fonts on the same texts; where two fonts differ |
+| `check/names_check.py`, `words_check.py` | Whole names, single dictionary words |
+| `check/ruby_check.py` | Size of the ruby, and whether two rubies meet |
+| `check/wrap_check.py` | Readings in the real Chromium, on one line and wrapped |
+| `check/chromium_ab.js` | Line widths and layout time of two fonts in Chromium |
 
 ## History
 

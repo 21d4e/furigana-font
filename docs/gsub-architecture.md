@@ -59,7 +59,7 @@ flowchart LR
 | 9 | 漢字とルビを 2 つの字形に分ける | | `RUBY` |
 | 10 | 3 文字以上のルビを、隣の空きへ少しはみ出させる | 私：わたし | `LEAN` |
 
-1〜8 は `gsub/make_font.py`、9 と 10 は `gsub/ruby_layout.py` が作る。語の規則は `gsub/learn.py` が学ぶ。
+1〜8 は `gsub/rule/make_font.py`、9 と 10 は `gsub/common/ruby_layout.py` が作る。語の規則は `gsub/rule/learn.py` が学ぶ。
 
 ### 「今日は3人で行った」の途中経過
 
@@ -106,7 +106,7 @@ flowchart LR
 
 ## 答えの表（ネット版だけ）
 
-規則が選んだ読みを、もう 1 枚の表で直す。表は PC でニューラルネットから作る（[gsub/corrections/](../gsub/corrections/README.md)）。フォントに入るのは表だけで、段が 4 つ増えて 14 段になる。
+規則が選んだ読みを、もう 1 枚の表で直す。表は PC でニューラルネットから作る（[gsub/rnn/](../gsub/rnn/README.md)）。フォントに入るのは表だけで、段が 4 つ増えて 14 段になる。
 
 ```mermaid
 flowchart LR
