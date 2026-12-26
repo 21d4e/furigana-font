@@ -33,7 +33,7 @@ for t0, _ in texts:
 win = np.array([[chars.get(t[j], 1) if 0 <= j < len(t) else 0 for j in range(i - W, i + W + 1)] for t, i, *_ in at])
 rule = np.array([TOP if r == "?" else slot.get((t[i], r), TOP + 1) for t, i, r, _ in at])
 for (t, i, r, got), q, n in zip(at, rule, play_groups(d, win, rule) if "groups" in d else play(table, win, rule)):
-    want = r if n == q else kana[cand[chars[t[i]]][n]]
+    want = r if n == q else "?" if n == TOP else kana[cand[chars[t[i]]][n]]
     kind = "same" if got == want else "hidden by PAIR" if got == "?" else "DIFFERENT"
     c["changed by the table" if want != r else "left as it was", kind] += 1
     if kind == "DIFFERENT":
