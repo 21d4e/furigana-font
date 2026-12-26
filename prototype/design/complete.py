@@ -34,9 +34,7 @@ def _complete(part):
     for n_, (text, labels) in enumerate(data):
         votes_here = sentences is None or n_ in sentences
         for a, b in wt.runs(text):
-            if b - a < 2:
-                continue
-            for i in range(a, b):
+            for i in range(a, b):  # a kanji with none beside it is no compound, but the rules for exceptions (作戦後、) must leave it as it is (した後、)
                 lab, c = labels[i], text[i]
                 if lab is None or ord(c) % parts != part or c not in table:
                     continue
