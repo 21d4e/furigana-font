@@ -176,7 +176,7 @@ Chromium の区切りと同じかどうかと、読みが何字違うかを測�
 - 使い方ごと（42 型、332 か所）：人が付けた読みと Mecari の読みが食い違う語（Wikipedia Annotated Corpus と UD だけを使い、測定用の KWDLC は使っていない）を、文脈の型に分けたもの。`design/taught_patterns.py`。答えが無い型は今の読みのまま。
 - 判断できなかった文（66 か所）：1 か所ずつの質問。答えが無ければ今の読みのまま。
 - 直す予定（662 か所）：学習済みのネットが別の読みを強く推した 9,640 か所から、確信の強いものを Claude が読んで、まちがいと判断したもの。**`v:"no"` の付いたもの以外は `new` の読みに直す。**
-- まだ見ていないもの：小説の文の 1,996 か所と、そのほかの文の約 1,285 か所。確信が弱いか、小説の独特な読みが混ざるもの。
+- まだ見ていないもの：小説の文の 1,990 か所と、そのほかの文の 1,351 か所（非公開リポジトリ `21d4e/furigana-dataset` の `review/unseen/places.tsv`。続きは「便利フォント作成」で）。確信が弱いか、小説の独特な読みが混ざるもの。
 - 作り方：`design/review5/find/`（候補を探す）→ `design/taught_patterns.py`、`design/review5_make.py` → `design/review5/index.html`。型の行の最初の 4 欄を変えると id が変わる。
 - 答え（`design/review5_answers.json`）：使い方 42 型すべて、1 か所ずつの 66 問すべて（うち「わからない」7）。「直さない」は 0。「〜が主である」は、推測の「しゅ」ではなく「おも」のまま。
 - 反映：`design/review5_apply.py`。`build/clean6/` → `build/clean7/`（ネット用の追加文 `newcc`・`newwiki` も同じフォルダ）。1,003 文、漢字 1,206 字。文と語の切れ目は同じ。先に `design/taught_patterns.py build/review5-allkinds.json build/clean6/{labelled,wikipedia,cc,novel-taught,newcc,newwiki}.jsonl` を動かす。
