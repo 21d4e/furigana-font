@@ -1,0 +1,137 @@
+"""The answers of a table of side_gtable.py, counted anew: its states (left and right of each kanji) stay, but what a pair of states reads as comes from
+places whose reading is known, not from the network's scores. An answer may also be to hide the ruby.
+
+usage: side_answers.py count table.pkl out.npz name=places.npz:prefix ...
+       side_answers.py try table.pkl counts.npz weights least,... doubt,... dev: name=places.npz:prefix ... names=names.pkl
+       side_answers.py write table.pkl counts.npz weights least doubt out.pkl
+least: an answer must save more than this many errors (a missing ruby counts as a third of one).
+doubt: errors saved, less this many times their standard error, must still be above 0.
+HIDE=0: never hide.  PRIOR: the answer the network gave counts as so many places more (2)."""
+
+import os
+import pickle
+import sys
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+
+sys.path[:0] = [__file__.rsplit("/", 1)[0], __file__.rsplit("/", 2)[0] + "/feasibility/distill"]
+import numpy as np
+from side_prune import cost, index, places, states, tidy
+from side_rules import W
+
+HIDE = os.environ.get("HIDE", "1") == "1"
+PRIOR = float(os.environ.get("PRIOR", 2))
+BASE = np.array([1 << 13, 1 << 5, 1 << 7, 1 << 7, 1 << 5], np.int64)  # kanji, the rules' reading, left, right, the right reading
+
+
+def pack(*cols):
+    out = np.zeros(len(cols[0]), np.int64)
+    for c, b in zip(cols, BASE[-len(cols) :] if len(cols) == 5 else BASE[: len(cols)]):
+        out = out * b + c
+    return out
+
+
+def count(job):
+    path, spec, part, parts = job
+    d = pickle.load(open(path, "rb"))
+    win, rule, y, _ = places(spec)
+    at = slice(part, None, parts)
+    win, rule, y = win[at], rule[at], y[at]
+    st = states(d, win)
+    ok = st[:, 0] >= 0
+    return np.unique(pack(win[ok, W].astype(np.int64), rule[ok], st[ok, 0], st[ok, 1], y[ok]), return_counts=True)
+
+
+def choose(d, c, weights, least, doubt):
+    top = d["cand"].shape[1]
+    keys = np.concatenate([c[s + ".key"] for s in weights])
+    n = np.concatenate([c[s + ".n"] * w for s, w in weights.items()])
+    raw = np.concatenate([c[s + ".n"] * w * w for s, w in weights.items()])
+    keys, inv = np.unique(keys, return_inverse=True)
+    n, raw = np.bincount(inv, n), np.bincount(inv, raw)
+    cell, y = keys >> 5, (keys & 31).astype(int)
+    cells, inv = np.unique(cell, return_inverse=True)
+    N, V = np.zeros((len(cells), top)), np.zeros((len(cells), top))
+    N[inv, y], V[inv, y] = n, raw
+    T, r = N.sum(1), ((cells >> 14) & 31).astype(int)
+    right = np.where(r < top, N[np.arange(len(r)), np.minimum(r, top - 1)], 0)
+    own = np.where(r == top, T / 3, T - right)
+    k, a, b = cells >> 19, (cells >> 7) & 127, cells & 127
+    says = index(d)
+    net = np.array([says[x].get((y, u, v), y) for x, y, u, v in zip(k.tolist(), r.tolist(), a.tolist(), b.tolist())])
+    C = np.where(np.eye(top + 1, top, dtype=bool), 0, 1.0)  # cost of showing (row) where a reading is right (column)
+    C[top] = 1 / 3
+    C = np.vstack([C, np.ones(top)])  # a reading not among the kanji's own
+    save = own[:, None] - np.c_[T[:, None] - N, T / 3]
+    # the network's word counts as PRIOR places; where it keeps a bare kanji bare, any change must first earn PRIOR thirds
+    sure = net < top
+    save[sure] += PRIOR * (C[r[sure], net[sure]][:, None] - np.c_[1 - np.eye(top)[net[sure]], np.full(sure.sum(), 1 / 3)])
+    save[~sure, :top] -= PRIOR / 3
+    if not HIDE:
+        save[:, top] = -1e9
+    j = save.argmax(1)
+    gain = save[np.arange(len(j)), j]
+    err = np.sqrt((V * (C[r] - C[j]) ** 2).sum(1))
+    keep = (j != r) & (gain > least) & (gain - doubt * err > 0)
+    rows = defaultdict(list)
+    for x, b in zip(cells[keep].tolist(), j[keep].tolist()):
+        rows[x >> 19].append((x >> 14 & 31, x >> 7 & 127, x & 127, b))
+    return {k: (v[0], v[1], rows[k], *v[3:]) for k, v in d["table"].items() if k in rows}
+
+
+if __name__ == "__main__":
+    what, path, *rest = sys.argv[1:]
+    if what == "count":
+        out, *specs = rest
+        P, res = 4, defaultdict(list)
+        jobs = [(path, x.split("=")[1], i, P) for x in specs for i in range(P)]
+        with ProcessPoolExecutor(int(os.environ.get("PROCS", 4))) as pool:
+            for (n, _), got in zip([(x.split("=")[0], i) for x in specs for i in range(P)], pool.map(count, jobs)):
+                res[n].append(got)
+        save = {}
+        for n, parts in res.items():
+            key, inv = np.unique(np.concatenate([k for k, _ in parts]), return_inverse=True)
+            save |= {n + ".key": key, n + ".n": np.bincount(inv, np.concatenate([m for _, m in parts]))}
+            print(f"{n}: {len(key)} cells, {save[n + '.n'].sum():.0f} places", flush=True)
+        np.savez(out, **save)
+        sys.exit()
+    d = pickle.load(open(path, "rb"))
+    c = np.load(rest[0])
+    c = {k: c[k] for k in c.files}
+    weights = {k: float(v) for k, v in (x.split("=") for x in rest[1].split(","))}
+    if what == "write":
+        d["table"] = {k: tidy(v, d["groups"]) for k, v in choose(d, c, weights, float(rest[2]), float(rest[3])).items()}
+        pickle.dump(d, open(rest[4], "wb"))
+        parts = sum(len(v[s][p]) for v in d["table"].values() for s in (0, 1) for p in ("g1", "x1", "g2", "x2"))
+        print(f"{len(d['table'])} kanji, {parts} contexts, {sum(len(v[2]) for v in d['table'].values())} answers")
+        sys.exit()
+    from sidenet import judge
+
+    top, dev = d["cand"].shape[1], []
+    for name, spec in (x.split("=") for x in rest[4:]):
+        if spec.endswith(".pkl"):
+            y = pickle.load(open(spec, "rb"))
+            win, rule, view = np.array([x for n in y for x in n[4]]), np.array([x for n in y for x in n[5]]), None
+        else:
+            win, rule, y, view = places(spec)
+        dev.append((name, y, win, rule, view, states(d, win)))
+
+    def show(title, table):
+        says, line, total = index({"table": table}), [], []
+        for name, y, win, rule, view, st in dev:
+            new = np.array([says[k].get((r, *s), r) if k in says else r for k, r, s in zip(win[:, W].tolist(), rule.tolist(), st.tolist())])
+            if view is None:
+                a, b, _ = judge(y, new, d["kana"], d["cand"])
+                line.append(f"{name} {a:.2%}/{b:.2%}")
+                continue
+            for v in (0, 1):
+                g, t = new[view == v], y[view == v]
+                line.append(f"{name}{'-' if v == 0 else '|'} {((g != t) & (g != top)).mean():.2%}/{((g != t) & (g == top)).mean():.2%}")
+                total.append(cost(g, t, top).mean())
+        hides = sum(x[3] == top for v in table.values() for x in v[2])
+        print(f"{title:10} {len(table):5} kanji {sum(len(v[2]) for v in table.values()):6} answers ({hides} hide)  cost {100 * np.mean(total):.3f}  " + "  ".join(line), flush=True)
+
+    show("rules", {})
+    for a in rest[2].split(","):
+        for b in rest[3].split(","):
+            show(f"{a} {b}", choose(d, c, weights, float(a), float(b)))

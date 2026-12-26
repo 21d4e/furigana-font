@@ -5,6 +5,8 @@ usage: sidenet.py lut-data.npz start.pt out.pt epochs group=places.npz:prefix:sa
 groups: places the font's rules have not seen teach how often the rules are wrong; places they have seen teach that they are mostly right.
 A place whose reading the kanji has no slot for teaches doubt: all its readings alike.
 environment: LR (0.001), MASK: how often a neighbour is hidden (0.02), CTX=1: each side also says how far to trust the rule HERE, SMOOTH,
+ERR: places where the font is wrong or bare are drawn this many times as often (1), LONE: share of the kanji with nothing on either side to
+keep, as nothing can be learnt there (1), DEEP: characters seen on each side (4; the tables hold 2).
 THREADS, TESTS=1: print every set at the chosen thresholds.
 A change needs to be surer than t; t differs for mending a reading and for filling in a missing one. Both are chosen on the dev sets: least
 wrong + bare / 3 on average, with whole names at most 1 point more wrong than the font and words at most 0.15."""
@@ -22,6 +24,7 @@ from torch.nn import functional as F
 E = os.environ.get
 W, STEP, LEVELS = 4, 1.5, 8
 B, LR, MASK, CTX, SMOOTH = 8192, float(E("LR", 1e-3)), float(E("MASK", 0.02)), bool(E("CTX")), float(E("SMOOTH", 0))
+ERR, LONE, DEEP = float(E("ERR", 1)), float(E("LONE", 1)), int(E("DEEP", 4))
 
 
 class Side(nn.Module):
@@ -40,6 +43,8 @@ class Side(nn.Module):
     def side(self, k, own, near):
         """kanji, its neighbours on one side, nearest first -> scores in steps below the favourite, and trust in the rule in steps"""
         c = self.cand[own]
+        if DEEP < W:  # beyond: nothing if the last one seen is nothing, else unknown
+            near = torch.cat([near[:, :DEEP], (near[:, DEEP - 1 : DEEP] != 0).long().expand(-1, W - DEEP)], 1)
         e, h = self.emb(near), None
         h = e.new_zeros(len(e), self.w[k].out_features)
         for j in range(W - 1, -1, -1):
@@ -95,7 +100,7 @@ def judge(names, new, kana, cand):  # whole names: right, wrong, not all shown
         got = list(got)
         for i, w, r in zip(at, win, rule):
             if new[k] != r:
-                got[i] = kana[cand[w[W]][new[k]]]
+                got[i] = kana[cand[w[W]][new[k]]] if new[k] < cand.shape[1] else "?"
             k += 1
         said = "".join(r.split("/")[0] for r in got if r not in (None, "~"))
         c[2 if "?" in got or not said else int(canon(said) not in gold)] += 1
@@ -121,6 +126,9 @@ def main():
             if view:
                 ok = f[prefix + ".view"] == int(view[0])
                 w, y, r = w[ok], y[ok], r[ok]
+            if LONE < 1:
+                ok = (w[:, W - 1] != 0) | (w[:, W + 1] != 0) | (np.random.rand(len(w)) < LONE)
+                w, y, r = w[ok], y[ok], r[ok]
             parts.append((name, int(many), torch.from_numpy(w), torch.from_numpy(y), torch.from_numpy(r)))
             print(f"{name}: {len(y)} places, {many} an epoch; the font right at {(r == y).mean():.1%}, bare {(r == top).mean():.1%}, no slot {(y < 0).mean():.1%}", flush=True)
         slow = [p for n, p in net.named_parameters() if not n.startswith(("trust", "here"))]
@@ -129,12 +137,15 @@ def main():
         total = epochs * (size // B)
         sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: 1 - 0.95 * min(1, k / total))
         orders = [np.random.permutation(len(p[3])) for p in parts]
+        chance = [np.cumsum(np.where((p[3] != p[4]).numpy(), ERR, 1.0)) for p in parts]
         used = [0] * len(parts)
         for e in range(epochs):
             t0, run, xs, ys, rs = time.time(), 0.0, [], [], []
             for n, (_, many, w, y, r) in enumerate(parts):
                 at = torch.from_numpy(np.take(orders[n], np.arange(used[n], used[n] + many), mode="wrap"))
                 used[n] += many
+                if ERR != 1:
+                    at = torch.from_numpy(np.minimum(np.searchsorted(chance[n], np.random.rand(many) * chance[n][-1]), len(y) - 1))
                 xs.append(w[at]), ys.append(y[at]), rs.append(r[at])
             xs, ys, rs = torch.cat(xs), torch.cat(ys), torch.cat(rs)
             net.train()
