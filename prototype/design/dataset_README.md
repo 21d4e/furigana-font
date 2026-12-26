@@ -26,13 +26,14 @@
 - `other/web-words` は、いまのフォントの学習には使っていない。怪しい読みを探すときに使った。
 - 条件の読み方はこのプロジェクトでの整理で、法律の助言ではない。詳しくは [docs/datasets.md](https://github.com/21d4e/furigana-font/blob/claude/vigilant-dirac-xahm93/docs/datasets.md)。
 
-ほかの 3 つのファイル：
+ほかのファイル：
 
 | ファイル | 内容 |
 | --- | --- |
 | `changes.tsv` | 確認で変えた読みの一覧（語、Mecari の読み、今の読み、か所の数）。`?` はルビを出さないと決めたもの |
 | `counts.tsv` | 行、漢字の数、確認で変えた数、SHA-256 |
 | `samples.txt` | 各ファイルから抜いた見本。`漢《かん》字《じ》` の形 |
+| `mecari_readings-20261217.bin.xz` | 読みを振るのに使った Mecari のモデル（Apache-2.0）。公式の配布はもう無い |
 
 ## 形
 
