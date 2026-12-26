@@ -29,6 +29,8 @@
 
 文の値は Mecari との比較、名前は辞書の読みとの比較。Wasm 版（Rust で書いた Mecari）は別に完成していて、`prototype/feasibility/wasm/mecari-rs/` にある。Wasm 対応の HarfBuzz でしか動かない。
 
+検討中（2026-12-26）：ネットの表を先に置き、規則は例外だけにする作り。いまのネットのままで、Chromium では既定とほぼ並び、組む時間は半分（design-stateful.md の 59、`prototype/design/net_first/`）。既定は変えていない。
+
 ## 変えない約束
 
 direction.md の「決まっていること」のうち、特に間違えやすいもの。

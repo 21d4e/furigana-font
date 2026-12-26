@@ -1,0 +1,153 @@
+--- a/gsub/rnn/answers.py	2026-12-26 09:13:27.729265849 +0000
++++ b/gsub/rnn/answers.py	2026-12-26 13:49:51.361229889 +0000
+@@ -30,12 +30,13 @@
+ WEIGHTS = {"cc": 1, "wiki": 1, "words": 5, "names": 2, "tatoeba": 1, "novels": 1, "newwords": 0.5, "newnames": 0.3, "han": 5}
+ RUNNING = ("cc", "wiki")  # sets of plain sentences
+ PRIOR = 3
+-BARE = 0.25  # so a reading is shown if it is right 75% of the time, as in learn.py
++BARE = float(os.environ.get("BARE", 0.25))  # so a reading is shown if it is right 75% of the time, as in learn.py
+ DOUBT, HIDE_DOUBT = 1, 3  # standard errors by which an answer must save errors; the same for one that hides a reading
++UNMET = None  # least number of places expected of a pair of states never met in the texts for the network's own answer to be kept; None: never
+ PER_KANJI = 10  # errors a kanji must save in 1,000 of its places, or it loses its table: looking it up takes time
+ if os.environ.get("ALONE"):  # the sets of ../rnn-only/make_table.sh. Without the table a kanji has no ruby at all, so every kanji and every gain counts
+     WEIGHTS = {"cc": 1, "wiki": 1, "novels": 1, "tatoeba": 1, "words": 5, "names": 1, "real": 0.5, "han": 5, "newcc": 1, "newwiki": 1}
+-    RUNNING, DOUBT, PER_KANJI = ("newcc", "newwiki"), 0, 0
++    RUNNING, DOUBT, PER_KANJI, UNMET = ("newcc", "newwiki"), 0, 0, float(os.environ.get("UNMET", 1))
+ BASE = np.array([1 << 13, 1 << 5, 1 << 7, 1 << 7, 1 << 5], np.int64)  # room for: kanji, slot of the rules, left, right, right slot
+ 
+ 
+@@ -123,6 +124,19 @@
+     for x, b, g in zip(cells[keep].tolist(), j[keep].tolist(), gain[keep].tolist()):
+         rows[x >> 19].append((x >> 14 & 31, x >> 7 & 127, x & 127, b))
+         saved[x >> 19] += g
++    if UNMET is not None:
++        left, near, every = defaultdict(float), defaultdict(float), defaultdict(float)  # how often a kanji is in a state of one side; how often it is met
++        for x, m in zip(cells.tolist(), T.tolist()):
++            left[x >> 19, x >> 7 & 127] += m
++            near[x >> 19, x & 127] += m
++            every[x >> 19] += m
++        met, added = set(cells.tolist()), 0
++        for x, answers in says.items():
++            for (y, u, v), slot in answers.items():
++                if left[x, u] * near[x, v] >= UNMET * every[x] and ((x << 5 | y) << 7 | u) << 7 | v not in met and every[x]:
++                    rows[x].append((y, u, v, slot))
++                    added += 1
++        print(f"{added} answers of the network for pairs of states never met")
+     for s in RUNNING:
+         for x, m in zip((c[s + ".key"] >> 24).tolist(), c[s + ".n"].tolist()):
+             seen[x] += m
+--- a/gsub/rnn/check/check_corrections.py	2026-12-26 09:18:30.285397780 +0000
++++ b/gsub/rnn/check/check_corrections.py	2026-12-26 13:38:22.845704602 +0000
+@@ -37,8 +37,14 @@
+     return side["own"][1]
+ 
+ 
++exceptions = {c: [("".join(a[::-1]), "".join(b), r) for a, b, r in xs] for c, xs in d.get("exceptions", {}).items()}
++
++
+ def model(text, rules):
+     out = [answers[c].get((r, state(c, 0, text[:i][::-1]), state(c, 1, text[i + 1 :])), r) if r and c in answers else r for i, (c, r) in enumerate(zip(text, rules))]
++    for i, c in enumerate(text):
++        if out[i] and c in answers:
++            out[i] = next((r for a, b, r in exceptions.get(c, ()) if text[:i].endswith(a) and text[i + 1 :].startswith(b)), out[i])
+     i = 0
+     while alone and i < len(out):  # SPREAD: the ruby of a whole word lies over all its kanji, or it goes
+         n = int(out[i].split("/")[1]) if out[i] and "/" in out[i] else 1
+--- a/gsub/rnn/correct.py	2026-12-26 09:18:30.280911696 +0000
++++ b/gsub/rnn/correct.py	2026-12-26 13:55:35.142409024 +0000
+@@ -187,7 +187,11 @@
+     # ---- cells
+     most = max(max(t["states"]) for _, t in table.values())
+     cells = [[f"v{s}.{x}" for x in range(most)] for s in "LR"]
+-    new = cells[0] + cells[1]
++    # kanji -> readings the exceptions give, numbered: the left cell then says "exception n" instead of a state
++    said = {c: list(dict.fromkeys(r for *_, r in xs if r in by[c])) for c, xs in d.get("exceptions", {}).items() if glyph(c) in table}
++    marks = [f"vL.x{x}" for x in range(max(map(len, said.values()), default=0))]
++    front = FRONT + bool(marks)
++    new = cells[0] + cells[1] + marks
+     for g in new:
+         font["glyf"][g] = TTGlyphPen(None).glyph()
+         font["hmtx"][g] = (0, 0)
+@@ -201,13 +205,13 @@
+         gdef.Version = max(gdef.Version, 0x00010002)
+     sets = gdef.MarkGlyphSetsDef.Coverage
+     LEFT, RIGHT, BOTH = range(len(sets), len(sets) + 3)
+-    sets += [todo.cover(gs) for gs in (*cells, new)]
++    sets += [todo.cover(gs) for gs in (cells[0] + marks, cells[1], new)]
+     gdef.MarkGlyphSetsDef.MarkSetCount = len(sets)
+ 
+     # ---- make room for SIDE behind EXPAND
+     rclt = next(r.Feature for r in gsub.FeatureList.FeatureRecord if r.FeatureTag == "rclt")
+     assert rclt.LookupListIndex[0] == 0
+-    up = lambda i: i + FRONT if i else 0  # noqa: E731
++    up = lambda i: i + front if i else 0  # noqa: E731
+     for lk in todo.list:
+         for st in lk.SubTable:
+             st = getattr(st, "ExtSubTable", st)
+@@ -218,7 +222,7 @@
+                     r.LookupListIndex = up(r.LookupListIndex)
+     for f in {id(r.Feature): r.Feature for r in gsub.FeatureList.FeatureRecord}.values():
+         f.LookupListIndex = [up(i) for i in f.LookupListIndex]
+-    todo.list[1:1] = [None] * FRONT
++    todo.list[1:1] = [None] * front
+ 
+     # ---- EXPAND
+     expand, own, pieces = todo.list[0], set(table), []
+@@ -294,6 +298,21 @@
+         todo.add(6, [st, todo.by_cover([], [kanji], [], call(alone))], SKIP_MARKS, at=1 + side)
+         print(f"{name}: {contexts} contexts, {len(puts)} + {len(beyond)} states written", flush=True)
+ 
++    # ---- EXCEPT
++    if marks:
++        puts = []
++        for x in marks:
++            says, st = todo.single({c: x for c in cells[0]}), ot.ContextSubst()
++            st.Format, st.Coverage, st.SubstLookupRecord = 3, [todo.cover(table), todo.cover(cells[0])], call(says, 1)
++            st.GlyphCount, st.SubstCount = 2, 1
++            puts.append(todo.add(5, [st], mark_set=LEFT))
++        rows = {}
++        for c, rs in said.items():
++            got = [([glyph(x) for x in a], [glyph(x) for x in b], puts[rs.index(r)]) for a, b, r in d["exceptions"][c] if r in rs]
++            rows[glyph(c)] = [x for x in got if all(x[0]) and all(x[1])]
++        todo.add(6, todo.by_glyph({g: x for g, x in rows.items() if x}), SKIP_MARKS, at=1 + FRONT)
++        print(f"{sum(map(len, rows.values()))} exceptions, {len(marks)} cells for them", flush=True)
++
+     # ---- ANSWER
+     targets, lost = defaultdict(dict), 0  # kanji -> glyph with a new reading -> its number; lookup n writes the n-th of every kanji
+     rows, answers = defaultdict(dict), [defaultdict(list) for _ in range(most)]  # answers: by the left state
+@@ -320,12 +339,20 @@
+     st.Format, st.Coverage, st.BacktrackClassDef, st.InputClassDef = 2, todo.cover(whom), classes({}), classes(dict.fromkeys(whom, 1))
+     st.LookAheadClassDef = classes({cells[0][a]: n + 1 for n, a in enumerate(used)})
+     st.ChainSubClassSet = [None, class_set([rule(ot.ChainSubClassRule, [], [n + 1], call(todo.add(6, todo.by_glyph(answers[a]), mark_set=BOTH))) for n, a in enumerate(used)])]
++    for n, x in enumerate(marks):  # an exception does not ask what the state on the right is
++        gives = {g: by[c][rs[n]][0] for c, rs in said.items() if n < len(rs) for gs in by[c].values() for g in gs if g != by[c][rs[n]][0]}
++        st.LookAheadClassDef.classDefs[x] = len(used) + n + 1
++        st.ChainSubClassSet[1].ChainSubClassRule.append(rule(ot.ChainSubClassRule, [], [len(used) + n + 1], call(todo.single(gives))))
++        st.ChainSubClassSet[1].ChainSubClassRuleCount += 1
++    if marks:
++        whom = {g for c in said for gs in by[c].values() for g in gs} | whom
++        st.Coverage, st.InputClassDef = todo.cover(whom), classes(dict.fromkeys(whom, 1))
+     st.ChainSubClassSetCount = 2
+     answer = todo.add(6, [st], mark_set=BOTH)
+     rules = rclt.LookupListIndex[1:]
+     alone = len(rules) == 2  # nothing but SPREAD and PAIR
+     todo.list += [todo.list[i] for i in (rules if alone else rules[-1:])]
+-    rclt.LookupListIndex = [0, *range(1, 1 + FRONT), *([] if alone else rules), *range(answer, len(todo.list))]
++    rclt.LookupListIndex = [0, *range(1, 1 + front), *([] if alone else rules), *range(answer, len(todo.list))]
+     rclt.LookupCount = len(rclt.LookupListIndex)
+ 
+     gsub.LookupList.LookupCount = len(todo.list)
+--- a/gsub/rnn-only/bare_font.py	2026-12-26 09:13:27.732702776 +0000
++++ b/gsub/rnn-only/bare_font.py	2026-12-26 13:38:22.845261866 +0000
+@@ -21,7 +21,10 @@
+ 
+ 
+ def main(base, table, numbers, out):
+-    answers = {k: sorted({to for *_, to in t["answers"]} - {BARE}) for k, t in json.load(open(table, encoding="utf-8"))["table"].items()}
++    d = json.load(open(table, encoding="utf-8"))
++    answers = {k: sorted({to for *_, to in t["answers"]} - {BARE}) for k, t in d["table"].items()}
++    for k, xs in d.get("exceptions", {}).items():
++        answers[k] = sorted({*answers.get(k, []), *(r for *_, r in xs)} - {BARE})
+     nm.setup(json.load(open(numbers, encoding="utf-8")))
+     nm.COUNTERS = ""  # no kanji gets the glyphs of the number machine
+     font = TTFont(base)
