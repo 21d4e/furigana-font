@@ -11,7 +11,7 @@
 
 ### 自作データの置き場所
 
-**2026-12-26 から、自作データの正本は非公開リポジトリ `21d4e/furigana-dataset`。** 読みの確認、修正、版とライセンスの管理は、別のプロジェクト「便利フォント作成」に移す。こちらでは、そのリポジトリの版を取ってフォントを作る。確認の記録と、まだ見ていない場所の一覧（`review/unseen/`）もそこにある。
+**2026-12-26 から、自作データの正本は非公開リポジトリ `21d4e/furigana-dataset`。** 読みの確認、修正、版とライセンスの管理は、別のプロジェクトに移す。こちらでは、そのリポジトリの版を取ってフォントを作る。確認の記録と、まだ見ていない場所の一覧（`review/unseen/`）もそこにある。
 
 `build/dataset/` にまとめた（書庫 `furigana-dataset-20261226-3.tar.xz`）。一覧、形、文の条件は [dataset_README.md](../prototype/design/dataset_README.md)。中身は `train/`（フォントに教えた文、確認済み）、`train-net/`（ネットだけに教えた文）、`test/`（試験用）、`other/`（使っていない語の一覧）と、確認で変えた読みの一覧 `changes.tsv`。作るのは `design/dataset_pack.py`、検査は `design/dataset_check.py`（結果は `dataset_check.out`）。
 
