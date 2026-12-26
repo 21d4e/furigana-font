@@ -1,7 +1,6 @@
 """Rules for exceptions on top of the network's table: how many are needed, and what do they give on unseen text?
-usage: except.py base.npz least-gain purity prior"""
+usage: TABLE=table.json JSON=out.json except.py base.npz least-gain purity prior      (from the folder that holds gsub/ and build/net-only/)"""
 import os, sys, numpy as np
-S=os.environ.get('S','.')
 path,least,purity,prior=sys.argv[1],*map(float,sys.argv[2:5]); hold=len(sys.argv)>5
 z=np.load(path); top=int(z['top']); W=4; BARE=float(os.environ.get("BARE",.25))
 T=[(1,0),(0,1),(1,1),(2,0),(0,2),(2,1),(1,2),(3,0),(0,3),(2,2)]
@@ -50,13 +49,13 @@ for s,(sw,sy,sg) in sets.items():
 
 if not hold:  # into the table
     import json
-    q=np.load(S+'/ruby-wt/build/net-only/numbering.npz'); ch=[str(x) for x in q['chars']]; kana=[str(x)[1:] for x in q['kana']]; cand=q['cand']
-    d=json.load(open(os.environ.get('TABLE',S+'/arch/u1.json'))); ex={}
+    q=np.load('build/net-only/numbering.npz'); ch=[str(x) for x in q['chars']]; kana=[str(x)[1:] for x in q['kana']]; cand=q['cand']
+    d=json.load(open(os.environ['TABLE'])); ex={}
     for (l,r),rows,lab in reversed(found):
         for x,j in zip(rows.tolist(),lab.tolist()):
             k=x[W]; ex.setdefault(ch[k-2],[]).append([[ch[x[W-1-i]-2] for i in range(l)],[ch[x[W+1+i]-2] for i in range(r)],'?BARE?' if j==top else kana[cand[k][j]]])
-    sys.path.insert(0,S+'/arch/tree/gsub/common'); from rules import BARE as NO
+    sys.path.insert(0,'gsub/common'); from rules import BARE as NO
     for v in ex.values():
         for e in v:
             if e[2]=='?BARE?': e[2]=NO
-    d['exceptions']={k:v for k,v in ex.items() if k in d['table']}; json.dump(d,open(S+'/arch/'+os.environ.get('NAME','x'+str(least))+'.json','w'),ensure_ascii=False); print(sum(map(len,ex.values())),'written',sum(len(v) for k,v in ex.items() if k not in d['table']),'for kanji without a table')
+    d['exceptions']={k:v for k,v in ex.items() if k in d['table']}; json.dump(d,open(os.environ['JSON'],'w'),ensure_ascii=False); print(sum(map(len,ex.values())),'written',sum(len(v) for k,v in ex.items() if k not in d['table']),'for kanji without a table')

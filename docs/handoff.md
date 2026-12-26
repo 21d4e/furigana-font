@@ -29,7 +29,7 @@
 
 文の値は Mecari との比較、名前は辞書の読みとの比較。Wasm 版（Rust で書いた Mecari）は別に完成していて、`prototype/feasibility/wasm/mecari-rs/` にある。Wasm 対応の HarfBuzz でしか動かない。
 
-検討中（2026-12-26）：ネットの表を先に置き、規則は例外だけにする作り。いまのネットのままで、Chromium では既定とほぼ並び、組む時間は半分（design-stateful.md の 59、`prototype/design/net_first/`）。既定は変えていない。
+試して見送ったもの（2026-12-26）：ネットの表を先に置き、規則は例外だけにする作り。長く学習しても既定と引き分けで、良いのは組む時間（半分）だけ（design-stateful.md の 59〜62、`prototype/design/net_first/`）。既定は変えていない。同じ学習から作ったネット単独版は、今のものよりルビなしが少ない（62）。
 
 ## 変えない約束
 
@@ -71,6 +71,7 @@ direction.md の「決まっていること」のうち、特に間違えやす�
 | `furigana-build-inputs.tar.xz`（44 MB） | フォントを作る入力、試験の文と名前、前の既定のフォント（古い） | `39c99efc24a8` |
 | `furigana-default-20261225.tar.xz`（97 MB） | 規則を作る入力（確認を反映した `clean5/` を含む）、確認の元データ、規則だけのフォント（前の既定）。**上のものの代わりに使う** | `c67cbfd7e2ff` |
 | `furigana-net-20261225.tar.xz`（70 MB） | ネットの重み（`b006.pt`）、表、`p2as.ttf`。`net/` に展開される | `8b95a228ad01` |
+| `furigana-net-20261226-7.tar.xz`（90 MB） | 62 のネットの重み（32 周、教材は 3 版）、答えの表、ネット単独版と「ネットが先」のフォント。`net7/` に展開される | `b17a6a4dd19f` |
 | `furigana-net-table.tar.xz`（3 MB） | 今の既定に使うネットの表（`r6/a5.pkl`）、元の表（`v2.pkl`）、答えの数え上げ | `8f59ad78caf5` |
 | `furigana-net-candidate.woff2`（5.87 MB） | 今の既定のフォント（`a5`） | `4483574a5536` |
 | `furigana-net-data.tar.xz`（48 MB） | ネットの実験（37、41）のデータと規則の表 | `6b0bb6aa3359` |
