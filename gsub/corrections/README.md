@@ -48,7 +48,7 @@ This writes `build/furigana-corrected.ttf` and `.woff2`, and checks on 1,000 sen
 ## What can be repeated exactly
 
 - **Table → font:** yes. This code made the font of 2026-12-26 again from its table; only the time stamp differed.
-- **Network → table:** yes. It also made that table again from the network of that day and its counts.
+- **Network → table:** nearly. From the network of that day it made the same table for 2,166 of the 2,167 kanji; for 子 a few contexts got another, equally good state.
 - **Training:** no. The network of that day went on from the weights of earlier experiments, and its texts were counted a little differently. `make_table.sh` trains from nothing, so its table is a different one. `START=net.pt` goes on from a trained network.
 
 ## Files
