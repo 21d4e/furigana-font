@@ -1,6 +1,6 @@
 # The table of corrections
 
-A second, optional step for the GSUB font. The rules read each kanji from at most four characters around it, and the first rule that fits decides alone. A small neural network, trained on the places where the rules go wrong, sees four characters on each side. What it learned is written down as a table, and the table goes into the font. **The network itself stays on your computer; the font still has only GSUB.**
+What the network font has and the rules font has not. The rules read each kanji from at most four characters around it, and the first rule that fits decides alone. A small neural network, trained on the places where the rules go wrong, sees four characters on each side. What it learned is written down as a table, and the table goes into the font. **The network itself stays on your computer; the font still has only GSUB.**
 
 ## How it works
 

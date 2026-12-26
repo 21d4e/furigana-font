@@ -1,6 +1,6 @@
 # GSUB 版の成績と、決めたことの理由
 
-2026-12-25 に作ったフォント（[gsub/](../gsub/README.md)）のまとめ。[答えの表を足したフォント](#答えの表を足したフォント)の成績は下に分けて書く。実験の全記録は[試作のブランチの design-stateful.md](https://github.com/21d4e/furigana-font/blob/claude/vigilant-dirac-xahm93/docs/design-stateful.md) にあり、下の「記録」はその「測ったこと」の番号。
+2026-12-25 に作ったフォント（[gsub/](../gsub/README.md)）のまとめ。規則版の成績で、[ネット版](#ネット版の成績)は下に分けて書く。実験の全記録は[試作のブランチの design-stateful.md](https://github.com/21d4e/furigana-font/blob/claude/vigilant-dirac-xahm93/docs/design-stateful.md) にあり、下の「記録」はその「測ったこと」の番号。
 
 ## 成績
 
@@ -34,11 +34,11 @@
 
 **大きさと速さ**：WOFF2 5.04 MB。文字を組む時間は、文を足す前の版（WOFF2 4.56 MB）の約 1.1 倍。
 
-## 答えの表を足したフォント
+## ネット版の成績
 
 2026-12-26 のフォント（[gsub/corrections/](../gsub/corrections/README.md)）。上の規則だけのフォントとの比較、「誤り / ルビなし」。
 
-| | 規則だけ | 答えの表つき |
+| | 規則版 | ネット版 |
 | --- | ---: | ---: |
 | 人の読み、ウェブ（KWDLC）、1 行まるごと | 1.9 / 1.4% | 1.7 / 1.1% |
 | 同、Chromium | 2.6 / 6.7% | 2.3 / 6.8% |

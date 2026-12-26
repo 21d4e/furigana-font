@@ -4,17 +4,24 @@ A font that shows furigana by itself, in ordinary browsers. The rules that choos
 
 **Not released yet.** The code is complete, but the licenses of the training data must be settled before a font is distributed ([docs/gsub-data.md](../docs/gsub-data.md), in Japanese). The training text and the built font are therefore not in this repository.
 
-| Rules | Glyphs | Kanji with readings | WOFF2 |
-| ---: | ---: | ---: | ---: |
-| about 630,000 | 60,527 (the limit is 65,535) | 3,277 | 5.04 MB |
+There are two fonts, kept apart:
 
-An optional step adds a [table of corrections](corrections/README.md) and makes it 5.87 MB. That is the font the [introduction page](https://21d4e.github.io/furigana-font/) describes.
+| | Rules font | Network font |
+| --- | --- | --- |
+| How readings are chosen | About 630,000 rules | The same rules, then a [table of corrections](corrections/README.md) worked out with a neural network |
+| Made by | `build_font.sh` | `correct_font.sh`, from a rules font and a table |
+| File | `build/furigana.ttf` | `build/furigana-corrected.ttf` |
+| Glyphs (the limit is 65,535) | 60,527 | 60,637 |
+| Kanji with readings | 3,277 | 3,277 |
+| WOFF2 | 5.04 MB | 5.87 MB |
+
+Neither needs the other when text is shown. The [introduction page](https://21d4e.github.io/furigana-font/) describes the network font.
 
 ## How it works
 
 1. **On your computer:** Mecari ([analyzer/](../analyzer/README.md)) reads about 480,000 sentences. From its readings, rules of the form "this kanji between these characters → this reading" are learned. A rule sees at most three characters on each side, four in all. Rules expected to be right less than 75% of the time show no ruby.
 2. **In the font:** every kanji has one glyph per reading. Ten GSUB lookups choose between them: four carry numbers to the counters after them (3本 さんぼん), two hold the rules, and four place the ruby.
-3. **Corrections (optional):** a neural network, which runs only while the font is made, learns where the rules err. What it learned becomes a table in the font, looked up by four more lookups.
+3. **Network font only:** a neural network, which runs only while the font is made, learns where the rules err. What it learned becomes a table in the font, looked up by four more lookups.
 
 Details and diagrams: [docs/gsub-architecture.md](../docs/gsub-architecture.md) (in Japanese).
 
@@ -22,7 +29,7 @@ Details and diagrams: [docs/gsub-architecture.md](../docs/gsub-architecture.md) 
 
 Web pages with readings by people (KWDLC), share of the words that contain kanji, wrong ruby / no ruby:
 
-| | Rules only | With corrections |
+| | Rules font | Network font |
 | --- | ---: | ---: |
 | The browser hands over whole lines (Safari) | 1.9 / 1.4% | 1.7 / 1.1% |
 | Chromium, which hands over kanji and kana separately | 2.6 / 6.7% | 2.3 / 6.8% |
@@ -31,7 +38,7 @@ The corrections cost layout time (about 1.17 times) and hide a few more rubies i
 
 More results and the decisions behind the design: [docs/gsub-results.md](../docs/gsub-results.md) (in Japanese).
 
-## Building the font
+## Building the fonts
 
 Run everything from the root of the repository. You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/) (or pip).
 
@@ -47,7 +54,7 @@ sh gsub/build_font.sh
 
 This writes `build/furigana.ttf` and `build/furigana.ttf.woff2`. It takes about 70 minutes and 7 GB of memory. The same inputs give the same font, except for the time stamp in it.
 
-To add the corrections, make the table as described in [corrections/README.md](corrections/README.md), then run `sh gsub/correct_font.sh`. It writes `build/furigana-corrected.ttf`.
+For the network font, make the table as described in [corrections/README.md](corrections/README.md), then run `sh gsub/correct_font.sh`. It writes `build/furigana-corrected.ttf`.
 
 ## Checking the font
 
@@ -71,7 +78,7 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 | `learn.py` | Step 1: text with readings → rules. Uses `crossfit.py` (how sure is a rule?), `complete.py` (known compounds), `names.py` and `doubt.py` (names) |
 | `make_font.py` | Step 2: rules → font. Uses `machine.py` (state machines as GSUB lookups) and `number_machine.py` (numbers and counters) |
 | `ruby_layout.py` | Step 3: ruby as glyphs of its own; long ruby leans over its neighbours. The numbers are in [ruby/](../ruby/README.md) |
-| `correct_font.sh`, `correct.py` | Optional: adds the table of corrections to the font |
+| `correct_font.sh`, `correct.py` | The network font: puts the table of corrections into a rules font |
 | `corrections/` | Makes that table with a neural network |
 | `rules.py`, `views.py`, `kana.py`, `forked.py` | Shared: what a rule is, how browsers cut a line, spelling of long vowels, parallel work |
 | `data/` | Makes the inputs: sentences, dictionary words, names |
