@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ふりがなフォントの紹介</title>
-<meta name="claude:search" content="漢字にふりがなが付く日本語フォントの紹介ページ。原稿用紙に書いた例文で表示を見せ、読みを選ぶ仕組みを 3 つの絵で説明し、できることと苦手なことをまとめる。ルビフォントのランディングページ。">
+<meta name="claude:search" content="漢字にふりがなが付く日本語フォントの紹介ページ。原稿用紙に書いた例文で表示を見せ、GSUB 版と Wasm 版の 2 つのフォントを比べ、それぞれの仕組みを 3 つの絵で説明し、苦手なことも書く。ルビフォントのランディングページ。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a2030);--ink:light-dark(#22242c,#f3f1e8);--soft:light-dark(#5d6070,#b9bccb);--sun:light-dark(#ffd535,#f2c521);--red:#d9331f;--grid:#e98a76;--sky:light-dark(#dff1fb,#22334a);--mark:light-dark(#d9331f,#ff8a73)}
@@ -36,6 +36,17 @@ rt{color:var(--mark);font-size:.4em;font-weight:600}
 .how svg{display:block;width:100%;height:auto;margin-bottom:14px;font-family:"Klee One",serif}
 .how p{margin:0;font-size:16px}
 @media(max-width:760px){.how{grid-template-columns:1fr}.how svg{max-width:340px}}
+p,.two dd{text-wrap:pretty}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:26px}
+.two article{background:var(--bg);border-radius:8px;padding:clamp(18px,2.6vw,30px);border-top:10px solid var(--sun)}
+.two article+article{border-color:var(--mark)}
+.two h3{font-size:26px;margin-bottom:4px}.two p{font-size:16px;margin-bottom:14px}
+.two dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 12px;margin:0;font-size:16px;line-height:1.55}
+.two dt{color:var(--soft)}.two dd{margin:0;font-weight:700}
+@media(max-width:700px){.two{grid-template-columns:1fr}.two dl{grid-template-columns:6.4em minmax(0,1fr)}}
+.pink{background:light-dark(#ffe8e1,#3b2530)}
+section+.join{padding-top:0}
+a{color:inherit;text-underline-offset:3px}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px;margin-top:34px;margin-bottom:0;border-top:3px solid var(--sun);padding-top:20px}
 .nums dt{font-size:15px;color:var(--soft);line-height:1.5}.nums dd{margin:0;font-size:clamp(23px,4.6vw,46px);font-weight:900;line-height:1.2;white-space:nowrap}
 .bar{display:flex;height:64px;margin-top:22px;border-radius:6px;overflow:hidden}
@@ -58,7 +69,7 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
 
 <section class="txt">
   <h2><span class="nb">同じ「人」でも、</span><span class="nb">読みを変えます</span></h2>
-  <p>漢字の読みは、となりの字で変わります。このフォントは、となりの字を見て字の形を取り替えます。</p>
+  <p>漢字の読みは、前後の言葉で変わります。このフォントは、それを見て読みを選びます。</p>
   <div class="same">
     <div class="big">人</div>
     <div class="words">
@@ -72,9 +83,21 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
   </div>
 </section>
 
-<section class="sky txt">
-  <h2>フォントだけで動きます</h2>
-  <p>読みの選び方は、すべてフォントの中に入っています。使うときに、AI も、通信も、専用のアプリも要りません。</p>
+<section class="sky">
+  <h2><span class="nb">仕組みの違う、</span><span class="nb">2 つのフォントがあります</span></h2>
+  <p>ふりがなの出し方が違う、別々のフォントです。どちらも通信はせず、読みの決め方をフォントの中に持っています。</p>
+  <div class="two">
+    <article><h3>GSUB 版</h3><p>ふだんのブラウザで使うためのフォント</p>
+      <dl><dt>読みの決め方</dt><dd>前もって作った規則で、字を取り替える</dd><dt>動く場所</dt><dd>ふつうのブラウザ</dd><dt>大きさ</dt><dd>約 5 MB</dd><dt>1 字の時間</dt><dd>約 0.005 ミリ秒</dd><dt>いまの状態</dt><dd>試作中。配布をめざす</dd></dl></article>
+    <article><h3>Wasm 版</h3><p>フォントの中でプログラムを動かす実演</p>
+      <dl><dt>読みの決め方</dt><dd>読み付けのプログラムが、その場で文を調べる</dd><dt>動く場所</dt><dd>Wasm を有効にした HarfBuzz だけ</dd><dt>大きさ</dt><dd>約 15 MB</dd><dt>1 字の時間</dt><dd>約 0.5 ミリ秒</dd><dt>いまの状態</dt><dd>自分で作って試せる</dd></dl></article>
+  </div>
+  <p class="src">大きさはウェブ用の形式（WOFF2）。時間は HarfBuzz で測った目安です。HarfBuzz は、文字を並べる部品で、Chrome なども使っています。</p>
+</section>
+
+<section class="txt">
+  <h2><span class="nb">GSUB 版は、</span><span class="nb">規則で字を取り替えます</span></h2>
+  <p>GSUB は、並んだ字を別の形に取り替える、フォントの標準の機能です。使うときに、AI も専用のアプリも要りません。</p>
   <div class="how">
     <div>
       <svg viewBox="0 0 300 170" role="img" aria-label="ふりがなの違う「人」の字形が 3 枚並ぶ"><g id="a"></g></svg>
@@ -96,9 +119,9 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
   </dl>
 </section>
 
-<section class="txt">
+<section class="txt join">
   <h2><span class="nb">迷ったら、</span><span class="nb">ふりがなを付けません</span></h2>
-  <p>誤った読みを見せるより、何も付けないほうを選びます。ウェブの文で、人が付けた読みと比べた結果です。</p>
+  <p>GSUB 版は、誤った読みを見せるより、何も付けないほうを選びます。ウェブの文で、人が付けた読みと比べた結果です。</p>
   <div class="bar" role="img" aria-label="正しい 約 9 割、ふりがななし 6.7%、誤り 2.6%"><span class="ok" style="width:90.7%">正しい</span><span style="width:6.7%;background:light-dark(#c9cddb,#56607a)"></span><span style="width:2.6%;background:var(--mark)"></span></div>
   <div class="key"><div><b>約 9 割</b>正しい</div><div><b>6.7%</b>ふりがななし</div><div><b>2.6%</b>誤り</div></div>
   <p class="src">漢字を含む語で数えた値。Chrome のもとになっている Chromium の文字の渡し方で測りました。</p>
@@ -109,9 +132,34 @@ footer{background:var(--sun);color:#22242c;padding-block:clamp(28px,4vw,48px)}fo
   </div>
 </section>
 
+<section class="pink">
+  <h2><span class="nb">Wasm 版は、</span><span class="nb">フォントの中で文を調べます</span></h2>
+  <p>Wasm は、小さなプログラムを安全に動かすための形式です。読み付けのソフト Mecari の中心を書き直し、言葉のデータと一緒にフォントへ入れました。</p>
+  <div class="how">
+    <div>
+      <svg viewBox="0 0 300 170" role="img" aria-label="文が、プログラムと言葉のデータの入ったフォントに渡される"><g id="d"></g></svg>
+      <h3>文を受け取る</h3><p>文字を並べる部品 HarfBuzz が、フォントの中のプログラムを動かし、文を渡します。</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 300 170" role="img" aria-label="「明日は友達と」が、明日、は、友達、と、の 4 つの語に分かれ、明日にあした、友達にともだちと読みが付く"><g id="e"></g></svg>
+      <h3>語に分けて、読みを選ぶ</h3><p>いくつもの分け方と読みに点数を付け、文の全体でいちばん合うものを選びます。</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 300 170" role="img" aria-label="語の上に、ふりがなが置かれる"><g id="f"></g></svg>
+      <h3>ふりがなを置く</h3><p>語の上に、かなの字を並べます。長い読みは幅を詰め、となりと重ならないようにします。</p>
+    </div>
+  </div>
+  <div class="weak">
+    <div><h3>得意なこと</h3><p>近くの字だけでなく、渡された文の全体から選べます。「生きる」のように送りがなで決まる読みも出せます。</p></div>
+    <div><h3>ふつうのブラウザでは動かない</h3><p>HarfBuzz の Wasm は実験中の機能で、はじめは切れています。動かない場所では、ふりがなのない普通のフォントに見えます。</p></div>
+    <div><h3>大きくて、時間がかかる</h3><p>プログラムとデータを丸ごと持つので、GSUB 版の約 3 倍の大きさです。文字を並べる時間も、ずっと長くなります。</p></div>
+  </div>
+</section>
+
 <footer>
-  <h2>いまは試作です</h2>
-  <p>まだ配布していません。学習に使った文と辞書のライセンスを確かめているところです。字の形は、さわらび明朝をもとにしています。このページの例は、試作のフォントで出した読みを、別の書体で書き写したものです。</p>
+  <h2>いまの状態</h2>
+  <p style="margin-bottom:12px">GSUB 版は試作で、まだ配布していません。学習に使った文と辞書のライセンスを確かめているところです。Wasm 版は、<a href="https://github.com/21d4e/furigana-font">GitHub のリポジトリ</a>にある手順で作って試せます。</p>
+  <p>字の形は、どちらもさわらび明朝をもとにしています。このページの例は、2 つのフォントで確かめた読みを、別の書体で書き写したものです。</p>
 </footer>
 <script>
 {
@@ -122,6 +170,11 @@ const head=(x,y,d)=>`<path d="M${x} ${y}l${-12*d} -8v16z" fill="var(--mark)"/>`;
 document.getElementById('a').innerHTML=card(12,30,'人','ひと')+card(109,30,'人','にん')+card(206,30,'人','じん');
 document.getElementById('b').innerHTML=card(56,44,'三','さん')+card(162,44,'人','？',1)+'<path d="M203 38C190 6 118 6 104 30" fill="none" stroke="var(--mark)" stroke-width="4" stroke-linecap="round"/><path d="M97 40l2 -17l14 9z" fill="var(--mark)"/>';
 document.getElementById('c').innerHTML=card(24,30,'人','ひと')+`<path d="M122 86H164" stroke="var(--mark)" stroke-width="4" stroke-linecap="round"/>${head(178,86,1)}`+card(194,30,'人','にん',1);
+const word=(x,y,w,c,r,hot)=>`<rect x="${x}" y="${y}" width="${w}" height="66" rx="5" fill="#fff" stroke="${hot?'#d9331f':'#22242c'}" stroke-width="${hot?3:2}"/><text x="${x+w/2}" y="${y+19}" text-anchor="middle" font-size="15" font-weight="600" fill="#d9331f">${r}</text><text x="${x+w/2}" y="${y+54}" text-anchor="middle" font-size="32" font-weight="600" fill="#22242c">${c}</text>`;
+const say=(x,y,c,n,f='#22242c')=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${n}" font-weight="600" fill="${f}">${c}</text>`;
+document.getElementById('d').innerHTML='<rect x="6" y="66" width="104" height="44" rx="5" fill="#fff" stroke="#22242c" stroke-width="2"/>'+say(58,95,'明日は…',22)+`<path d="M118 88H146" stroke="var(--mark)" stroke-width="4" stroke-linecap="round"/>${head(160,88,1)}`+'<path d="M170 16H262L292 46V160H170z" fill="#fff" stroke="#22242c" stroke-width="2.5" stroke-linejoin="round"/><path d="M262 16V46H292" fill="none" stroke="#22242c" stroke-width="2.5" stroke-linejoin="round"/>'+say(215,42,'フォント',16)+'<rect x="182" y="58" width="98" height="40" rx="4" fill="#ffd535"/><rect x="182" y="106" width="98" height="40" rx="4" fill="#ffd535"/>'+say(231,84,'プログラム',17)+say(231,132,'言葉のデータ',15);
+document.getElementById('e').innerHTML=say(150,34,'明日は友達と',30,'currentColor')+'<path d="M150 46V62" stroke="var(--mark)" stroke-width="4" stroke-linecap="round"/><path d="M150 76l-8 -12h16z" fill="var(--mark)"/>'+word(8,88,92,'明日','あした',1)+word(106,88,42,'は','')+word(154,88,92,'友達','ともだち',1)+word(252,88,42,'と','');
+document.getElementById('f').innerHTML='<rect x="10" y="38" width="280" height="96" rx="5" fill="#fff" stroke="#22242c" stroke-width="2"/>'+say(62,68,'あした',19,'#d9331f')+say(192,68,'ともだち',19,'#d9331f')+[...'明日は友達と'].map((c,i)=>say(40+i*44,116,c,42)).join('');
 }
 </script>
 </body>
