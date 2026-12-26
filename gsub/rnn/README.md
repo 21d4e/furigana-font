@@ -9,7 +9,7 @@ The programs here also make the table of the [network-only font](../rnn-only/REA
 ## How it works
 
 1. **Where the rules err.** A font that was not taught a quarter of the texts reads that quarter, and the finished font reads sentences no font was taught (`hold_out.py`, `places.py`).
-2. **The network** (`network.py`): one half reads the characters on the left, the other those on the right, both from the outside in (FastGRNN). Each gives every reading of the kanji a score, without seeing the other side.
+2. **The network** (`network.py`): one half reads the characters on the left, the other those on the right, both from the outside in (FastGRNN). Each gives every reading of the kanji a score, without seeing the other side. Its layers, why it was chosen and how it is trained: [docs/gsub-architecture.md](../../docs/gsub-architecture.md#表を作るネットの中身) (in Japanese).
 3. **The table** (`contexts.py`, `table.py`): because the halves do not see each other, each becomes a table of its own: *what stands on the left → a state*, *what stands on the right → a state*. A third table says *(reading of the rules, left state, right state) → another reading*. The scores are added while the table is made, so the font adds nothing.
 4. **The answers** (`answers.py`): the states come from the network, but what a pair of them reads as is counted anew in texts. An answer stays only if it saves errors by more than chance. It may also hide a ruby.
 5. **The font** (`correct.py`): two more invisible cells behind the kanji that have a table hold the states.
