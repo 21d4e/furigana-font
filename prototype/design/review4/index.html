@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>読みの確認 4 回目</title>
+<meta name="claude:search" content="ルビを出さないことにしていた「後・頃・方・他」などの漢字を、前後の文脈の型ごとにまとめて、読みを決める確認ページ。例文を見て候補の読みを選ぶと自動で保存される。ふりがなの校正、読み分けの一覧。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1412);--ink:light-dark(#231a18,#f4e9e5);--soft:light-dark(#6b5a55,#b9a59f);--line:light-dark(#e4d8d4,#43332e);--red:light-dark(#c2331c,#ff8068);--band:#b32d18;--tint:light-dark(#fbeeea,#33201b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+html{scroll-padding-top:84px}
+.in{max-width:1080px;margin:auto;padding-inline:16px}
+header{background:var(--band);color:#fff;padding:28px 0 22px}
+h1{font:700 clamp(32px,6vw,46px)/1.1 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0 0 10px}
+header p{margin:0;max-width:44em}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between;padding-block:8px}
+#state{font-weight:700}
+.bar label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.bar input{width:20px;height:20px;accent-color:var(--band)}
+.top{margin:0;padding:20px 0 4px;max-width:42em}
+section{padding:26px 0 6px;border-bottom:1px solid var(--line)}
+.head{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-bottom:6px}
+h2{font:700 38px/1.2 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
+.head span{color:var(--soft)}
+.all{margin-inline-start:auto;border:2px dashed var(--red);background:none;border-radius:6px;min-height:44px;padding:4px 14px}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:8px 28px;padding:16px 0;border-top:1px solid var(--line)}
+h3{font-size:18px;line-height:1.4;margin:0 0 4px}
+h3 small{font-weight:400;font-size:14px;color:var(--soft);white-space:nowrap}
+article.done h3::before{content:"済 ";color:var(--red)}
+ul{margin:0;padding:0;list-style:none}
+li{line-height:1.8;overflow-wrap:anywhere}
+li mark{background:var(--tint);color:var(--red);font-weight:700;padding:1px 3px;border-radius:3px}
+.more{border:0;background:none;color:var(--red);padding:0;min-height:44px;text-decoration:underline}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start}
+.pick button{border:1px solid var(--line);background:none;border-radius:6px;min-height:44px;padding:6px 8px}
+.pick button.r{font-size:18px;font-weight:500}
+.pick button.plan{border:2px dashed var(--red)}
+.pick button[aria-pressed=true]{background:var(--band);border:2px solid var(--band);color:#fff;font-weight:700}
+.pick .no{color:var(--soft);font-size:15px}
+.pick input{grid-column:1/-1;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px;min-height:44px}
+footer{margin-top:28px;padding:20px 0 40px;font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+.todo article.done,.todo section.done{display:none}
+@media(max-width:760px){article{grid-template-columns:minmax(0,1fr)}.all{margin-inline-start:0}}
+</style></head><body>
+<header><div class="in"><h1>読みの確認 4 回目</h1>
+<p>読み方が文によって変わるので、ルビを出さないことにしていた漢字です。似た使い方ごとにまとめました。1 つ選ぶと、その型の全部の文に効きます。</p></div></header>
+<div class="bar"><div class="in"><div id="state" role="status">読み込んでいます</div><label><input type="checkbox" id="todo">まだのものだけ表示</label></div></div>
+<main class="in"><p class="top">点線は Claude の推測です。例文に違う読みが混ざっている型は「文によって違う」を選んでください。選ばなかったものは、これまでどおりルビを出しません。数の多い漢字から並べてあるので、途中まででも役に立ちます。</p>
+<div id="list"></div></main>
+<footer class="in">例文は学習データの一部で、文の権利は元のページや作品の持ち主にあります。このページは共有しないでください。</footer>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const KEY="yomi-review-4",num=n=>n.toLocaleString("ja-JP");
+let data=null,ans={a:{}},doc=null,ready=false,busy=false,dirty=false,word="この端末にだけ保存しています";
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(ans))}catch{}};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.a)ans=x}catch{}
+const status=t=>{if(!data)return;const d=data.rows.filter(r=>ans.a[r.i]);$("state").textContent=`${data.rows.length} 個のうち ${d.length} 個を選びました（${num(d.reduce((s,r)=>s+r.many,0))} か所分）　${t}`};
+const draw=()=>document.querySelectorAll("section").forEach(s=>s.draw());
+async function push(){local();status(word);if(!doc||!ready||busy){dirty=true;return}
+ busy=true;do{dirty=false;status("保存しています");try{await doc.set(JSON.parse(JSON.stringify(ans)));word="保存しました"}catch(e){word="保存できませんでした。もう一度選ぶとやり直します"}}while(dirty);busy=false;status(word)}
+function card(r,changed){
+ const a=el("article"),left=el("div"),pick=el("div","pick"),h=el("h3",null,r.n+" "),ul=el("ul");
+ h.append(el("small",null,num(r.many)+" か所"));left.append(h,ul);
+ const line=([x,y])=>{const li=el("li");li.append(x,el("mark",null,r.w),y);return li};
+ ul.append(...r.ex.slice(0,4).map(line));
+ if(r.ex.length>4){const b=el("button","more","例文をもっと見る");b.type="button";b.setAttribute("aria-label",r.n+" の例文をもっと見る");b.onclick=()=>{ul.append(...r.ex.slice(4).map(line));b.remove()};left.append(b)}
+ const inp=el("input");inp.setAttribute("aria-label",`${r.n} のほかの読み`);inp.placeholder=`ほかの読み（「${r.w}」の分だけ、ひらがなで）`;
+ const put=(v,t)=>{ans.a[r.i]={v,t,w:r.w,n:r.n}};
+ const bs=[...r.c.map(t=>["fix",t,t]),["varies","","文によって違う"],["unsure","","わからない"]].map(([v,t,n])=>{const b=el("button",v==="fix"?"r":"no",n);b.type="button";b.v=v;b.t=t;if(t&&t===r.p)b.classList.add("plan");
+  b.onclick=()=>{const c=ans.a[r.i];if(c&&c.v===v&&c.t===t)delete ans.a[r.i];else put(v,t);changed()};return b});
+ inp.onchange=()=>{const t=inp.value.trim(),c=ans.a[r.i];if(t)put("fix",t);else if(c&&c.v==="fix"&&!r.c.includes(c.t))delete ans.a[r.i];changed()};
+ a.draw=()=>{const c=ans.a[r.i];for(const b of bs)b.setAttribute("aria-pressed",!!c&&c.v===b.v&&c.t===b.t);a.classList.toggle("done",!!c);if(document.activeElement!==inp)inp.value=c&&c.v==="fix"&&!r.c.includes(c.t)?c.t:""};
+ pick.append(...bs,inp);a.append(left,pick);return a}
+function group(w,rows){
+ const s=el("section"),h=el("div","head"),plans=rows.filter(r=>r.p);
+ const changed=()=>{s.draw();push()};
+ h.append(el("h2",null,w),el("span",null,`${rows.length} 個の型、${num(rows.reduce((n,r)=>n+r.many,0))} か所`));
+ const cards=rows.map(r=>card(r,changed)),all=el("button","all","残りを点線のとおりにする");all.type="button";all.setAttribute("aria-label",`「${w}」の残りを点線のとおりにする`);
+ all.onclick=()=>{for(const r of plans)if(!ans.a[r.i])ans.a[r.i]={v:"fix",t:r.p,w:r.w,n:r.n};changed()};
+ if(plans.length>1)h.append(all);
+ s.draw=()=>{cards.forEach(c=>c.draw());all.hidden=plans.every(r=>ans.a[r.i]);s.classList.toggle("done",rows.every(r=>ans.a[r.i]))};
+ s.append(h,...cards);s.draw();return s}
+$("todo").onchange=e=>$("list").classList.toggle("todo",e.target.checked);
+fetch("review4.json").then(r=>r.json()).then(d=>{data=d;const g=new Map();for(const r of d.rows)g.set(r.w,[...(g.get(r.w)||[]),r]);
+ const sum=x=>x[1].reduce((n,r)=>n+r.many,0);$("list").replaceChildren(...[...g].sort((a,b)=>sum(b)-sum(a)).map(x=>group(...x)));status(word)}).catch(()=>{$("state").textContent="一覧を読み込めませんでした。ページを開き直してください"});
+(async()=>{const db=await window.claude?.use?.("db");if(!db)return;doc=db.doc("review/answers");
+ doc.onSnapshot(s=>{if(s.metadata?.fromCache&&!s.exists)return;const first=!ready;
+  if(s.exists&&!busy){const d=JSON.parse(JSON.stringify(s.data()));ans={a:{...(d.a||{}),...(dirty?ans.a:{})}};local();draw()}
+  ready=true;word="保存しました";if(first&&(dirty||!s.exists&&Object.keys(ans.a).length))push();else if(!busy)status(s.exists?word:"選ぶと自動で保存します")},()=>{word="この端末にだけ保存しています";status(word)})})();
+}
+</script></body></html>
