@@ -11,6 +11,8 @@ New lookups, in the order they run:
              that is written first, and another over it if there is more text. A cell starts as state 0, so state 0 is not written.
   ANSWER     after all rules, SPREAD and PAIR too: the kanji with this reading before these two states -> with another reading
   PAIR       once more, as an answer may have taken the ruby from one of two kanji
+In a font without rules (../rnn-only) SPREAD and PAIR only run after ANSWER. In a font with rules SPREAD does not run again: the table hardly
+ever gives the reading of a whole word there (once in 900,000 kanji a part of one was left without the rest).
 Lookups run in the order of their numbers, so SIDE goes in front, and all other numbers move up.
 """
 
@@ -320,8 +322,10 @@ def main(src, corrections, out):
     st.ChainSubClassSet = [None, class_set([rule(ot.ChainSubClassRule, [], [n + 1], call(todo.add(6, todo.by_glyph(answers[a]), mark_set=BOTH))) for n, a in enumerate(used)])]
     st.ChainSubClassSetCount = 2
     answer = todo.add(6, [st], mark_set=BOTH)
-    todo.list.append(todo.list[rclt.LookupListIndex[-1]])  # PAIR
-    rclt.LookupListIndex = [0, *range(1, 1 + FRONT), *rclt.LookupListIndex[1:], answer, len(todo.list) - 1]
+    rules = rclt.LookupListIndex[1:]
+    alone = len(rules) == 2  # nothing but SPREAD and PAIR
+    todo.list += [todo.list[i] for i in (rules if alone else rules[-1:])]
+    rclt.LookupListIndex = [0, *range(1, 1 + FRONT), *([] if alone else rules), *range(answer, len(todo.list))]
     rclt.LookupCount = len(rclt.LookupListIndex)
 
     gsub.LookupList.LookupCount = len(todo.list)

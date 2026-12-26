@@ -6,7 +6,7 @@ usage: answers.py count table.pkl out.npz name=places.npz:name ...
 The network's states (what stands on the left, what stands on the right) stay. What a pair of states reads as comes from counting: the
 network's own answer weighs only as much as PRIOR places. An answer may also be to hide the ruby. An answer is kept if it saves errors,
 and by more than chance; a missing ruby costs BARE of a wrong one. "running": plain sentences, to find the state each kanji is in most often.
-On the other sets it prints how the readings change.
+On the other sets it prints how the readings change. ALONE=1: for the font without rules (../rnn-only).
 
 out.json: {"groups": for left and right {character: group}, "unknown": the group of all others, "often": how often each group stands there,
 "table": {kanji: {"left": side, "right": side, "states": [left, right], "answers": [[reading of the rules, left state, right state, reading], ...]}}}
@@ -33,6 +33,9 @@ PRIOR = 3
 BARE = 0.25  # so a reading is shown if it is right 75% of the time, as in learn.py
 DOUBT, HIDE_DOUBT = 1, 3  # standard errors by which an answer must save errors; the same for one that hides a reading
 PER_KANJI = 10  # errors a kanji must save in 1,000 of its places, or it loses its table: looking it up takes time
+if os.environ.get("ALONE"):  # the sets of ../rnn-only/make_table.sh. Without the table a kanji has no ruby at all, so every kanji and every gain counts
+    WEIGHTS = {"cc": 1, "wiki": 1, "novels": 1, "tatoeba": 1, "words": 5, "names": 1, "real": 0.5, "han": 5, "newcc": 1, "newwiki": 1}
+    RUNNING, DOUBT, PER_KANJI = ("newcc", "newwiki"), 0, 0
 BASE = np.array([1 << 13, 1 << 5, 1 << 7, 1 << 7, 1 << 5], np.int64)  # room for: kanji, slot of the rules, left, right, right slot
 
 

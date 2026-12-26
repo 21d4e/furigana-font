@@ -19,6 +19,8 @@ d = json.load(open(corrections, encoding="utf-8"))
 (one, _, have), two = reader(before), reader(after)[0]
 answers = {c: {(r, a, b): to for r, a, b, to in t["answers"]} for c, t in d["table"].items()}
 
+alone = all(r == BARE for rs in answers.values() for r, _, _ in rs)  # the font of ../rnn-only, without rules
+
 
 def state(c, k, near):
     """near: the text on this side, nearest first"""
@@ -37,6 +39,15 @@ def state(c, k, near):
 
 def model(text, rules):
     out = [answers[c].get((r, state(c, 0, text[:i][::-1]), state(c, 1, text[i + 1 :])), r) if r and c in answers else r for i, (c, r) in enumerate(zip(text, rules))]
+    i = 0
+    while alone and i < len(out):  # SPREAD: the ruby of a whole word lies over all its kanji, or it goes
+        n = int(out[i].split("/")[1]) if out[i] and "/" in out[i] else 1
+        if n > 1 and len(text) >= i + n and all(map(is_han, text[i : i + n])):
+            out[i + 1 : i + n] = ["~" if r else r for r in out[i + 1 : i + n]]
+            i += n
+        else:
+            out[i] = BARE if n > 1 else out[i]
+            i += 1
     for a, b in runs(text):  # PAIR
         if b - a == 2 and any(r in (None, BARE) for r in out[a:b]):
             out[a:b] = [BARE if r and r != "~" else r for r in out[a:b]]

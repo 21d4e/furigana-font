@@ -2,7 +2,7 @@
 
 The readings come from about 630,000 rules of the form "this kanji between these characters → this reading". They are learned from sentences that Mecari has read, and written into the font as GSUB lookups. No neural network takes part.
 
-The [network font](../rnn/README.md) is this font plus a table of corrections.
+The [network font](../rnn/README.md) is this font plus a table of corrections. The [network-only font](../rnn-only/README.md) does without the rules.
 
 ## Building
 

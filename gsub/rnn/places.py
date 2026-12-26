@@ -6,6 +6,7 @@ For each name four columns:
   y     the slot of the right reading, -1 = the kanji has no slot for it
   rule  the slot of the reading the font shows; TOP = no ruby, TOP + 1 = a reading without a slot
   view  0 = the font was given the whole line, 1 = Chromium's runs
+ALONE=1: for the font without rules (../rnn-only). font.ttf is then the typeface; the font shows no ruby anywhere.
 """
 
 import os
@@ -15,6 +16,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "../common"), os.path.join(HERE, "../check")]
+from fontTools.ttLib import TTFont
 from forked import forked
 from reader import reader
 from rules import BARE, is_han, load
@@ -38,7 +40,11 @@ def main(font, numbering, out, *parts):
     cand, kana, chars = z["cand"], z["kana"], {str(c): i + 2 for i, c in enumerate(z["chars"])}
     top = cand.shape[1]
     slot = {(c, str(kana[p])[1:]): j for c, i in chars.items() for j, p in enumerate(cand[i]) if p >= 0}
-    shape = reader(font)[0]
+    if os.environ.get("ALONE"):
+        have = TTFont(font).getBestCmap()
+        shape = lambda t: [BARE if is_han(c) and ord(c) in have else None for c in t]  # noqa: E731
+    else:
+        shape = reader(font)[0]
     todo = []
     for p in parts:
         name, spec = p.split("=")

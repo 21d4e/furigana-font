@@ -1,7 +1,7 @@
 """The network as tables a font can hold: for each kanji, what stands on its left -> a state, what stands on its right -> a state, and
 (reading of the rules, left state, right state) -> another reading. The adding of the two sides is done here, so the font adds nothing.
 
-usage: table.py numbering.npz net.pt contexts.npz out.pkl
+usage: table.py numbering.npz net.pt contexts.npz out.pkl        ALONE=1: for the font without rules (../rnn-only), a larger table
 
 1. Context of a side, from the least to the most special: nothing known; the group of the nearest character; that character; the groups of
    the two nearest; both characters. The most special row that fits speaks. Groups: characters after which the network's state is alike
@@ -33,6 +33,9 @@ from network import FILL, LEVELS, MEND, STEP, load_net
 GROUPS, ROW, PRICE = 64, 3.0, 0.2
 RARE = 0.5  # an answer expected fewer than RARE * PRICE times is left out
 MAXS = 64  # states of a side
+ALONE = bool(os.environ.get("ALONE"))
+if ALONE:  # the table has to give every reading, those of whole words too, and answers.py counts whether to show it
+    FILL, ROW, MAXS = 0.6, 1.0, 120
 COLUMNS = 3000  # of the other side that are looked at when states are compared
 KEEP = -1  # an answer that changes nothing
 P = np.uint64(0x9E3779B97F4A7C15)
@@ -149,7 +152,7 @@ def solve(k, vectors, weights, cand, kana, trust, seen):
     """vectors: for each side the scores of its contexts; weights: how often each speaks; seen: {slot the rules show: how often}
     -> the state of each context, left and right; the answers; how many states"""
     q, top = cand[k], cand.shape[1]
-    fits = lambda s: kana[q[s]] != "~" and "/" not in kana[q[s]]  # a reading of one kanji  # noqa: E731
+    fits = lambda s: ALONE or (kana[q[s]] != "~" and "/" not in kana[q[s]])  # a reading of one kanji  # noqa: E731
     rules = [r for r in seen if r == top or (r < top and q[r] >= 0 and fits(r))]
     if not rules:
         return None
