@@ -22,13 +22,15 @@ You need everything of [../data/README.md](../data/README.md), PyTorch, and the 
 sh gsub/rnn-only/make_table.sh
 ```
 
-This writes `build/readings.json`. It takes about 2 hours and 8 GB of memory, most of it for the training. An interrupted run goes on where it stopped. Then:
+This writes `build/readings.json`. It takes about 2 hours and 8 GB of memory, most of it for the training. An interrupted run goes on after the last finished step; the training is one step. Then:
 
 ```bash
 sh gsub/rnn-only/build_font.sh
 ```
 
 This writes `build/furigana-rnn-only.ttf` and `.woff2` in about 4 minutes, and checks on 1,000 sentences that the font does exactly what the table says.
+
+The recipe was run once from the data alone (December 2026). The font it made is as good as the one measured in [docs/gsub-results.md](../../docs/gsub-results.md), which came from a longer line of experiments; the two are compared there. Another machine or PyTorch version will give slightly different weights, so expect equal quality, not an identical file.
 
 ## Files
 
