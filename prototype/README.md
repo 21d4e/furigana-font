@@ -78,6 +78,9 @@ mkdir -p build/clean
 mkdir -p build/clean3 build/clean5
 .venv/bin/python design/review2_apply.py jamdict.db build/review2.json design/review2_answers.json build/suspects.json $(for x in labelled wikipedia cc novel-taught; do echo build/clean/$x.jsonl=build/clean3/$x.jsonl; done)
 .venv/bin/python design/review3_apply.py jamdict.db build/review3.json design/review3_answers.json $(for x in labelled wikipedia cc novel-taught; do echo build/clean3/$x.jsonl=build/clean5/$x.jsonl; done)
+# 4 回目の確認。hidden.json は hidden_groups.py で作る（同じ場所を行と文字の位置で引く）
+mkdir -p build/clean6
+.venv/bin/python design/review4_apply.py jamdict.db build/hidden.json design/review4_answers.json $(for x in labelled wikipedia cc novel-taught; do echo build/clean5/$x.jsonl=build/clean6/$x.jsonl; done)
 
 # 合わせる
 .venv/bin/python design/merge_words.py build/words.jsonl build/sudachi.jsonl RAW build/words-jc.jsonl build/words-jcn.jsonl build/sudachi-units.txt

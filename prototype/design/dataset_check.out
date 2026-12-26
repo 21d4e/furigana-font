@@ -1,10 +1,10 @@
                             lines      kanji          ?       none    strange     broken    repeats
-train/tatoeba             130,000    694,154        908          1        168          0          0
-train/wikipedia           117,096  1,926,075      5,912          0          0          0          0
-train/web                 118,377  1,184,245      2,541          0          0          0          0
-train/novels              110,617  1,252,021      4,787          0          0          0          0
-train-net/web              60,000    603,291      1,357          0          0          0          0
-train-net/wikipedia        53,500    878,312      3,043          0          0          0          0
+train/tatoeba             130,000    694,154        376          1        168          0          0
+train/wikipedia           117,096  1,926,075      2,612          0          0          0          0
+train/web                 118,377  1,184,245      1,115          0          0          0          0
+train/novels              110,617  1,252,021      2,133          0          0          0          0
+train-net/web              60,000    603,291        653          0          0          0          0
+train-net/wikipedia        53,500    878,312      1,516          0          0          0          0
 other/web-words            89,476    346,379          0         17         42          0          0
 test/tatoeba               19,911     90,405          0          0         45          0          0
 test/web                    7,881     79,721          0          0          8          0          0
