@@ -1,6 +1,6 @@
 # words where people read otherwise than the teaching data, by word: Wikipedia, GSD and PUD only (KWDLC stays for measuring)
 import sys,json,collections
-import os; G=os.environ['GSUB']  # the gsub/ folder of main; sys.path[:0]=[G+'/check',G+'/common',G+'/data']
+import os; G=os.environ['GSUB']; sys.path[:0]=[G+'/check',G+'/common',G+'/data']  # GSUB: the gsub/ folder of main
 from kana import canon; from other_text import teacher,words; from rules import is_han
 from score_text import verdict,spoken
 D=collections.defaultdict(collections.Counter); E={}
