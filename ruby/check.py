@@ -1,14 +1,13 @@
-"""Do the two fonts put the same ruby in the same place, and leave the text as wide as it was?
+"""Does ruby look the same in both fonts, and does the Wasm font use the free space of a line properly?
 
 usage: check.py gsub.ttf wasm.ttf build/check SET ...
 
 build/check/{rs-shaped,rs-spans}/SET.jsonl is what wasm/check/check_model.sh wrote for the Wasm font.
 The fonts find readings in different ways. Compared is the ruby that both show, the same kana over the same characters, where the
-characters beside it leave it the same room in both. Two differences are expected and only counted (README.md):
-  no shape   the GSUB font has no wider shape for a rare reading
-  several    long ruby over several characters: only the Wasm font lets it reach over the neighbours
-Exits with 1 if other ruby differs, if the Wasm font changes the width of a line, or if two rubies meet in it.
-(gsub/check/ruby_check.py looks for the last two in the GSUB font.)
+characters beside it leave it the same room in both. It has to have the same size and height; the GSUB font chooses among finished
+shapes and the Wasm font works out the place, so the Wasm font's kana may be wider, but not narrower.
+Exits with 1 if that is not so, if the Wasm font changes the width of a line, if two rubies meet in it, or if one reaches too far.
+(gsub/check/ruby_check.py looks at the GSUB font.)
 """
 
 import json
@@ -17,8 +16,9 @@ from collections import Counter
 
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
+from ruby_style import REACH, SIZE
 
-NEAR = 0.02  # em: the Wasm font has a limited number of widths
+NEAR = 0.02  # em: the Wasm font has its kana in steps of 0.01
 
 
 class Font:
@@ -98,23 +98,27 @@ def main(gsub, wasm, work, *sets):
             ra = in_gsub(a, names, text)
             ca, cb = closed(ra), closed(rb)
             for (i, j), kb in rb.items():
+                c["rubies that reach too far"] += kb[0][1] < -REACH - 0.002 or kb[-1][1] + kb[-1][2] > j - i + REACH + 0.002
+            for (i, j), kb in rb.items():
                 ka = ra.get((i, j))
                 if not ka or [k[0] for k in ka] != [k[0] for k in kb] or (i - 1 in ca) != (i - 1 in cb) or (j in ca) != (j in cb):
                     continue
                 c["rubies compared"] += 1
                 c["of 3 or more kana"] += len(kb) > 2
-                if all(abs(x - y) < NEAR for p, q in zip(ka, kb, strict=True) for x, y in zip(p[1:], q[1:], strict=True)):
-                    c["same place"] += 1
-                elif j - i > 1:
-                    c["several"] += 1
-                elif abs(ka[0][2] * len(ka) - 1) < 0.01:  # squeezed into the width of its kanji
-                    c["no shape"] += 1
-                else:
+                w = kb[0][2]
+                if any(abs(p[k] - q[k]) > 0.001 for p, q in zip(ka, kb, strict=True) for k in (3, 4)) or w < ka[0][2] - NEAR:
                     wrong.append((text, i, [tuple(round(v, 3) for v in k[1:]) for k in ka], [tuple(round(v, 3) for v in k[1:]) for k in kb]))
+                elif w > ka[0][2] + NEAR:
+                    c["wider in the Wasm font"] += 1
+                else:
+                    c["as wide"] += 1
+                    c["in the same place, too"] += all(abs(p[1] - q[1]) < NEAR for p, q in zip(ka, kb, strict=True))
+                c["narrow in the GSUB font"] += ka[0][2] < SIZE - 0.001
+                c["narrow in the Wasm font"] += w < SIZE - 0.001
     c["different"] = len(wrong)  # the first five are printed
     print(*(f"{k}: {v}" for k, v in c.items()), sep="\n")
     print(*wrong[:5], sep="\n")
-    return bool(wrong or c["lines whose width changed"] or c["kana that meet"] or not c["rubies compared"])
+    return bool(wrong or c["lines whose width changed"] or c["kana that meet"] or c["rubies that reach too far"] or not c["rubies compared"])
 
 
 if __name__ == "__main__":

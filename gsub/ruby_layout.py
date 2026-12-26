@@ -4,7 +4,7 @@ in.ttf comes from make_font.py, where every kanji + reading is one glyph and the
 three kana (わたし, しょう) get two thirds of their width. Two steps are added after the readings are settled:
   RUBY    the glyph of a kanji with ruby -> the ruby (advance 0) + the kanji alone, under the same glyph name as before
   LEAN    ruby of 3 or more kana on one kanji takes a wider shape where there is room beside the kanji
-The rules and their numbers are shared with the Wasm font (ruby/README.md, ruby/ruby_style.py). Room, in widths of the kanji: 0.25 over kana, punctuation, a kanji without ruby or with ruby of one kana (that leaves 0.25 free on each
+The numbers are in ruby/ruby_style.py; the Wasm font uses the space beside a kanji more freely (ruby/README.md). Room, in widths of the kanji: 0.25 over kana, punctuation, a kanji without ruby or with ruby of one kana (that leaves 0.25 free on each
 side); where the font sees no neighbour (the end of a line, or where Chromium cut the text) or a narrow one, 0.06 to the left, so that a
 line that starts with わたし is not clipped by its box, and 0.19 to the right, which together fit a space; none over a kanji with
 ruby of two or more kana. So two rubies never meet inside the text the font sees.

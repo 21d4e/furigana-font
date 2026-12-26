@@ -3,7 +3,7 @@
 #   program    Mecari's program has not changed where the analyzer follows it (analyzer/check/check_upstream.py)
 #   format     the model has the format the analyzer knows (analyzer/tools/convert.py); stops here if not
 #   letters    the ruby is whole, over its own characters, and the text is untouched (check_text.py)
-#   ruby       where the GSUB font shows the same ruby, it is in the same place (ruby/check.py); only if build/furigana.ttf is there
+#   ruby       it looks as in the GSUB font and uses the space beside it properly (ruby/check.py); only if build/furigana.ttf is there
 #   demo       the analyzer reads as Mecari itself does with this model (analyzer/check/check_demo.py)
 # usage:  sh wasm/check/check_model.sh [models-YYYYMMDD]     (default: the newest release)
 #   RUNTIME  where build_runtime.sh put its programs (default build/runtime)

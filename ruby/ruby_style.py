@@ -1,14 +1,17 @@
-"""How ruby looks and where it goes, for both fonts. The rules in words: README.md. All lengths are parts of an em.
+"""How ruby looks, for both fonts, and how far it may reach. In words: README.md. All lengths are parts of an em.
 
-The GSUB font draws every ruby in advance with these functions. The Wasm font draws single kana with them and places
-them while it shapes; wasm/make_font.py writes the numbers into the font, so wasm/src/lib.rs has none of its own."""
+The GSUB font draws every ruby in advance with these functions. The Wasm font draws single kana with them and works out
+their places from the free space in each line; wasm/make_font.py writes the numbers into the font, so wasm/src/lib.rs has
+none of its own."""
 
 SIZE = 0.5  # of a kana, against the text
 BASELINE = 0.94  # above that of the text
 ASCENT = 1.4  # the line height above the baseline that this needs
-LEAN = 0.25  # how far a long ruby may reach over a neighbour
+LEAN = 0.25  # how far a long ruby may reach over a neighbour; in the Wasm font, over kanji and letters only
 EDGE_LEFT, EDGE_RIGHT = 0.0625, 0.1875  # the same where no neighbour is in sight, or a narrow one; together they fit a space
-NARROW = 0.5  # a neighbour narrower than this is narrow
+NARROW = 0.5  # GSUB font: a neighbour narrower than this is narrow
+REACH = 0.5  # Wasm font: the furthest a long ruby may reach over anything else: one kana of ruby
+GAP = 0.125  # Wasm font: what two long rubies leave free between them, if there is room
 SPREAD = 1.6  # over several characters kana move apart, up to this many times their width
 
 

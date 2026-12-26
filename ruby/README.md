@@ -1,38 +1,35 @@
 # How ruby looks and where it goes
 
-The rules both fonts follow. The numbers are in `ruby_style.py`; change them there and build both fonts again.
-
-## The rules
+Both fonts draw ruby alike: the same size, height and line height. The GSUB font chooses its place among shapes made in advance; the Wasm font works the place out from the free space in each line.
+The numbers are in `ruby_style.py`; change them there and build both fonts again.
 
 Lengths are parts of an em, the size of the text.
 
+## In both fonts
+
 - **The text never moves.** Ruby does not change the width of a line. If it is too wide, the ruby gives way.
 - **Size:** kana are half the size of the text and stand 0.94 above its baseline. The line height above the baseline becomes 1.4, so that lines have room for them.
-- **Over one kanji:** ruby stands in the middle. Three or more kana are wider than the kanji, so they reach over the neighbours, and what still does not fit is made narrower (not lower).
-
-  | Neighbour | How far ruby may reach |
-  | --- | --- |
-  | Kana, punctuation, a kanji without ruby or with ruby of one kana | 0.25 |
-  | Any character under ruby of two or more kana, or that shares its ruby with another | 0 |
-  | None (the end of what the font sees), or one narrower than 0.5, such as a space | 0.0625 to the left, 0.1875 to the right |
-
-  A kanji with ruby of one kana has 0.25 free on each side, so two rubies never meet.
-- **Over several characters** (今日 きょう): kana move apart to fill the width, but no further than 1.6 times their own width from one to the next, and stay in the middle.
+- **Ruby wider than its characters** (three or more kana over one kanji) reaches over the neighbours, and what still does not fit is made narrower (not lower). Two rubies never meet.
+- **Ruby narrower than its characters** stands in the middle. Over several characters (今日 きょう) the kana move apart to fill the width, but no further than 1.6 times their own width from one to the next.
 
 Which characters get ruby, and which reading, is each font's own business.
 
-## Where the fonts differ
+## How far long ruby reaches
 
-The rules are shared, and so is the drawing of the kana. The placement is written twice, because the fonts work in different ways: the GSUB font can only choose between
-finished shapes, so `gsub/ruby_layout.py` draws them in advance; the Wasm font computes positions while it shapes (`wasm/src/lib.rs`), with the numbers `wasm/make_font.py` writes into it.
-That leaves these differences:
-
-| | GSUB font | Wasm font |
+| | GSUB font: a fixed distance | Wasm font: what is free |
 | --- | --- | --- |
-| Long ruby over several characters | Stays over its characters | May reach over the neighbours, as over one kanji |
-| Readings that are rare in the training text | Stay over their kanji: the font has no glyph numbers left for more shapes | Reach over like all others |
-| 学校 がっこう | Two rubies, がっ and こう, one per kanji | One ruby over the word, unless the word mixes kanji and kana |
-| Width of narrow kana | Exact | One of 84 widths, at most 2% of the full width too narrow |
+| Over kana, punctuation, digits | 0.25 | As much as it needs, up to 0.5 (one kana of ruby) |
+| Over a kanji without ruby, or with ruby of one kana | 0.25 | Up to 0.25 |
+| Over characters with longer ruby | 0 | 0 |
+| Past the end of what the font sees | 0.0625 to the left, 0.1875 to the right | The same |
+| One side has too little room | The other side stays as it is | The other side gives more, so the ruby moves off the middle |
+| Two long rubies want the same space | Each has its 0.25 | They share it, and leave 0.125 between them if there is room |
+| Long ruby over several characters | Stays over its characters | Reaches like any other |
+| Readings that are rare in the training text | Stay over their kanji: the font has no glyph numbers left for more shapes | Reach like any other |
+
+The code is `gsub/ruby_layout.py`, and `reaches` in `wasm/src/lib.rs`. A shaper cannot make a glyph narrower, so the Wasm font holds each kana in 46 widths, from 100% down to 10% in steps of 2%.
+
+The Wasm font puts one ruby over a whole word (学校 がっこう), unless the word mixes kanji and kana; the GSUB font puts one over each kanji (がっ, こう).
 
 ## Checking
 
@@ -40,5 +37,6 @@ That leaves these differences:
 .venv/bin/python ruby/check.py build/furigana.ttf build/furigana-wasm.ttf build/check eval num2000 stress
 ```
 
-This compares where the two fonts put the same reading over the same characters, and fails if the places differ, if the Wasm font changes the width of a line, or if two of its rubies meet.
+Where both fonts show the same reading over the same characters, it has to have the same size and height, and must not be narrower in the Wasm font.
+The check also fails if the Wasm font changes the width of a line, or if two of its rubies meet or one reaches too far.
 `wasm/check/check_model.sh` prepares `build/check` and runs this too if `build/furigana.ttf` is there. For the GSUB font alone there is `gsub/check/ruby_check.py`.

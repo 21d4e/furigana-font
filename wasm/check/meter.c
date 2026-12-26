@@ -95,10 +95,11 @@ int main(int argc, char **argv) {
   unsigned char *wasm = slurp(argv[1], &wn), *txt;
   model = slurp(argv[2], &model_n); txt = slurp(argv[3], &tn);
   /* a ruby map for every hiragana in one width (100%), glyph = code point */
-  const uint32_t head[8] = {0x56, 1, 2500, 625, 1875, 5000, 16000, 10000};  /* make_font.py: counts, rules, widths */
+  const uint32_t head[9] = {0x56, 1, 5000, 1250, 2500, 625, 1875, 16000, 10000};  /* make_font.py: counts, rules, widths */
   rby_n = sizeof head + 8 * 0x56; rby = malloc(rby_n);
   memcpy(rby, head, sizeof head);
-  for (uint32_t i = 0; i < 0x56; i++) ((uint32_t *)rby)[8 + 2 * i] = ((uint32_t *)rby)[9 + 2 * i] = 0x3041 + i;
+  uint32_t *rec = (uint32_t *)(rby + sizeof head);
+  for (uint32_t i = 0; i < 0x56; i++) rec[2 * i] = rec[2 * i + 1] = 0x3041 + i;
 
   RuntimeInitArgs init; memset(&init, 0, sizeof init);
   init.mem_alloc_type = Alloc_With_System_Allocator;

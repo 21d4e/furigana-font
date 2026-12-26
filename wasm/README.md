@@ -105,7 +105,8 @@ This builds the font with the newest model and checks it. If it passes, write th
 
 - Kanji and Latin letters get ruby; kana, spaces, Arabic digits, symbols and emoji do not. When digits and kanji form one word, as in 100万, only 万 gets まん;
   a word of only Latin letters and digits, such as 12:00p.m., gets none. In a date that starts with the character of an era, such as 大5.9.4, only 大 gets たいしょう.
-- How large the ruby is and how far it may reach over its neighbours is the same as in the GSUB font: see [ruby/README.md](../ruby/README.md). The width of the text never changes.
+- The program works out the place of each reading from the free space around it: a long one reaches over its neighbours as far as it needs and there is room, and only then is it made narrower.
+  The width of the text never changes. See [ruby/README.md](../ruby/README.md).
 
 How it came to this, and the figures for speed and size, are in [docs/wasm-experiments.md](../docs/wasm-experiments.md) (in Japanese).
 
@@ -114,6 +115,6 @@ How it came to this, and the figures for speed and size, are in [docs/wasm-exper
 | File | Role |
 | --- | --- |
 | `src/lib.rs` | The module for HarfBuzz's Wasm shaper (exports only `shape`) |
-| `make_font.py` | Adds `Wasm`, `Mrs ` (the model), the ruby glyphs (in 84 widths) and `Rby ` (the rules for ruby, and the table from kana to ruby glyphs) to a font |
+| `make_font.py` | Adds `Wasm`, `Mrs ` (the model), the ruby glyphs (in 46 widths) and `Rby ` (how far ruby may reach, and the table from kana to ruby glyphs) to a font |
 | `build_font.sh` | Does everything from converting the model to the font |
 | `check/` | Replacing the model, and the checks |
