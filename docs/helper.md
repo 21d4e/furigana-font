@@ -2,6 +2,8 @@
 
 Chrome などで、送りがなに合った読みを出しやすくするための**補助**。試作。
 
+整理した版は `main` の [gsub/helper/](https://github.com/21d4e/furigana-font/tree/main/gsub/helper) にある（2026-12-27 に取り込み）。直すときはそちらを直す。この文書と `prototype/design/helper/` は試作の記録。
+
 **ふりがなフォントは、これを入れなくても動く。** フォントだけで完結させる方針（[direction.md](direction.md)）は変わらない。補助は、使いたい人だけが足す。
 
 ## 要るかどうか
