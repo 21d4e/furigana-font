@@ -40,6 +40,8 @@ Web pages with readings by people (KWDLC), share of the words that contain kanji
 
 The corrections of the network font hide a few more rubies in short, conversational sentences. The network-only font reads 78% of common words right when they stand alone, the others 98%.
 
+Optional, for Chromium only: [helper/](helper/README.md), a bookmarklet or userscript that looks at the kana around a kanji and tells the font which reading to show. With it the network font shows 1.9 / 1.8% on the same pages. The fonts work without it.
+
 More results and the decisions behind the design: [docs/gsub-results.md](../docs/gsub-results.md) (in Japanese).
 
 ## Building the fonts

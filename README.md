@@ -40,7 +40,7 @@ The analyzer is not Mecari's own program but a rewrite of its core in Rust ([ana
 | --- | --- |
 | [analyzer/](analyzer/README.md) | The analyzer (Rust) that splits text into words and gives their readings with Mecari's model, and the converter for that model. Shared by both fonts: the Wasm font contains it, and the GSUB font uses it as the teacher its rules are made from |
 | [wasm/](wasm/README.md) | The Wasm font and its checks |
-| [gsub/](gsub/README.md) | The GSUB font in three versions: [rule/](gsub/rule/README.md) (rules only), [rnn/](gsub/rnn/README.md) (rules, corrected by a table made with a neural network) and [rnn-only/](gsub/rnn-only/README.md) (only such a table; light and fast) |
+| [gsub/](gsub/README.md) | The GSUB font in three versions: [rule/](gsub/rule/README.md) (rules only), [rnn/](gsub/rnn/README.md) (rules, corrected by a table made with a neural network) and [rnn-only/](gsub/rnn-only/README.md) (only such a table; light and fast). [helper/](gsub/helper/README.md) is an optional program for Chromium |
 | [ruby/](ruby/README.md) | How ruby looks, the same in both fonts, how far it may reach in each, and a check of both |
 | [docs/](docs) | Research and measurements (in Japanese) |
 | `build/` | Downloads and built fonts; not in Git |
