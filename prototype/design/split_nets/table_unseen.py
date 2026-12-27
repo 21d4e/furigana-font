@@ -43,7 +43,7 @@ def score(items, win, of, slots):
     return f"{np.mean(ok & ~bare):.1%} / {np.mean(~ok & ~bare):.1%}"
 
 
-for title, (items, win, of) in U.READY.items():
+for title, (items, win, of) in U.READY.items() if __name__ == "__main__" else ():
     rows = []
     for near in (False, True):
         s, g = U.M.answers(net, torch.from_numpy(win), near)

@@ -166,7 +166,7 @@ def main(numbering, model, out, *specs):
             np.add.at(chance, left[a : a + 64], np.einsum("acs,cr->ars", p, to, optimize=True) * wl[a : a + 64, None, None])
         chance /= np.maximum(weight, 1e-9)[:, :, None]
         j, v = chance.argmax(-1), chance.max(-1)
-        x, y = np.nonzero((v > FAIR) & (weight > T.RARE * T.PRICE))
+        x, y = np.nonzero((v > FAIR) & (weight > T.RARE * T.PRICE) | (weight > 0.1))
         said = np.stack([np.full(len(x), k), x, y, slots[j[x, y]]], 1).astype(np.int32), v[x, y], weight[x, y]
         answers = [(top, a, c, d) for a, c, d in said[0][said[1] > T.FILL][:, 1:].tolist()]
         both = []

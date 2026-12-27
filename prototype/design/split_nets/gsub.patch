@@ -1,0 +1,43 @@
+--- a/gsub/rnn/correct.py
++++ b/gsub/rnn/correct.py
+@@ -299,6 +299,9 @@
+     rows, answers = defaultdict(dict), [defaultdict(list) for _ in range(most)]  # answers: by the left state
+     for c, t in table.values():
+         for r, a, b, to in t["answers"]:
++            if to == r:  # no ruby: only as an exception from a default
++                rows[c, r, a][b] = None
++                continue
+             if not by[c].get(r) or not by[c].get(to):
+                 lost += 1
+                 continue
+@@ -306,6 +309,14 @@
+             rows[c, r, a][b] = targets[c].setdefault(g, len(targets[c]))
+     write = [todo.single({g: t for c, ts in targets.items() for t, n in ts.items() if n == j for gs in by[c].values() for g in gs if g != t}) for j in range(max(map(len, targets.values())))]
+     for (c, r, a), row in rows.items():
++        if -1 in row:  # the table names the default itself
++            says = [([], [cells[0][a], cells[1][b]], () if j is None else write[j]) for b, j in row.items() if b >= 0] + [([], [cells[0][a]], write[row[-1]])]
++            for g in by[c][r]:
++                answers[a][g] = says
++            continue
++        row = {b: j for b, j in row.items() if j is not None}
++        if not row:
++            continue
+         most_often, times = Counter(row.values()).most_common(1)[0]
+         rest = [b for b in range(d["table"][c]["states"][1]) if b not in row]
+         if len(row) - times + len(rest) + 1 < len(row):  # shorter as "in all other states: this"
+--- a/gsub/rnn/check/check_corrections.py
++++ b/gsub/rnn/check/check_corrections.py
+@@ -38,7 +38,12 @@
+ 
+ 
+ def model(text, rules):
+-    out = [answers[c].get((r, state(c, 0, text[:i][::-1]), state(c, 1, text[i + 1 :])), r) if r and c in answers else r for i, (c, r) in enumerate(zip(text, rules))]
++    out = []
++    for i, (c, r) in enumerate(zip(text, rules)):
++        if r and c in answers:
++            a, b = state(c, 0, text[:i][::-1]), state(c, 1, text[i + 1 :])
++            r = answers[c].get((r, a, b), answers[c].get((r, a, -1), r))  # -1: the default of the left state
++        out.append(r)
+     i = 0
+     while alone and i < len(out):  # SPREAD: the ruby of a whole word lies over all its kanji, or it goes
+         n = int(out[i].split("/")[1]) if out[i] and "/" in out[i] else 1
