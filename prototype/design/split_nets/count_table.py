@@ -5,7 +5,7 @@ usage: count_table.py numbering.npz net.pt out.pkl places.npz:name ...       (in
 What stands on the left of a kanji is K numbers, the same for every kanji; so is what stands on the right. Reading = weights of the kanji's
 readings x max(0, left + right). Here the two sides cannot be scored apart, so a context is judged together with the contexts that most often
 stand on the other side. The rest is as in table.py: a context is kept if it says enough more than a shorter one, and contexts that lead to
-the same readings share a state. The font holds (left state, right state) -> reading, and does no adding."""
+the same readings share a state. ROW PRICE RARE GROUPS MAXS: how fine the table is, as in table.py. The font holds (left state, right state) -> reading, and does no adding."""
 
 import os
 import pickle
@@ -21,6 +21,9 @@ sys.path[:0] = ["gsub/rnn", "gsub/common"]
 import table as T
 from forked import forked
 
+T.PRICE, T.GROUPS = float(os.environ.get("PRICE", T.PRICE)), int(os.environ.get("GROUPS", T.GROUPS))
+T.MAXS, T.RARE = int(os.environ.get("MAXS", T.MAXS)), float(os.environ.get("RARE", T.RARE))
+SURE, FAIR = 0.75, 0.5
 OTHERS = 12  # contexts of the other side a context is judged with
 ROW = float(os.environ.get("ROW", 1.0))
 W = 4
@@ -135,8 +138,9 @@ def main(numbering, model, out, *specs):
         for a in range(0, len(A), 64):
             for c in range(0, len(B), 1024):
                 p = log_chance(m, b, A[a : a + 64], B[c : c + 1024])
-                j = p.argmax(-1)
-                D[a : a + 64, c : c + 1024] = np.where(p.max(-1) > np.log(T.FILL), slots[j], T.KEEP)
+                j, v = p.argmax(-1), p.max(-1)
+                # sure and less sure of the same reading are not alike: finish.py uses how sure the network is
+                D[a : a + 64, c : c + 1024] = np.where(v > np.log(SURE), slots[j], np.where(v > np.log(FAIR), slots[j] + 32, T.KEEP))
         if (D == T.KEEP).all():
             return None
         often = n[0].sum()
@@ -152,20 +156,33 @@ def main(numbering, model, out, *specs):
         gone = [(D == T.KEEP).all(1), (D == T.KEEP).all(0)]
         num = [np.cumsum(~g) for g in gone]
         left, right = (np.where(g[x], 0, u[x]) for g, u, x in zip(gone, num, (left, right)))
-        top = cand.shape[1]
-        answers = [(top, int(num[0][a]), int(num[1][c]), int(D[a, c])) for a, c in zip(*np.nonzero(D != T.KEEP))]
+        top, size = cand.shape[1], (int(num[0][-1]) + 1, int(num[1][-1]) + 1)
+        # what the network says for a pair of states: the mean over the contexts behind them
+        chance, weight = np.zeros((*size, len(slots)), np.float32), np.outer(np.bincount(left, wl, size[0]), np.bincount(right, wr, size[1]))
+        to = np.zeros((len(B), size[1]), np.float32)
+        to[np.arange(len(B)), right] = wr
+        for a in range(0, len(A), 64):
+            p = np.exp(log_chance(m, b, A[a : a + 64], B))
+            np.add.at(chance, left[a : a + 64], np.einsum("acs,cr->ars", p, to, optimize=True) * wl[a : a + 64, None, None])
+        chance /= np.maximum(weight, 1e-9)[:, :, None]
+        j, v = chance.argmax(-1), chance.max(-1)
+        x, y = np.nonzero((v > FAIR) & (weight > T.RARE * T.PRICE))
+        said = np.stack([np.full(len(x), k), x, y, slots[j[x, y]]], 1).astype(np.int32), v[x, y], weight[x, y]
+        answers = [(top, a, c, d) for a, c, d in said[0][said[1] > T.FILL][:, 1:].tolist()]
         both = []
         for ctx, states, g in zip((cl, cr), (left, right), groups):
             levels = [{} for _ in range(5)]
             for (lv, c), x in zip(ctx, states):
                 levels[lv][c] = int(x)
             both.append(T.shape(g, levels))
-        return (*both, answers, int(num[0][-1]) + 1, int(num[1][-1]) + 1)
+        return (*both, answers, *size), said
 
     PARTS = 64
     job = lambda n: [(k, v) for k in order[n::PARTS] if (v := one(k))]  # noqa: E731
-    table = dict(sorted(x for done in forked(job, PARTS) for x in done))
+    done = sorted((x for part in forked(job, PARTS) for x in part), key=lambda x: x[0])
+    table = {k: v for k, (v, _) in done}
     d = {"table": table, "cand": cand, "kana": kana, "chars": [str(x) for x in z["chars"]], "groups": groups}
+    d["said"] = [np.concatenate([said[i] for _, (_, said) in done]) for i in range(3)]  # (kanji, left, right, slot), how sure, places expected
     d["often"] = [np.bincount(g[r[:, 1]], n) for g, (r, n) in zip(groups, sides)]
     pickle.dump(d, open(out, "wb"))
     print(f"{time.time() - t0:.0f}s: {len(table)} kanji, {sum(len(v[s][p]) for v in table.values() for s in (0, 1) for p in ('g1', 'x1', 'g2', 'x2')):,} contexts, "
