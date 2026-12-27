@@ -786,6 +786,8 @@ Tatoeba と違う種類の文では、今の数字より悪くなると見るべ
 - 試した指定：`text-rendering`、縦書きと字の向き、`text-combine-upright`、`font-language-override`、`letter-spacing`、`unicode-bidi`、`lang` 6 種、canvas。
 - 間に挟んだ字：ZWJ、WJ、CGJ、字形選択子（VS1、IVS）、長音記号。
 - **どれも分かれたままだった。** 送り仮名の読み分けは、Chromium ではフォントとページの指定だけでは解けない。
+- **追記（2026-12-27、`run_join2.js`、Chromium 158）**：SVG の文字、MathML、canvas の設定、`text-transform`、`text-autospace`、`text-spacing-trim` なども効かなかった。
+  つながったのは、漢字と仮名の**両方**を私用領域の文字に置き換えたときだけ（片方だけでは分かれる）。文そのものが変わり、検索・コピー・読み上げ・折り返しが壊れる見込みなので使わない。
 - 字形選択子は漢字の側に付いて渡されるので（先行例の Furifont もこの方式）、文に印を挿して読みを指定する方法は使える見込みがある。このフォントではまだ試していない。
 
 ### 26. フィジビリティ：文に読みの印を挿す 2 段構え
