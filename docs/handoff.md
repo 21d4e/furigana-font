@@ -59,7 +59,7 @@ direction.md の「決まっていること」のうち、特に間違えやす�
 
 1. **Safari での確認**。Mac と iPhone の Safari 27.2 で済み（読みは改行したときも計算と同じ。見え方は Mac で問題なし。記録 64）。残りは速さと、iPhone での見え方。確認ページは作ってある（2026-12-27、`prototype/design/safari_page.py` と `design/safari/index.html`、スラッグ `df463d5f-e990-459e-abf8-a88abad61ac8`、結果は `runs/` の端末ごとの文書）。Chromium 158 で試すと、期待した「漢字とかなを分ける」読みと 4,010 / 4,012 字が同じ。見る点は、読み、長いルビのはみ出し、見えないマスの影響（選択、コピー、カーソル）、速さ。
 2. **Firefox での確認。**
-   Chromium 用の補助プログラム（任意。`prototype/design/helper/`、記録 65）は試作まで済み。Tampermonkey と Firefox での動きが未確認。
+   Chromium 用の補助プログラム（任意。`prototype/design/helper/`、記録 65、導入方法は [helper.md](helper.md)）は試作まで済み。Tampermonkey と Firefox での動きが未確認。
 3. **配布前のライセンス確認。** Tatoeba、Wikipedia、JMdict / KANJIDIC2 / JMnedict、SudachiDict、Mozc の辞書、さわらび明朝。整理と、決めることの一覧は [datasets.md](datasets.md)。
 4. 縦書きのルビ、長音の書き方（direction.md の「決まっていないこと」）。
 

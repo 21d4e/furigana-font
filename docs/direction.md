@@ -12,6 +12,7 @@
 | [gsub-constraints.md](gsub-constraints.md) | ビルドで当たった GSUB の制約と、lint にするときの検査の案 |
 | [models-considered.md](models-considered.md) | 読みを選ぶモデルの候補（測ったもの、既存の IME や解析器の仕組み、試す順） |
 | [datasets.md](datasets.md) | 使ったデータ、読みがなを誰が振ったか、ライセンス |
+| [helper.md](helper.md) | 任意の補助プログラム（試作）の導入方法。フォントだけで動かす方針の外にある、使いたい人だけのもの |
 | [prior-art.md](prior-art.md) | 先行例（フォントでモデルを動かす試み、ふりがなやピンインのフォント） |
 
 ## 決まっていること

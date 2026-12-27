@@ -6,3 +6,4 @@
 - 仕組みの図：[docs/architecture.md](docs/architecture.md)
 - 決まったこと：[docs/direction.md](docs/direction.md)
 - フォントの作り方：[prototype/README.md](prototype/README.md)
+- Chrome などで送りがなの読みを補う、任意の補助プログラム（試作）：[docs/helper.md](docs/helper.md)
