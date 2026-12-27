@@ -27,7 +27,7 @@ textarea.f{font-family:furi,serif;font-size:28px;line-height:1.9;height:140px}.n
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #save{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;font-size:14px;z-index:2}
 #bench,#wrap,#bulk{position:absolute;left:-99999px;top:0;text-spacing-trim:space-all;text-autospace:no-autospace;letter-spacing:0}
-#bench{white-space:pre;font:1000px/1 probe}#wrap{font:100px/2 probe}#bulk{font:16px/2 probe;width:1200px}
+#bench{white-space:pre;font:1000px/1 probe}#wrap{font:1000px/2 probe}#bulk{font:16px/2 probe;width:1200px}
 </style></head><body><main>
 <h1>ふりがなフォントの Safari 確認</h1>
 <p>今の既定のフォント（ネット版）を、このブラウザで確かめます。<b>Mac か iPhone の Safari で開いて</b>ください。</p>
@@ -104,9 +104,9 @@ async function check(){
  put('a-run',A.apartWhole>A.apart*.9?'1 行まるごと':A.apartRuns>A.apart*.9?'漢字とかなを分ける':'どちらとも違う','見分けられる '+A.apart+' 字のうち、まるごと '+A.apartWhole+'、分ける '+A.apartRuns);
  put('a-same',pct(A.whole,A.n),A.whole+' / '+A.n+' 字');
  put('a-err',pct(A.wrong,A.gold)+' / '+pct(A.bare,A.gold),A.wrong+' 字 / '+A.bare+' 字');
- const W={phrase:CSS.supports('word-break','auto-phrase'),n:0};
- const lay=css=>D.paras.map(t=>{const e=$('wrap');e.style.cssText=css;const p=document.createTextNode(t+D.end);e.replaceChildren(p);const[w,y]=widths(p,10),s=[];y.forEach((a,i)=>{if(!i||a>y[i-1]+50)s.push(i)});return[[...t].map((c,i)=>read(c,w[i])),s]});
- const one=lay('white-space:nowrap'),two=lay('width:2050px');await rest();const three=W.phrase?lay('width:2050px;word-break:auto-phrase'):null;$('wrap').replaceChildren();
+ const W={px:1000,phrase:CSS.supports('word-break','auto-phrase'),n:0};
+ const lay=css=>D.paras.map(t=>{const e=$('wrap');e.style.cssText=css;const p=document.createTextNode(t+D.end);e.replaceChildren(p);const[w,y]=widths(p,1),s=[];y.forEach((a,i)=>{if(!i||a>y[i-1]+500)s.push(i)});return[[...t].map((c,i)=>read(c,w[i])),s]});
+ const one=lay('white-space:nowrap'),two=lay('width:20500px');await rest();const three=W.phrase?lay('width:20500px;word-break:auto-phrase'):null;$('wrap').replaceChildren();
  const diff=(a,b)=>a.reduce((n,x,k)=>n+x[0].filter((r,i)=>r!==b[k][0][i]).length,0);
  W.n=one.reduce((n,x)=>n+x[0].filter(r=>r!==null).length,0);W.changed=diff(one,two);W.changedPhrase=three&&diff(one,three);
  W.lines=two.map(x=>x[1].join(' '));W.said=two.map(x=>x[0].filter(r=>r!==null).join(' '));W.one=one.map(x=>x[0].filter(r=>r!==null).join(' '));
@@ -116,7 +116,7 @@ async function check(){
  b.replaceChildren();const med=a=>[...a].sort((x,y)=>x-y)[3];
  put('a-time',med(T.on).toFixed(0)+' ms',text.length+' 字。規則を切ると '+med(T.off).toFixed(0)+' ms');
  // the real font: ruby must not change a character's width
- const e=$('wrap');e.style.cssText='white-space:nowrap;font-family:furi';let off=0;for(const t of D.paras){const p=document.createTextNode(t+D.end);e.replaceChildren(p);const[w]=widths(p,10);[...t].forEach((c,i)=>{if(D.kanji[c]&&Math.abs(w[i]-1000)>2)off++})}e.replaceChildren();
+ const e=$('wrap');e.style.cssText='white-space:nowrap;font-family:furi';let off=0;for(const t of D.paras){const p=document.createTextNode(t+D.end);e.replaceChildren(p);const[w]=widths(p,1);[...t].forEach((c,i)=>{if(D.kanji[c]&&Math.abs(w[i]-1000)>2)off++})}e.replaceChildren();
  state.auto={...A,odd:JSON.stringify(A.odd),wrap:JSON.stringify(W),time:T,chars:text.length,width:off};
 }
 (async()=>{
