@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ふりがなフォントの Safari 確認</title>
+<meta name="claude:search" content="ふりがなフォントを、開いたブラウザで確かめるページ。文の読みを自動で採点し、改行したときの読み、文字の幅、組む時間も測る。見本を見て、欠けや重なり、選択、カーソル、コピーに問題がないかをボタンで答える。白地に朱色の、見本文が大きく並ぶ検査ページ。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#161616,#eee);--mute:light-dark(#5f5f5f,#a5a5a5);--line:light-dark(#d9d9d9,#3a3a3a);--red:light-dark(#c2280f,#ff8066);--field:light-dark(#f4f4f4,#1e1e1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:furi;src:url(font.woff2) format("woff2")}
+@font-face{font-family:probe;src:url(probe.woff2) format("woff2")}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:32px;line-height:1.15;margin:0 0 8px}h2{font-size:22px;line-height:1.3;margin:44px 0 6px;border-top:3px solid var(--ink);padding-top:14px}
+h3{font-size:17px;margin:26px 0 2px}p{margin:0 0 8px}.mute{color:var(--mute);font-size:14px}
+.f{font-family:furi,serif}.hero{font-size:min(5.3vw,48px);white-space:nowrap;line-height:1.75;margin:18px 0 6px}
+.box{border:1px solid var(--line);padding:6px 12px;margin:8px 0}
+.mid{font-size:32px;line-height:1.9}.small{font-size:16px;line-height:2}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 24px;margin:12px 0}
+dl div{border-bottom:1px solid var(--line);padding:10px 0}dt{font-size:14px;color:var(--mute)}dd{margin:0;font-size:24px;font-weight:700;line-height:1.35}dd small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+.ask{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+button{font:inherit;font-weight:600;min-height:44px;padding:6px 18px;border:1px solid var(--ink);background:transparent;color:inherit;border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button.bad[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+textarea{width:100%;font-size:16px;line-height:1.7;font-family:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:4px;padding:8px 12px}
+textarea.f{font-family:furi,serif;font-size:28px;line-height:1.9;height:140px}.note{height:64px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#save{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;font-size:14px;z-index:2}
+#bench,#wrap,#bulk{position:absolute;left:-99999px;top:0;text-spacing-trim:space-all;text-autospace:no-autospace;letter-spacing:0}
+#bench{white-space:pre;font:1000px/1 probe}#wrap{font:100px/2 probe}#bulk{font:16px/2 probe;width:1200px}
+</style></head><body><main>
+<h1>ふりがなフォントの Safari 確認</h1>
+<p>今の既定のフォント（ネット版）を、このブラウザで確かめます。<b>Mac か iPhone の Safari で開いて</b>ください。</p>
+<div id="save" role="status">準備しています…</div>
+<p class="f hero" lang="ja">今日は東京で美味しい寿司を食べた。</p>
+<p class="mute">上の文の漢字に、ふりがなが見えていれば読み込めています（フォントは約 6 MB × 2）。</p>
+
+<h2>自動の検査</h2>
+<p class="mute">開くと自動で始まり、結果は自動で保存されます。何も押さなくて大丈夫です。</p>
+<dl id="auto">
+<div><dt>このブラウザ</dt><dd id="a-ua">—</dd></div>
+<div><dt>文の渡し方</dt><dd id="a-run">測定中</dd></div>
+<div><dt>1 行まるごとの計算と同じ読み</dt><dd id="a-same">測定中</dd></div>
+<div><dt>Mecari の読みと比べた誤り / ルビなし</dt><dd id="a-err">測定中</dd></div>
+<div><dt>20 字で改行すると変わる読み</dt><dd id="a-wrap">測定中</dd></div>
+<div><dt>文を組む時間</dt><dd id="a-time">測定中</dd></div>
+</dl>
+
+<h2>目で見る確認</h2>
+<p class="mute">見本ごとに「問題ない」か「おかしい」を押してください。読みの正しさではなく、見え方と動きを見ます。読みに自信のない漢字にふりがなが付かないのは、仕様です。</p>
+<div id="eye"></div>
+
+<h2>コピーの確認</h2>
+<p>下の文を選んでコピーし、すぐ下の欄に貼り付けてください。元の文と同じかを自動で調べます。</p>
+<p class="f mid box" id="src">彼女は毎朝、駅前の喫茶店で新聞を読む。</p>
+<textarea id="paste" class="note" aria-label="貼り付ける欄" placeholder="ここに貼り付け"></textarea>
+<p id="pasted" role="status"></p>
+
+<h2>気づいたこと</h2>
+<textarea id="memo" aria-label="気づいたこと" style="height:110px" placeholder="なくても大丈夫です"></textarea>
+<p class="mute">終わったら、Claude との会話で「確認しました」と伝えてください。保存されるのは、検査の結果、お答え、ブラウザの種類です。</p>
+</main><div id="bench" aria-hidden="true"></div><div id="wrap" aria-hidden="true"></div><div id="bulk" aria-hidden="true"></div>
+<script>{
+const $=i=>document.getElementById(i),EYE=[
+ {id:'plain',h:'ふつうの大きさ',q:'ふりがなが漢字の真上にあり、欠けたり重なったりしていない',c:'mid',t:'山田さんは銀行に勤めている。\n雨が降ったので、試合は中止になった。\n新しい図書館は来月の初めに開く予定だ。'},
+ {id:'long',h:'長いふりがなと、行の端',q:'枠の左右の端でも、ふりがなが切れていない',c:'mid',tight:1,t:'志\n承る\n政を行う\n詔\n礎を築く\n湖のほとり\n暁\n私と貴方'},
+ {id:'small',h:'本文の大きさ（16 px）と改行',q:'小さくても読め、行と行のふりがなが重ならない',c:'small',t:'日本の夏は蒸し暑く、夕方になると激しい雨が降ることも多い。祖母の家では、縁側に座って冷たい麦茶を飲みながら、遠くの山に雲が広がっていく様子を眺めるのが楽しみだった。雨が上がると、庭の木々から滴が落ち、涼しい風が部屋の中まで入ってきた。'},
+ {id:'select',h:'選択',q:'文の途中から途中までを選んでも、ふりがなや文字が消えたりずれたりしない',c:'mid',t:'服部さんは、昨日から大阪へ出張している。'},
+ {id:'caret',h:'入力とカーソル',q:'漢字を消したり足したりでき、カーソルが 1 字ずつ動く',edit:1,t:'来週の会議は午後に変更された。'}];
+const state={ua:navigator.userAgent,auto:null,eye:{},paste:null,memo:''};let doc=null,busy=false,dirty=false;
+let id;try{id=localStorage.furi||(localStorage.furi='d'+Math.random().toString(36).slice(2,10))}catch{id='d'+Math.random().toString(36).slice(2,10)}
+const say=t=>$('save').textContent=t;
+async function save(){dirty=true;if(!doc||busy)return;busy=true;while(dirty){dirty=false;try{await doc.set({...JSON.parse(JSON.stringify(state)),at:new Date().toISOString()});say('保存しました '+new Date().toLocaleTimeString('ja-JP'))}catch(e){say('保存できませんでした。画面の写真を会話に貼ってください（'+e.message+'）');break}}busy=false}
+for(const x of EYE){const d=document.createElement('section');const el=(n,c,t)=>{const e=document.createElement(n);if(c)e.className=c;if(t)e.textContent=t;d.append(e);return e};
+ el('h3','',x.h);
+ if(x.edit){const a=el('textarea','f');a.value=x.t;a.setAttribute('aria-label',x.h)}
+ else if(x.tight){const w=el('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:12px 28px;margin:10px 0';for(const t of x.t.split('\n')){const s=document.createElement('span');s.className='f mid';s.style.cssText='border:1px solid var(--line);font-size:40px';s.textContent=t;w.append(s)}}
+ else{const p=el('p','f box '+x.c,x.t);p.style.whiteSpace='pre-line'}
+ el('p','',x.q);const r=el('div','ask');for(const[v,l]of[['ok','問題ない'],['bad','おかしい']]){const b=document.createElement('button');b.type='button';b.textContent=l;b.dataset.e=x.id;b.dataset.v=v;b.className=v;b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',x.h+'：'+l);b.onclick=()=>{state.eye[x.id]=v;show();save()};r.append(b)}
+ $('eye').append(d)}
+function show(){for(const b of document.querySelectorAll('[data-e]'))b.setAttribute('aria-pressed',String(state.eye[b.dataset.e]===b.dataset.v))}
+$('paste').addEventListener('input',()=>{const a=$('paste').value.trim(),b=$('src').textContent;if(!a)return;state.paste={same:a===b,got:a.slice(0,200)};$('pasted').textContent=a===b?'元の文と同じです。':'元の文と違います。';save()});
+let timer;$('memo').addEventListener('input',()=>{state.memo=$('memo').value.slice(0,4000);clearTimeout(timer);timer=setTimeout(save,700)});
+
+const rest=()=>new Promise(r=>setTimeout(r));
+const g=document.createRange();
+function widths(node,scale){const out=[],tops=[];let o=0;for(const c of node.data){g.setStart(node,o);g.setEnd(node,++o);const r=g.getBoundingClientRect();out.push(Math.round(r.width*scale));tops.push(r.top)}return[out,tops]}
+async function check(){
+ const ua=navigator.userAgent,v=(ua.match(/Version\/([\d.]+).*Safari/)||ua.match(/(?:Chrome|CriOS|Firefox|FxiOS)\/([\d.]+)/)||[])[1]||'';
+ $('a-ua').textContent=(/Chrome|CriOS|Edg/.test(ua)?'Chrome など ':/Firefox|FxiOS/.test(ua)?'Firefox ':/Safari/.test(ua)?'Safari ':'そのほか ')+v;
+ const D=await(await fetch('tests.json')).json();await document.fonts.load('1000px probe','山3本');await document.fonts.load('32px furi','山3本');
+ if(!document.fonts.check('32px probe','山'))throw Error('フォントを読み込めません');
+ const read=(c,w)=>D.kanji[c]?(D.kanji[c][w]??'!'+w):null;
+ const A={n:0,whole:0,runs:0,apart:0,apartWhole:0,apartRuns:0,wrong:0,bare:0,gold:0,odd:[],unknown:0};
+ for(let k=0;k<D.tests.length;k++){const x=D.tests[k],p=document.createTextNode(x.t+D.end);$('bench').replaceChildren(p);const[w]=widths(p,1);let bad=[];
+  [...x.t].forEach((c,i)=>{if(x.w[i]===null)return;const r=read(c,w[i]);A.n++;A.whole+=r===x.w[i];A.runs+=r===x.c[i];if(r?.[0]==='!')A.unknown++;
+   if(x.w[i]!==x.c[i]){A.apart++;A.apartWhole+=r===x.w[i];A.apartRuns+=r===x.c[i]}
+   if(x.l[i]!==null){A.gold++;if(r==='?')A.bare++;else if(r!==x.l[i])A.wrong++}
+   if(r!==x.w[i])bad.push([i,r])});
+  if(bad.length&&A.odd.length<300)A.odd.push([k,bad.flat()]);
+  if(k%25===0){$('a-same').textContent='測定中 '+Math.round(100*k/D.tests.length)+'%';await rest()}}
+ $('bench').replaceChildren();
+ const pct=(a,b)=>(100*a/b).toFixed(1)+'%',put=(i,a,b)=>{const s=document.createElement('small');s.textContent=b;$(i).replaceChildren(a,s)};
+ put('a-run',A.apartWhole>A.apart*.9?'1 行まるごと':A.apartRuns>A.apart*.9?'漢字とかなを分ける':'どちらとも違う','見分けられる '+A.apart+' 字のうち、まるごと '+A.apartWhole+'、分ける '+A.apartRuns);
+ put('a-same',pct(A.whole,A.n),A.whole+' / '+A.n+' 字');
+ put('a-err',pct(A.wrong,A.gold)+' / '+pct(A.bare,A.gold),A.wrong+' 字 / '+A.bare+' 字');
+ const W={phrase:CSS.supports('word-break','auto-phrase'),n:0};
+ const lay=css=>D.paras.map(t=>{const e=$('wrap');e.style.cssText=css;const p=document.createTextNode(t+D.end);e.replaceChildren(p);const[w,y]=widths(p,10),s=[];y.forEach((a,i)=>{if(!i||a>y[i-1]+50)s.push(i)});return[[...t].map((c,i)=>read(c,w[i])),s]});
+ const one=lay('white-space:nowrap'),two=lay('width:2050px');await rest();const three=W.phrase?lay('width:2050px;word-break:auto-phrase'):null;$('wrap').replaceChildren();
+ const diff=(a,b)=>a.reduce((n,x,k)=>n+x[0].filter((r,i)=>r!==b[k][0][i]).length,0);
+ W.n=one.reduce((n,x)=>n+x[0].filter(r=>r!==null).length,0);W.changed=diff(one,two);W.changedPhrase=three&&diff(one,three);
+ W.lines=two.map(x=>x[1].join(' '));W.said=two.map(x=>x[0].filter(r=>r!==null).join(' '));W.one=one.map(x=>x[0].filter(r=>r!==null).join(' '));
+ put('a-wrap',W.changed+' / '+W.n+' 字',W.phrase?'word-break: auto-phrase を付けると '+W.changedPhrase+' 字':'word-break: auto-phrase には未対応');
+ const T={on:[],off:[]},text=D.tests.map(x=>x.t).join('\n').repeat(3),b=$('bulk');
+ for(let k=0;k<6;k++)for(const m of k%2?['on','off']:['off','on']){b.style.fontFeatureSettings=m==='off'?'"rclt" 0':'normal';b.replaceChildren();b.offsetHeight;const p=document.createTextNode(text+'山'.repeat(k+1));const t0=performance.now();b.append(p);g.setStart(p,p.length-1);g.setEnd(p,p.length);g.getBoundingClientRect();T[m].push(performance.now()-t0);await rest()}
+ b.replaceChildren();const med=a=>[...a].sort((x,y)=>x-y)[3];
+ put('a-time',med(T.on).toFixed(0)+' ms',text.length+' 字。規則を切ると '+med(T.off).toFixed(0)+' ms');
+ // the real font: ruby must not change a character's width
+ const e=$('wrap');e.style.cssText='white-space:nowrap;font-family:furi';let off=0;for(const t of D.paras){const p=document.createTextNode(t+D.end);e.replaceChildren(p);const[w]=widths(p,10);[...t].forEach((c,i)=>{if(D.kanji[c]&&Math.abs(w[i]-1000)>2)off++})}e.replaceChildren();
+ state.auto={...A,odd:JSON.stringify(A.odd),wrap:JSON.stringify(W),time:T,chars:text.length,width:off};
+}
+(async()=>{
+ const run=check().then(()=>save(),e=>{state.auto={error:String(e)};for(const x of document.querySelectorAll('#auto dd'))if(/測定中/.test(x.textContent))x.textContent='測れませんでした';save();say('自動の検査が途中で止まりました：'+e.message)});
+ say('検査しています。お答えはこのまま始められます。');
+ const db=await window.claude?.use?.('db');
+ if(!db){say('保存の機能を使えません。画面の写真を会話に貼ってください。');return}
+ const d=db.doc('runs/'+id);
+ try{const s=await d.get();if(s.exists&&!s.metadata?.fromCache){const o=s.data();state.eye={...o.eye,...state.eye};state.paste??=o.paste??null;if(!state.memo&&o.memo){state.memo=o.memo;$('memo').value=o.memo}state.auto??=o.auto??null;show()}}catch{}
+ doc=d;if(state.auto||dirty)save();await run})();
+}</script></body></html>
