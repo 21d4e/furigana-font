@@ -1,7 +1,9 @@
 """A small network that corrects the rules: it sees a kanji, the reading the rules give and up to 4 characters on each side.
 
 usage: network.py numbering.npz out.pt epochs group=places.npz:name:samples-an-epoch[:view] ... -- dev=places.npz:name ...
-       START=net.pt goes on from a trained network. LR: the learning rate (0.006). THREADS (4)
+       START=net.pt goes on from a trained network. LR: the learning rate (0.006). THREADS (4). BATCH (8192)
+       KEEP=file: the state after every epoch, to go on from there after a stop. UNTIL: stop before an epoch that would end after this time
+       (seconds since 1970; exit code 3)
 
 Each side gives every reading of the kanji a score, without seeing the other side; the two scores are added, and the rules' reading gets
 a bonus for how far it can be trusted. That is why the network fits in a font: table.py turns each side into a table of its own.
@@ -22,7 +24,7 @@ from torch.nn import functional as F
 
 W, STEP, LEVELS = 4, 1.5, 8  # characters on each side; one step of a score, in nats; steps a score can be below the favourite's
 EMB, STATE, WIDE = 64, 128, 256
-BATCH, MASK = 8192, 0.02  # how often a neighbour is replaced by "unknown" while learning
+BATCH, MASK = int(os.environ.get("BATCH", 8192)), 0.02  # how often a neighbour is replaced by "unknown" while learning
 MEND, FILL = 0.6, 0.85  # how sure the network must be to change a reading of the rules, and to give one where they show none
 
 
@@ -112,7 +114,19 @@ def main(numbering, out, epochs, *specs):
     size = sum(p[0] for p in parts)
     steps = epochs * (size // BATCH)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: 1 - 0.95 * min(1, k / steps))
-    for e in range(epochs):
+    keep, until, first, took = os.environ.get("KEEP"), float(os.environ.get("UNTIL", "inf")), 0, 0.0
+    if keep and os.path.exists(keep):
+        d = torch.load(keep, weights_only=False)
+        assert d["steps"] == steps, "KEEP belongs to another training"
+        net.load_state_dict(d["net"])
+        opt.load_state_dict(d["opt"])
+        sched.load_state_dict(d["sched"])
+        torch.set_rng_state(d["rng"])
+        first = d["epoch"]
+        print(f"going on after epoch {first}", flush=True)
+    for e in range(first, epochs):
+        if time.time() + took * 1.1 > until:
+            sys.exit(3)
         t0, run, picked = time.time(), 0.0, []
         for many, win, y, rule, order in parts:
             at = torch.from_numpy(np.take(order, np.arange(e * many, (e + 1) * many), mode="wrap"))
@@ -134,7 +148,12 @@ def main(numbering, out, epochs, *specs):
             sched.step()
             run += float(loss.detach())
         print(f"epoch {e + 1} ({time.time() - t0:.0f}s) loss {run / (size // BATCH):.4f}", flush=True)
+        took = time.time() - t0
         torch.save(net.state_dict(), out)
+        if keep:
+            d = {"net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "rng": torch.get_rng_state(), "epoch": e + 1, "steps": steps}
+            torch.save(d, keep + ".part")
+            os.replace(keep + ".part", keep)
 
     for spec in specs[cut + 1 :]:
         name, spec = spec.split("=")

@@ -13,9 +13,9 @@ There are three fonts, kept apart:
 | Good for | The simplest to build and to understand | **The best readings; use this one if in doubt** | Speed, and few wrong rubies; more kanji stay without ruby |
 | Made by | `rule/build_font.sh` | `rnn/build_font.sh`, from a rules font and the table | `rnn-only/build_font.sh`, from its table |
 | File | `build/furigana.ttf` | `build/furigana-corrected.ttf` | `build/furigana-rnn-only.ttf` |
-| Glyphs (the limit is 65,535) | 60,527 | 60,637 | 38,027 |
-| Kanji with readings | 3,277 | 3,277 | 3,272 |
-| WOFF2 | 5.04 MB | 5.87 MB | 5.02 MB |
+| Glyphs (the limit is 65,535) | 60,527 | 60,637 | 39,534 |
+| Kanji with readings | 3,277 | 3,277 | 3,273 |
+| WOFF2 | 5.04 MB | 5.87 MB | 5.72 MB |
 | Time to lay out text | 1 | about 1.17 | about 0.4 |
 
 The folders `rnn/` and `rnn-only/` are named after the network that makes their tables. **The RNN runs on your computer, never in a font.** The network font contains the rules too: to build it you need a rules font first. When text is shown, no font needs another. The [introduction page](https://21d4e.github.io/furigana-font/) describes the network font.

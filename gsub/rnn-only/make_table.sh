@@ -1,6 +1,6 @@
 #!/bin/sh
 # Makes the table of the network-only font.  usage: sh gsub/rnn-only/make_table.sh [out.json]        (default: build/readings.json)
-# Inputs: gsub/rnn-only/README.md. About 2 hours and 8 GB of memory, most of it for the training (EPOCHS=32). Every step keeps its result in
+# Inputs: gsub/rnn-only/README.md. About 2.5 hours and 8 GB of memory, most of it for the training (EPOCHS=32, BATCH=4096). Every step keeps its result in
 # build/net-only/; a step whose result is there is not done again. To start anew, empty that folder. Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
 set -e
 cd "$(dirname "$0")/../.."
@@ -27,10 +27,12 @@ mkdir -p $N
 
 # the network: places to learn from in an epoch. Names are only ever seen whole (view 0)
 X=$N/texts.npz; W=$N/words.npz; DEV="cc=$N/dev.npz:cc wiki=$N/dev.npz:wiki tatoeba=$N/dev.npz:tatoeba"
+# keep.pt: the state after every epoch; a stopped training goes on from there
 [ -s $N/net.pt ] || {
+  export BATCH=${BATCH:-4096} KEEP=${KEEP:-$N/keep.pt}
   $NET -u $C/network.py $N/numbering.npz $N/net.part ${EPOCHS:-32} tatoeba=$X:tatoeba:400000 wiki=$X:wiki:700000 cc=$X:cc:600000 novels=$X:novels:400000 newcc=$X:newcc:400000 newwiki=$X:newwiki:300000 \
     words=$W:words:400000 names=$W:names:200000:0 real=$W:real:300000:0 han=$W:han:150000:0 -- $DEV
-  mv $N/net.part $N/net.pt
+  mv $N/net.part $N/net.pt; rm -f "$KEEP"
 }
 
 # the table
