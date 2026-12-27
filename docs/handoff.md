@@ -187,12 +187,14 @@ Chromium の区切りと同じかどうかと、読みが何字違うかを測�
 - `review5.json` の `at` は [ファイル, 行, 文字] で、`build/clean6/` の場所を指す。
 - フォントは、まだこの版で作り直していない。
 
-## 最終試験（2026-12-27、作成中）
+## 最終試験（2026-12-27、人の確認済み）
 
 会話・ウェブ・Wikipedia・ニュース・小説から 300 文ずつ、学習にも今までの試験にも使っていない 1,500 文。人が正解を確かめる。
 
 - **使い方の決まり：既定のフォントを替えるかどうかを決めるときだけ使う。** 設定や版を選ぶ普段の比較には、今までの試験を使う。学習にも、怪しい読みを探す手がかりにも使わない。差が誤差の幅を超えたときだけ「良くなった」と書く。
-- 手順：`design/final_pick.py`（文を選ぶ）→ `final_read.py`（Mecari・Sudachi・UniDic で読む）→ `final_compare.py`（食い違いを探す）→ `final_gold.py`（正解と確認ページのデータ）→ `design/final/index.html`（確認ページ）→ `final_score.py`（採点と誤差の幅）。
+- 手順：`design/final_pick.py`（文を選ぶ）→ `final_read.py`（Mecari・Sudachi・UniDic で読む）→ `final_compare.py`（食い違いを探す）→ `final_gold.py`（正解と確認ページのデータ）→ `design/final/index.html`（確認ページ）→ `final_answers.py`（答えを正解に反映）→ `final_score.py`（採点と誤差の幅）。
 - 食い違った 668 語は Claude が文を読んで決めた。迷った 43 語は人に聞く。一致した語からも 150 語をくじ引きで選んで、人に確かめてもらう。
 - 確認ページのスラッグは `4cc021f4-edfc-442c-a230-f53df5021e78`、答えは `review/answers`（`v`：`fix`・`any`・`unsure`・`no`・`seen`）。
 - 文と正解は公開しない。非公開のデータのリポジトリの `test/final/` に置く。
+- 1 回目の採点（design-stateful.md の 63）：既定のネット版を替える理由はなかった。採点には `gold-checked.json` を使う。
+- 確認の答え：迷った 43 語のうち 41 語に答えがあり、「わからない」の 2 語は外した。直した読みは 7 組すべて、抜き出しは 6 組のうち 5 組を見てもらい、「違う」は 0。
