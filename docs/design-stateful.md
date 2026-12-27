@@ -788,6 +788,11 @@ Tatoeba と違う種類の文では、今の数字より悪くなると見るべ
 - **どれも分かれたままだった。** 送り仮名の読み分けは、Chromium ではフォントとページの指定だけでは解けない。
 - **追記（2026-12-27、`run_join2.js`、Chromium 158）**：SVG の文字、MathML、canvas の設定、`text-transform`、`text-autospace`、`text-spacing-trim` なども効かなかった。
   つながったのは、漢字と仮名の**両方**を私用領域の文字に置き換えたときだけ（片方だけでは分かれる）。文そのものが変わり、検索・コピー・読み上げ・折り返しが壊れる見込みなので使わない。
+- **追記（2026-12-27、Chromium の main のソースと検索で調べた）**：
+  - 分けているのは `third_party/blink/renderer/platform/fonts/script_run_iterator.cc`。文字の Unicode の書記体系だけを見て、漢字（Han）とかな（Hiragana。カタカナも同じに寄せる）を必ず別のまとまりにする。CSS、`lang`、フォントを見る所は無い。つながるのは、どの書記体系にも属さない文字（句読点など）だけ。だから、文字を変えずに避ける方法は無いと考えてよい。
+  - Firefox も同じ作り（`gfxScriptItemizer.cpp`）。Mac と iPhone の Safari の実物は分けない（測ったこと 64）。Furifont は「WebKit でも分かれる」と書いているが、試したのは Playwright の WebKit。
+  - ページ側の方法で、文を変えないものがある：漢字を `span` で囲み、`font-feature-settings: "salt" 番号` で読みを選ぶ（GSUB の型 3）。Furifont がブックマークレットとユーザースクリプトで使っている（同 `docs/design.md` の Salt、Okurigana pairs）。IVS と違ってコピーした文に何も残らない。このフォントではまだ試していない。
+  - ほかの組版ライブラリには、日本語のとき漢字とかなを 1 つにまとめる変更を入れた例がある（PinataLabs/Typography の issue 204、PR 249。検索結果の要約で読んだだけ）。Chromium への同じ要望は、検索では見つからなかった。
 - 字形選択子は漢字の側に付いて渡されるので（先行例の Furifont もこの方式）、文に印を挿して読みを指定する方法は使える見込みがある。このフォントではまだ試していない。
 
 ### 26. フィジビリティ：文に読みの印を挿す 2 段構え
