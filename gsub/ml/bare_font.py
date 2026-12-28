@@ -1,4 +1,4 @@
-"""A font in which no kanji has ruby yet, with a glyph for every reading the table can give. ../rnn/correct.py then puts the table in.
+"""A font in which no kanji has ruby yet, with a glyph for every reading the table can give. ../rule-ml/correct.py then puts the table in.
 
 usage: bare_font.py base.ttf table.json numbers.json out.ttf        (numbers.json: as for make_font.py)
 Of the lookups of make_font.py only these are here: EXPAND, SPREAD (the ruby of a whole word) and PAIR (two kanji: both with ruby or none).

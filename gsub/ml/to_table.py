@@ -6,11 +6,11 @@ The scores of several networks are averaged. That is the same as one network wit
 has to know how many there are.
 
 A network turns each side of a kanji into numbers, and adds the two. The two sides cannot be scored apart, so a context is judged together with
-the OTHERS contexts that most often stand on the other side. The rest is as in ../rnn/table.py: a context is kept if it says enough more than a
+the OTHERS contexts that most often stand on the other side. The rest is as in ../rule-ml/table.py: a context is kept if it says enough more than a
 shorter one, and contexts that lead to the same readings share a state. The table sees two characters on each side; the places beyond them
 count as unknown characters.
 
-out.pkl is that of ../rnn/table.py without answers, and with "said": how sure the network is of its best reading for each pair of states
+out.pkl is that of ../rule-ml/table.py without answers, and with "said": how sure the network is of its best reading for each pair of states
 (rows of kanji, left, right, slot of the reading; the chance; how many places are expected). finish.py makes the answers from it."""
 
 import os
@@ -24,14 +24,14 @@ import numpy as np
 import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE + "/../rnn", HERE + "/../common"]
+sys.path[:0] = [HERE + "/../rule-ml", HERE + "/../common"]
 import table as T
 from forked import forked
 from train import W, load
 
 GROUPS, OTHERS = 64, 12
 T.MAXS = 120  # states of a side
-ROW = 1.0  # what a context must bring, as in ../rnn/table.py
+ROW = 1.0  # what a context must bring, as in ../rule-ml/table.py
 SURE, FAIR = 0.75, 0.5  # contexts share a state if the network is alike in: reading, and sure, fairly sure or not sure of it
 
 

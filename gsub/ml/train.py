@@ -1,4 +1,4 @@
-"""Trains one of the two networks whose answers become the table of the network-only font.
+"""Trains one of the two networks whose answers become the table of the machine-learning font.
 
 usage: train.py folder count|transformer out.pt [epochs]        (folder: made by make_table.sh)
 

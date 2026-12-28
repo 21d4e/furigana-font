@@ -1,16 +1,16 @@
 #!/bin/sh
-# Makes the table of corrections for a font of gsub/rule/build_font.sh.  usage: sh gsub/rnn/make_table.sh [font.ttf] [out.json]
-# font.ttf: build/furigana.ttf; out.json: build/corrections.json. Inputs: those of the font, and the four files of gsub/rnn/README.md.
-# About 3 hours and 7 GB of memory. Every step keeps its result in build/net/; a step whose result is there is not done again. To start anew
+# Makes the table of corrections for a font of gsub/rule/build_font.sh.  usage: sh gsub/rule-ml/make_table.sh [font.ttf] [out.json]
+# font.ttf: build/furigana.ttf; out.json: build/corrections.json. Inputs: those of the font, and the four files of gsub/rule-ml/README.md.
+# About 3 hours and 7 GB of memory. Every step keeps its result in build/rule-ml/; a step whose result is there is not done again. To start anew
 # (new texts, new font), empty that folder. Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
 set -e
 cd "$(dirname "$0")/../.."
 FONT=${1:-build/furigana.ttf}; OUT=${2:-build/corrections.json}
 export PROCS=${PROCS-2} PYTHONHASHSEED=0
-PY=.venv/bin/python; NET=${PY_NET:-$PY}; C=gsub/rnn; T=build/taught; N=build/net; H=$N/held-out
+PY=.venv/bin/python; NET=${PY_NET:-$PY}; C=gsub/rule-ml; T=build/taught; N=build/rule-ml; H=$N/held-out
 for f in "$FONT" $T/labelled.jsonl $T/wikipedia.jsonl $T/cc.jsonl $T/novel-taught.jsonl build/words-all.jsonl build/names-all.jsonl build/jmnedict.jsonl build/sudachi.jsonl \
          build/new-cc.jsonl build/new-wikipedia.jsonl build/number_table.json build/SawarabiMincho-Regular.ttf; do
-  [ -s "$f" ] || { echo "missing: $f (see gsub/rnn/README.md)" >&2; exit 1; }
+  [ -s "$f" ] || { echo "missing: $f (see gsub/rule-ml/README.md)" >&2; exit 1; }
 done
 $NET -c "import torch" || { echo "PyTorch is missing: uv pip install --python .venv/bin/python torch" >&2; exit 1; }
 mkdir -p $H

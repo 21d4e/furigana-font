@@ -1,15 +1,15 @@
 #!/bin/sh
-# Makes the table of the network-only font.  usage: sh gsub/net-only/make_table.sh [out.json]        (default: build/readings.json)
-# Inputs: gsub/net-only/README.md. About 1.25 hours on four processor cores and 8 GB of memory, most of it for the training. Every step keeps its result in
-# build/net-only/; a step whose result is there is not done again. To start anew, empty that folder. Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
+# Makes the table of the machine-learning font.  usage: sh gsub/ml/make_table.sh [out.json]        (default: build/readings.json)
+# Inputs: gsub/ml/README.md. About 1.25 hours on four processor cores and 8 GB of memory, most of it for the training. Every step keeps its result in
+# build/ml/; a step whose result is there is not done again. To start anew, empty that folder. Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
 set -e
 cd "$(dirname "$0")/../.."
 OUT=${1:-build/readings.json}
 export PROCS=${PROCS-2} PYTHONHASHSEED=0 ALONE=1
-PY=.venv/bin/python; NET=${PY_NET:-$PY}; C=gsub/rnn; T=build/taught; N=build/net-only; BASE=build/SawarabiMincho-Regular.ttf
+PY=.venv/bin/python; NET=${PY_NET:-$PY}; C=gsub/rule-ml; T=build/taught; N=build/ml; BASE=build/SawarabiMincho-Regular.ttf
 for f in $BASE $T/labelled.jsonl $T/wikipedia.jsonl $T/cc.jsonl $T/novel-taught.jsonl build/words-all.jsonl build/names-all.jsonl build/jmnedict.jsonl build/sudachi.jsonl \
          build/new-cc.jsonl build/new-wikipedia.jsonl; do
-  [ -s "$f" ] || { echo "missing: $f (see gsub/net-only/README.md)" >&2; exit 1; }
+  [ -s "$f" ] || { echo "missing: $f (see gsub/ml/README.md)" >&2; exit 1; }
 done
 $NET -c "import torch" || { echo "PyTorch is missing: uv pip install --python .venv/bin/python torch" >&2; exit 1; }
 mkdir -p $N
@@ -26,7 +26,7 @@ mkdir -p $N
 [ -s $N/dev.npz ] || $PY $C/places.py $BASE $N/numbering.npz $N/dev.npz cc=build/new-cc.jsonl:60000 wiki=build/new-wikipedia.jsonl:53500 tatoeba=$T/labelled.jsonl:130000:135000
 
 # the two networks. *.pt.keep: the state after every epoch; a stopped training goes on from there
-X=$N/texts.npz; W=$N/words.npz; O=gsub/net-only
+X=$N/texts.npz; W=$N/words.npz; O=gsub/ml
 for k in count transformer; do [ -s $N/$k.pt ] || $NET -u $O/train.py $N $k $N/$k.pt; done
 
 # the table, from the mean of their scores

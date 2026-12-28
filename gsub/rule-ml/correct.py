@@ -11,7 +11,7 @@ New lookups, in the order they run:
              that is written first, and another over it if there is more text. A cell starts as state 0, so state 0 is not written.
   ANSWER     after all rules, SPREAD and PAIR too: the kanji with this reading before these two states -> with another reading
   PAIR       once more, as an answer may have taken the ruby from one of two kanji
-In a font without rules (../net-only) SPREAD and PAIR only run after ANSWER. In a font with rules SPREAD does not run again: the table hardly
+In a font without rules (../ml) SPREAD and PAIR only run after ANSWER. In a font with rules SPREAD does not run again: the table hardly
 ever gives the reading of a whole word there (once in 900,000 kanji a part of one was left without the rest).
 Lookups run in the order of their numbers, so SIDE goes in front, and all other numbers move up.
 """

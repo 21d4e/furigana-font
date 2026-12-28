@@ -1,12 +1,12 @@
-"""The finished table of the network-only font: the answers, from what the network says and from counting in the texts.
+"""The finished table of the machine-learning font: the answers, from what the network says and from counting in the texts.
 
 usage: finish.py table.pkl counts.npz out.json running=places.npz:name ... [test-name=places.npz:name ...]
-table.pkl: made by to_table.py; counts.npz: by ../rnn/answers.py count. "running": plain sentences, to find the state each kanji is in most often
+table.pkl: made by to_table.py; counts.npz: by ../rule-ml/answers.py count. "running": plain sentences, to find the state each kanji is in most often
 
 A pair of states met T times, N times with reading j, to which the network gives the chance p: shown if (N + PRIOR p) / (T + PRIOR) > SHOW.
 A pair never met: shown if p > LONE. Every left state has a default, a reading or no ruby, and only pairs that differ from it are written.
 Pairs expected fewer than CARE times get the default whatever the network says: that keeps the table small.
-out.json is that of ../rnn/answers.py, but right state -1 stands for all others (the default), and an answer may be to show no ruby."""
+out.json is that of ../rule-ml/answers.py, but right state -1 stands for all others (the default), and an answer may be to show no ruby."""
 
 
 import os
@@ -15,7 +15,7 @@ import sys
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE + "/../rnn", HERE + "/../common"]
+sys.path[:0] = [HERE + "/../rule-ml", HERE + "/../common"]
 import answers as A
 import numpy as np
 
