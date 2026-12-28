@@ -8,24 +8,24 @@ There are three fonts, kept apart:
 
 | | Rules font | Network font | Network-only font |
 | --- | --- | --- | --- |
-| Folder | [rule/](rule/README.md) | [rnn/](rnn/README.md) | [rnn-only/](rnn-only/README.md) |
-| How readings are chosen | About 630,000 rules | The same rules, then a table of corrections worked out with a neural network (an RNN) | Only a table worked out with a neural network |
+| Folder | [rule/](rule/README.md) | [rnn/](rnn/README.md) | [net-only/](net-only/README.md) |
+| How readings are chosen | About 630,000 rules | The same rules, then a table of corrections worked out with a neural network (an RNN) | Only a table worked out with two small neural networks |
 | Good for | The simplest to build and to understand | **The best readings; use this one if in doubt** | Speed, and few wrong rubies; more kanji stay without ruby |
-| Made by | `rule/build_font.sh` | `rnn/build_font.sh`, from a rules font and the table | `rnn-only/build_font.sh`, from its table |
-| File | `build/furigana.ttf` | `build/furigana-corrected.ttf` | `build/furigana-rnn-only.ttf` |
-| Glyphs (the limit is 65,535) | 60,527 | 60,637 | 39,534 |
-| Kanji with readings | 3,277 | 3,277 | 3,273 |
-| WOFF2 | 5.04 MB | 5.87 MB | 5.72 MB |
+| Made by | `rule/build_font.sh` | `rnn/build_font.sh`, from a rules font and the table | `net-only/build_font.sh`, from its table |
+| File | `build/furigana.ttf` | `build/furigana-corrected.ttf` | `build/furigana-net-only.ttf` |
+| Glyphs (the limit is 65,535) | 60,527 | 60,637 | 43,540 |
+| Kanji with readings | 3,277 | 3,277 | 3,275 |
+| WOFF2 | 5.04 MB | 5.87 MB | 5.34 MB |
 | Time to lay out text | 1 | about 1.17 | about 0.4 |
 
-The folders `rnn/` and `rnn-only/` are named after the network that makes their tables. **The RNN runs on your computer, never in a font.** The network font contains the rules too: to build it you need a rules font first. When text is shown, no font needs another. The [introduction page](https://21d4e.github.io/furigana-font/) describes the network font.
+The folders `rnn/` and `net-only/` are named after the networks that make their tables: an RNN for the network font, two others for the network-only font. **They run on your computer, never in a font.** The network font contains the rules too: to build it you need a rules font first. When text is shown, no font needs another. The [introduction page](https://21d4e.github.io/furigana-font/) describes the network font.
 
 ## How it works
 
 1. **On your computer:** Mecari ([analyzer/](../analyzer/README.md)) reads about 480,000 sentences. From its readings, rules of the form "this kanji between these characters → this reading" are learned. A rule sees at most three characters on each side, four in all. Rules expected to be right less than 75% of the time show no ruby.
 2. **In the font:** every kanji has one glyph per reading. Ten GSUB lookups choose between them: four carry numbers to the counters after them (3本 さんぼん), two hold the rules, and four place the ruby.
 3. **Network font:** a neural network, which runs only while the font is made, learns where the rules err. What it learned becomes a table in the font, looked up by four more lookups.
-4. **Network-only font:** the network learns to read without the rules. The font has its table, but no rules and no steps for numbers.
+4. **Network-only font:** another network learns to read without the rules. The font has its table, but no rules and no steps for numbers.
 
 Details and diagrams: [docs/gsub-architecture.md](../docs/gsub-architecture.md) (in Japanese).
 
@@ -35,10 +35,10 @@ Web pages with readings by people (KWDLC), share of the words that contain kanji
 
 | | Rules font | Network font | Network-only font |
 | --- | ---: | ---: | ---: |
-| The browser hands over whole lines (Safari) | 1.9 / 1.4% | 1.7 / 1.1% | 1.0 / 4.5% |
-| Chromium, which hands over kanji and kana separately | 2.6 / 6.7% | 2.3 / 6.8% | 1.6 / 10.7% |
+| The browser hands over whole lines (Safari) | 1.9 / 1.4% | 1.7 / 1.1% | 1.2 / 2.5% |
+| Chromium, which hands over kanji and kana separately | 2.6 / 6.7% | 2.3 / 6.8% | 1.6 / 9.7% |
 
-The corrections of the network font hide a few more rubies in short, conversational sentences. The network-only font reads 78% of common words right when they stand alone, the others 98%.
+The corrections of the network font hide a few more rubies in short, conversational sentences. The network-only font reads 86% of common words right when they stand alone, the others 98%.
 
 Optional, for Chromium only: [helper/](helper/README.md), a bookmarklet or userscript that looks at the kana around a kanji and tells the font which reading to show. With it the network font shows 1.9 / 1.8% on the same pages. The fonts work without it.
 
@@ -68,7 +68,7 @@ sh gsub/rnn/build_font.sh
 
 This writes `build/furigana-corrected.ttf` and `.woff2`.
 
-The network-only font needs no rules font: [rnn-only/README.md](rnn-only/README.md).
+The network-only font needs no rules font: [net-only/README.md](net-only/README.md).
 
 ## Checking the font
 
@@ -90,7 +90,7 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 | --- | --- |
 | [rule/](rule/README.md) | The rules font: text with readings → rules → font |
 | [rnn/](rnn/README.md) | The network font: the network, its table, and the table → font |
-| [rnn-only/](rnn-only/README.md) | The network-only font. It uses the programs of `rnn/` |
+| [net-only/](net-only/README.md) | The network-only font: its network, its table, and the table → font. It uses some programs of `rnn/` |
 | `common/` | Used by all: `rules.py` (what a rule is), `views.py` (how browsers cut a line), `kana.py` (spelling of long vowels), `forked.py` (parallel work), `ruby_layout.py` (the last step of every font: ruby as glyphs of its own; long ruby leans over its neighbours. The numbers are in [ruby/](../ruby/README.md)) |
 | [data/](data/README.md) | Makes the inputs: sentences, dictionary words, names |
 | `data/review/` | Doubtful readings of the teacher and what a person decided about them |

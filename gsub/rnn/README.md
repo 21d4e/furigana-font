@@ -4,7 +4,7 @@ The [rules font](../rule/README.md) plus a table of corrections. **No RNN runs i
 
 The rules read each kanji from at most four characters around it, and the first rule that fits decides alone. A small neural network, trained on the places where the rules go wrong, sees four characters on each side. What it learned is written down as a table, and the table goes into the font.
 
-The programs here also make the table of the [network-only font](../rnn-only/README.md), which does do without the rules.
+The [network-only font](../net-only/README.md) does do without the rules. It has a network of its own, but uses `numbering.py`, `places.py`, `correct.py` and parts of `table.py` and `answers.py` from here.
 
 ## How it works
 

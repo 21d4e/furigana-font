@@ -19,7 +19,7 @@ d = json.load(open(corrections, encoding="utf-8"))
 (one, _, have), two = reader(before), reader(after)[0]
 answers = {c: {(r, a, b): to for r, a, b, to in t["answers"]} for c, t in d["table"].items()}
 
-alone = all(r == BARE for rs in answers.values() for r, _, _ in rs)  # the font of ../rnn-only, without rules
+alone = all(r == BARE for rs in answers.values() for r, _, _ in rs)  # the font of ../net-only, without rules
 
 
 def state(c, k, near):
@@ -38,7 +38,12 @@ def state(c, k, near):
 
 
 def model(text, rules):
-    out = [answers[c].get((r, state(c, 0, text[:i][::-1]), state(c, 1, text[i + 1 :])), r) if r and c in answers else r for i, (c, r) in enumerate(zip(text, rules))]
+    out = []
+    for i, (c, r) in enumerate(zip(text, rules)):
+        if r and c in answers:
+            a, b = state(c, 0, text[:i][::-1]), state(c, 1, text[i + 1 :])
+            r = answers[c].get((r, a, b), answers[c].get((r, a, -1), r))  # -1: the default of the left state
+        out.append(r)
     i = 0
     while alone and i < len(out):  # SPREAD: the ruby of a whole word lies over all its kanji, or it goes
         n = int(out[i].split("/")[1]) if out[i] and "/" in out[i] else 1
