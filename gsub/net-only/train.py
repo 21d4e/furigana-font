@@ -1,8 +1,12 @@
-"""Trains the network whose answers become the table of the network-only font.  usage: train.py folder out.pt [epochs]        (folder: made by make_table.sh)
+"""Trains one of the two networks whose answers become the table of the network-only font.
 
-Every character within W places of a kanji adds its weights to K hidden numbers, one set of weights for each place. Sums below 0 become 0,
-and the score of a reading is a weighted sum of the rest. (The idea of adding by counting is from "A font can run code" by Arman Khan; here
-nothing is added in the font: to_table.py writes the answers down.)
+usage: train.py folder count|transformer out.pt [epochs]        (folder: made by make_table.sh)
+
+Both turn each side of a kanji, W characters, into K numbers. The two sides are added, sums below 0 become 0, and the score of a reading is a
+weighted sum of the rest. They differ in where the numbers of a side come from:
+  count        every character adds its own weights, one set for each place. (The idea of adding by counting is from "A font can run code" by
+               Arman Khan; here nothing is added in the font: to_table.py writes the answers down.)
+  transformer  a small Transformer reads the kanji and the characters of that side
 
 After every epoch the state is kept in out.pt.keep, and a stopped training goes on from there. Printed: wrong / bare, averaged over three
 texts, each whole and cut as Chromium cuts, if a reading is shown when the network is surer than each threshold."""
@@ -16,7 +20,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-W, K, RATE, BATCH = 4, 128, 0.01, 4096
+W, K, BATCH = 4, 128, 4096
+EMB, SIZE, HEADS = 64, 128, 4  # of the Transformer: numbers for a character, inside, and heads
 UNKNOWN = 1
 CUTS = (0.6, 0.67, 0.75, 0.82, 0.88)
 # places to learn from in an epoch; minus: only from whole lines, for names are never cut
@@ -25,19 +30,69 @@ SETS = {"texts": {"tatoeba": 400000, "wiki": 700000, "cc": 600000, "novels": 400
 
 
 class Net(nn.Module):
+    """side(k, own, near) -> K numbers for side k (0 left, 1 right) of the kanji own; near: the W characters there, nearest first"""
+
     def __init__(self, cand):
         super().__init__()
         pairs = int(cand.max()) + 1  # a kanji with one of its readings
         self.register_buffer("cand", cand, persistent=False)
-        self.near = nn.Parameter(torch.randn(2 * W, len(cand), K) * 0.05)  # places from the far left to the far right
         self.out, self.bias = nn.Embedding(pairs, K), nn.Embedding(pairs, 1)
         nn.init.normal_(self.out.weight, 0, 0.1)
 
     def forward(self, win):
-        c = self.cand[win[:, W]]
-        q, at = c.clamp(min=0), torch.cat([win[:, :W], win[:, W + 1 :]], 1)
-        h = F.relu(sum(F.embedding(at[:, j], self.near[j]) for j in range(2 * W)))
+        own, c = win[:, W], self.cand[win[:, W]]
+        q = c.clamp(min=0)
+        h = F.relu(self.side(0, own, win[:, :W].flip(1)) + self.side(1, own, win[:, W + 1 :]))
         return ((self.out(q) @ h[:, :, None])[..., 0] + self.bias(q)[..., 0]).masked_fill(c < 0, -1e9)
+
+
+class Count(Net):
+    RATE, SIDE_RATE, WARM = 0.01, None, 0
+
+    def __init__(self, cand):
+        super().__init__(cand)
+        self.near = nn.Parameter(torch.randn(2, W, len(cand), K) * 0.05)
+
+    def side(self, k, own, near):
+        return sum(F.embedding(near[:, j], self.near[k, j]) for j in range(W))
+
+
+class Side(nn.Module):
+    """one layer of a Transformer; only the kanji asks, and only its place is read out"""
+
+    def __init__(self):
+        super().__init__()
+        self.up, self.at = nn.Linear(EMB, SIZE), nn.Parameter(torch.randn(W + 1, SIZE) * 0.02)
+        self.n1, self.qkv, self.o = nn.LayerNorm(SIZE), nn.Linear(SIZE, 3 * SIZE), nn.Linear(SIZE, SIZE)
+        self.n2, self.a, self.b = nn.LayerNorm(SIZE), nn.Linear(SIZE, 2 * SIZE), nn.Linear(2 * SIZE, SIZE)
+        self.norm, self.out = nn.LayerNorm(SIZE), nn.Linear(SIZE, K)
+
+    def forward(self, x):  # the kanji first, then its neighbours
+        x = self.up(x) + self.at
+        q, k, v = self.qkv(self.n1(x)).view(len(x), W + 1, 3, HEADS, SIZE // HEADS).permute(2, 0, 3, 1, 4)
+        x = x[:, 0] + self.o(F.scaled_dot_product_attention(q[:, :, :1], k, v).reshape(len(x), SIZE))
+        return self.out(self.norm(x + self.b(F.gelu(self.a(self.n2(x))))))
+
+
+class Transformer(Net):
+    RATE, SIDE_RATE, WARM = 0.006, 0.002, 0.02  # the sides learn slower; the rates rise over the first part WARM of the training
+
+    def __init__(self, cand):
+        super().__init__(cand)
+        self.emb, self.sides = nn.Embedding(len(cand), EMB), nn.ModuleList(Side() for _ in range(2))
+
+    def side(self, k, own, near):
+        return self.sides[k](self.emb(torch.cat([own[:, None], near], 1)))
+
+
+KINDS = {"count": Count, "transformer": Transformer}
+
+
+def load(path, cand):
+    d = torch.load(path, weights_only=True)
+    net = KINDS[d["kind"]](cand)
+    net.load_state_dict(d["net"])
+    return net.eval()
 
 
 def test(net, dev):
@@ -52,12 +107,12 @@ def test(net, dev):
     return ", ".join(f"{c}: {a:.2%} / {b:.2%}" for c, (a, b) in zip(CUTS, out / 2 / len(dev)))
 
 
-def main(folder, out, epochs=16):
+def main(folder, kind, out, epochs=16):
     epochs, rng = int(epochs), np.random.default_rng(0)
     torch.set_num_threads(int(os.environ.get("THREADS", 4)))
     torch.manual_seed(0)
     cand = torch.from_numpy(np.load(folder + "/numbering.npz")["cand"]).long()
-    net, parts = Net(cand), []
+    net, parts = KINDS[kind](cand), []
     for file, sets in SETS.items():
         f = np.load(f"{folder}/{file}.npz")
         for name, many in sets.items():
@@ -70,12 +125,15 @@ def main(folder, out, epochs=16):
     dev = [(torch.from_numpy(f[n + ".win"]), f[n + ".y"], f[n + ".view"]) for n in ("cc", "wiki", "tatoeba")]
     size = sum(p[0] for p in parts)
     steps = epochs * (size // BATCH)
-    opt = torch.optim.Adam(net.parameters(), lr=RATE)
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: 1 - 0.95 * min(1, k / steps))
+    slow = [p for n, p in net.named_parameters() if n.startswith("sides.")]
+    rest = [p for n, p in net.named_parameters() if not n.startswith("sides.")]
+    opt = torch.optim.Adam([{"params": rest, "lr": net.RATE}] + [{"params": slow, "lr": net.SIDE_RATE}] * bool(slow))
+    warm = max(1, net.WARM * steps)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: min(1, (k + 1) / warm) * (1 - 0.95 * min(1, k / steps)))
     keep, first = out + ".keep", 0
     if os.path.exists(keep):
         d = torch.load(keep, weights_only=True)
-        assert d["epochs"] == epochs, f"{keep} is of a training of {d['epochs']} epochs"
+        assert (d["kind"], d["epochs"]) == (kind, epochs), f"{keep} is of another training: {d['kind']}, {d['epochs']} epochs"
         for part, state in zip((net, opt, sched), d["state"]):
             part.load_state_dict(state)
         torch.set_rng_state(d["rng"])
@@ -100,10 +158,10 @@ def main(folder, out, epochs=16):
             opt.step()
             sched.step()
             run += float(loss.detach())
-        print(f"epoch {e + 1}: {time.time() - t0:.0f}s, loss {run / (size // BATCH):.4f}; {test(net, dev)}", flush=True)
-        torch.save({"epochs": epochs, "epoch": e + 1, "rng": torch.get_rng_state(), "state": [x.state_dict() for x in (net, opt, sched)]}, keep + ".part")
+        print(f"{kind}, epoch {e + 1}: {time.time() - t0:.0f}s, loss {run / (size // BATCH):.4f}; {test(net, dev)}", flush=True)
+        torch.save({"kind": kind, "epochs": epochs, "epoch": e + 1, "rng": torch.get_rng_state(), "state": [x.state_dict() for x in (net, opt, sched)]}, keep + ".part")
         os.replace(keep + ".part", keep)
-    torch.save(net.state_dict(), out)
+    torch.save({"kind": kind, "net": net.state_dict()}, out)
     os.remove(keep)
 
 

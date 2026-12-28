@@ -1,8 +1,11 @@
-"""The network of train.py as tables a font can hold: for each kanji, what stands on its left -> a state, what stands on its right -> a state.
+"""The networks of train.py as tables a font can hold: for each kanji, what stands on its left -> a state, what stands on its right -> a state.
 
-usage: to_table.py numbering.npz net.pt out.pkl places.npz:name ...
+usage: to_table.py numbering.npz net.pt[,net.pt ...] out.pkl places.npz:name ...
 
-What stands on one side of a kanji adds K numbers to the sums. The two sides cannot be scored apart, so a context is judged together with
+The scores of several networks are averaged. That is the same as one network with the numbers of all of them side by side, so nothing below
+has to know how many there are.
+
+A network turns each side of a kanji into numbers, and adds the two. The two sides cannot be scored apart, so a context is judged together with
 the OTHERS contexts that most often stand on the other side. The rest is as in ../rnn/table.py: a context is kept if it says enough more than a
 shorter one, and contexts that lead to the same readings share a state. The table sees two characters on each side; the places beyond them
 count as unknown characters.
@@ -24,8 +27,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE + "/../rnn", HERE + "/../common"]
 import table as T
 from forked import forked
+from train import W, load
 
-W, GROUPS, OTHERS = 4, 64, 12
+GROUPS, OTHERS = 64, 12
 T.MAXS = 120  # states of a side
 ROW = 1.0  # what a context must bring, as in ../rnn/table.py
 SURE, FAIR = 0.75, 0.5  # contexts share a state if the network is alike in: reading, and sure, fairly sure or not sure of it
@@ -39,20 +43,27 @@ def side_rows(wins, k):
     return np.stack([key >> 32, key >> 16 & 65535, key & 65535], 1).astype(np.int32), n
 
 
-def vectors(E, k, a, b):
-    """what two characters of side k add; E: weights by place, from the far left to the far right"""
-    x1, x2, x3, x4 = (E[W - 1], E[W - 2], E[W - 3], E[W - 4]) if k == 0 else (E[W], E[W + 1], E[W + 2], E[W + 3])
-    far = (b > 0).astype(int)  # beyond the second character: unknown, or nothing there
-    return x1[a] + x2[b] + x3[far] + x4[far]
+def vectors(nets, k, own, a, b):
+    """the numbers of side k of each kanji own, if a stands next to it and b beyond a"""
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(own), 16384):
+            x, y, z = (torch.from_numpy(np.asarray(v[i : i + 16384], np.int64)) for v in (own, a, b))
+            far = (z > 0).long()  # beyond the second character: unknown, or nothing there
+            near = torch.stack([y, z, far, far], 1)
+            out.append(torch.cat([net.side(k, x, near) for net in nets], 1).numpy())
+    return np.concatenate(out)
 
 
-def group(E, k, seen):
-    """character -> group, by what it adds in the two nearest places; 0 (nothing there) and 1 (unknown) stay alone"""
-    x = np.concatenate([E[W - 1], E[W - 2]] if k == 0 else [E[W], E[W + 1]], 1)
-    w = np.sqrt(seen.astype(np.float64))
+def group(nets, k, seen, common):
+    """character -> group, by the numbers it gives as the nearest and as the next character, beside common kanji (the mean);
+    0 (nothing there) and 1 (unknown) stay alone"""
     use = np.flatnonzero(seen > 0)
     use = use[use > 1]
-    x, w, rng = x[use], w[use], np.random.default_rng(0)
+    x, one = 0, np.ones(len(use), np.int64)
+    for q in common:
+        x = x + np.concatenate([vectors(nets, k, one * q, use, one), vectors(nets, k, one * q, one, use)], 1) / len(common)
+    w, rng = np.sqrt(seen[use].astype(np.float64)), np.random.default_rng(0)
     c = x[rng.choice(len(x), GROUPS, False, w / w.sum())]
     for _ in range(25):
         d = (x**2).sum(1)[:, None] + (c**2).sum(1)[None] - 2 * x @ c.T
@@ -73,7 +84,7 @@ def log_chance(M, bias, V, O):
 
 
 def keep_rows(M, bias, rows, n, V, O, share, g):
-    """contexts of one kanji on one side -> [(level, context)], what they add, how often each speaks"""
+    """contexts of one kanji on one side -> [(level, context)], their numbers, how often each speaks"""
     w = np.sqrt(n.astype(np.float32))
     p = np.exp(log_chance(M, bias, V, O)) * share[None, :, None] * w[:, None, None]
     p = p.reshape(len(rows), -1)
@@ -102,12 +113,13 @@ def keep_rows(M, bias, rows, n, V, O, share, g):
     return ctx, np.concatenate(vec).astype(np.float32), np.concatenate(often).astype(np.float32)
 
 
-def main(numbering, model, out, *specs):
+def main(numbering, models, out, *specs):
     t0, z = time.time(), np.load(numbering)
-    torch.set_num_threads(1)
+    torch.set_num_threads(int(os.environ.get("THREADS", 4)))
     cand, kana = z["cand"], [str(x)[1:] for x in z["kana"]]
-    d = torch.load(model, weights_only=True)
-    E, M, bias = d["near"].numpy(), d["out.weight"].numpy(), d["bias.weight"].numpy()[:, 0]
+    nets = [load(p, torch.from_numpy(cand).long()) for p in models.split(",")]
+    M = np.concatenate([n.out.weight.detach().numpy() for n in nets], 1) / len(nets)
+    bias = sum(n.bias.weight.detach().numpy()[:, 0] for n in nets) / len(nets)
     wins = []
     for s in specs:
         path, name = s.rsplit(":", 1)
@@ -116,7 +128,9 @@ def main(numbering, model, out, *specs):
     sides = [side_rows(wins, k) for k in (0, 1)]
     del wins
     count = lambda x, n: np.bincount(x, n, minlength=len(cand))  # noqa: E731
-    groups = [group(E, k, count(r[:, 1], n) + count(r[:, 2], n)) for k, (r, n) in enumerate(sides)]
+    common = np.argsort(-count(sides[0][0][:, 0], sides[0][1]))[:24]
+    groups = [group(nets, k, count(r[:, 1], n) + count(r[:, 2], n), common) for k, (r, n) in enumerate(sides)]
+    torch.set_num_threads(1)  # for the forked processes
     at = [dict(zip(*(x.tolist() for x in np.unique(r[:, 0], return_index=True)))) for r, _ in sides]
     end = [dict(zip(a, [*list(a.values())[1:], len(r)])) for a, (r, _) in zip(at, sides)]
     order = sorted(set(at[0]) & set(at[1]), key=lambda k: -(end[0][k] - at[0][k]) * (end[1][k] - at[1][k]))
@@ -128,7 +142,7 @@ def main(numbering, model, out, *specs):
         rows, n, V = [], [], []
         for s, (r, c) in enumerate(sides):
             x = slice(at[s][k], end[s][k])
-            rows.append(r[x]), n.append(c[x]), V.append(vectors(E, s, r[x][:, 1], r[x][:, 2]))
+            rows.append(r[x]), n.append(c[x]), V.append(vectors(nets, s, *r[x].T))
         kept = []
         for s in (0, 1):
             o = np.argsort(-n[1 - s], kind="stable")[:OTHERS]

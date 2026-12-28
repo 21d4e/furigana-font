@@ -1,6 +1,6 @@
 #!/bin/sh
 # Makes the table of the network-only font.  usage: sh gsub/net-only/make_table.sh [out.json]        (default: build/readings.json)
-# Inputs: gsub/net-only/README.md. About 1.5 hours and 8 GB of memory, most of it for the training. Every step keeps its result in
+# Inputs: gsub/net-only/README.md. About 2.5 hours and 8 GB of memory, most of it for the training. Every step keeps its result in
 # build/net-only/; a step whose result is there is not done again. To start anew, empty that folder. Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
 set -e
 cd "$(dirname "$0")/../.."
@@ -25,11 +25,11 @@ mkdir -p $N
 }
 [ -s $N/dev.npz ] || $PY $C/places.py $BASE $N/numbering.npz $N/dev.npz cc=build/new-cc.jsonl:60000 wiki=build/new-wikipedia.jsonl:53500 tatoeba=$T/labelled.jsonl:130000:135000
 
-# the network. net.pt.keep: the state after every epoch; a stopped training goes on from there
+# the two networks. *.pt.keep: the state after every epoch; a stopped training goes on from there
 X=$N/texts.npz; W=$N/words.npz; O=gsub/net-only
-[ -s $N/net.pt ] || $NET -u $O/train.py $N $N/net.pt
+for k in count transformer; do [ -s $N/$k.pt ] || $NET -u $O/train.py $N $k $N/$k.pt; done
 
-# the table
-[ -s $N/table.pkl ] || $NET $O/to_table.py $N/numbering.npz $N/net.pt $N/table.pkl $X:tatoeba $X:wiki $X:cc $X:novels $X:newcc $X:newwiki $W:words $W:names $W:real $W:han
+# the table, from the mean of their scores
+[ -s $N/table.pkl ] || $NET $O/to_table.py $N/numbering.npz $N/count.pt,$N/transformer.pt $N/table.pkl $X:tatoeba $X:wiki $X:cc $X:novels $X:newcc $X:newwiki $W:words $W:names $W:real $W:han
 [ -s $N/counts.npz ] || $PY $C/answers.py count $N/table.pkl $N/counts.npz cc=$X:cc wiki=$X:wiki novels=$X:novels tatoeba=$X:tatoeba words=$W:words names=$W:names real=$W:real han=$W:han newcc=$X:newcc newwiki=$X:newwiki
 $PY $O/finish.py $N/table.pkl $N/counts.npz "$OUT" running=$X:newcc cc=$N/dev.npz:cc wiki=$N/dev.npz:wiki tatoeba=$N/dev.npz:tatoeba

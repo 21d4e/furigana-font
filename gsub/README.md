@@ -9,16 +9,16 @@ There are three fonts, kept apart:
 | | Rules font | Network font | Network-only font |
 | --- | --- | --- | --- |
 | Folder | [rule/](rule/README.md) | [rnn/](rnn/README.md) | [net-only/](net-only/README.md) |
-| How readings are chosen | About 630,000 rules | The same rules, then a table of corrections worked out with a neural network (an RNN) | Only a table worked out with a neural network |
+| How readings are chosen | About 630,000 rules | The same rules, then a table of corrections worked out with a neural network (an RNN) | Only a table worked out with two small neural networks |
 | Good for | The simplest to build and to understand | **The best readings; use this one if in doubt** | Speed, and few wrong rubies; more kanji stay without ruby |
 | Made by | `rule/build_font.sh` | `rnn/build_font.sh`, from a rules font and the table | `net-only/build_font.sh`, from its table |
 | File | `build/furigana.ttf` | `build/furigana-corrected.ttf` | `build/furigana-net-only.ttf` |
-| Glyphs (the limit is 65,535) | 60,527 | 60,637 | 44,494 |
+| Glyphs (the limit is 65,535) | 60,527 | 60,637 | 43,540 |
 | Kanji with readings | 3,277 | 3,277 | 3,275 |
-| WOFF2 | 5.04 MB | 5.87 MB | 5.97 MB |
+| WOFF2 | 5.04 MB | 5.87 MB | 5.34 MB |
 | Time to lay out text | 1 | about 1.17 | about 0.4 |
 
-The folders `rnn/` and `net-only/` are named after the networks that make their tables: an RNN for the network font, a simpler one for the network-only font. **They run on your computer, never in a font.** The network font contains the rules too: to build it you need a rules font first. When text is shown, no font needs another. The [introduction page](https://21d4e.github.io/furigana-font/) describes the network font.
+The folders `rnn/` and `net-only/` are named after the networks that make their tables: an RNN for the network font, two others for the network-only font. **They run on your computer, never in a font.** The network font contains the rules too: to build it you need a rules font first. When text is shown, no font needs another. The [introduction page](https://21d4e.github.io/furigana-font/) describes the network font.
 
 ## How it works
 

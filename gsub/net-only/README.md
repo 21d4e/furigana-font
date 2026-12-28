@@ -1,14 +1,16 @@
 # Network-only font (`net-only`)
 
-The light one of the three GSUB fonts. It has no rules: every kanji starts without ruby, and a table worked out with a neural network gives all readings. **No network runs in the font**; it runs on your computer while the table is made.
+The light one of the three GSUB fonts. It has no rules: every kanji starts without ruby, and a table worked out with two small neural networks gives all readings. **No network runs in the font**; it runs on your computer while the table is made.
 
 Against the [rules font](../rule/README.md) it lays text out in about 0.4 times the time and shows fewer wrong rubies, but it leaves more kanji without ruby and is weaker on names and on words that stand alone. Numbers: [docs/gsub-results.md](../../docs/gsub-results.md) (in Japanese).
 
 ## How it works
 
-1. **The network** (`train.py`) looks at four characters on each side of a kanji. Each of them adds its weights, one set for each place, to 128 hidden numbers. Sums below 0 become 0, and the score of a reading is a weighted sum of the rest. The idea comes from [A font can run code](https://arman.wtf/writing/a-font-can-run-code) by Arman Khan, where a font adds by counting glyphs. Letting our font do these sums itself gave the right answers, but took 7 to 17 ms for one line.
-2. **The table** (`to_table.py`): so the network's answers are written down instead. The one or two characters on a side become one of up to 121 *states*; contexts that lead to the same readings share a state. A pair of states, left and right, gives the reading.
-3. **The answers** (`finish.py`): pairs of states that are common in the texts are decided mostly by counting there, rare ones by the network. A reading is shown if it is right three times out of four. Each left state has a default, and only pairs that differ from it are written. That keeps answers for pairs hardly ever met without making the table much larger.
+1. **The networks** (`train.py`) look at four characters on each side of a kanji, and turn each side into 128 numbers. The two sides are added, sums below 0 become 0, and the score of a reading is a weighted sum of the rest. There are two such networks, trained apart, and the mean of their scores counts:
+   - In the *counting network* each character adds its own weights, one set for each place. The idea comes from [A font can run code](https://arman.wtf/writing/a-font-can-run-code) by Arman Khan, where a font adds by counting glyphs. Letting our font do these sums itself gave the right answers, but took 7 to 17 ms for one line.
+   - In the *Transformer* the numbers of a side come from one small attention layer over the kanji and the characters there. It makes fewer mistakes in sentences, but knows fewer names and single words.
+2. **The table** (`to_table.py`): so the networks' answers are written down instead. The mean of two such networks is one network with 256 numbers, so the table is made as if there were only one. The one or two characters on a side become one of up to 121 *states*; contexts that lead to the same readings share a state. A pair of states, left and right, gives the reading.
+3. **The answers** (`finish.py`): pairs of states that are common in the texts are decided mostly by counting there, rare ones by the networks. A reading is shown if it is right three times out of four. Each left state has a default, and only pairs that differ from it are written. That keeps answers for pairs hardly ever met without making the table much larger.
 4. **The font** (`bare_font.py`, `../rnn/correct.py`) has glyphs only for readings the table can give. It looks up the left state, the right state and the answer. Of the lookups of the rules font only those are left that keep the ruby of a whole word together, show ruby on both kanji of a two-kanji word or on none, and place the ruby.
 
 The table looks at no more than two characters on each side of a kanji. There is no step for numbers: 3本 is read like any other pair of characters.
@@ -23,7 +25,7 @@ You need everything of [../data/README.md](../data/README.md), PyTorch, and the 
 sh gsub/net-only/make_table.sh
 ```
 
-This writes `build/readings.json`. It takes about 1.5 hours and 8 GB of memory, most of it for the training. An interrupted run goes on after the last finished step, and an interrupted training after its last finished epoch. Then:
+This writes `build/readings.json`. It takes about 2.5 hours and 8 GB of memory, most of it for the training. An interrupted run goes on after the last finished step, and an interrupted training after its last finished epoch. Then:
 
 ```bash
 sh gsub/net-only/build_font.sh
@@ -37,9 +39,9 @@ The font measured in [docs/gsub-results.md](../../docs/gsub-results.md) was trai
 
 | File | Contents |
 | --- | --- |
-| `make_table.sh` | Texts → places → network → table. The places are made by programs of [rnn/](../rnn/README.md#files) |
-| `train.py` | The network and its training |
-| `to_table.py` | Network → states, and how sure the network is for each pair of states |
+| `make_table.sh` | Texts → places → networks → table. The places are made by programs of [rnn/](../rnn/README.md#files) |
+| `train.py` | The two networks and their training |
+| `to_table.py` | Networks → states, and how sure they are for each pair of states |
 | `finish.py` | States and counts in the texts → the finished table |
 | `build_font.sh` | Table → font |
 | `bare_font.py` | The font before the table: all glyphs, no ruby yet. Uses `make_font.py` of [rule/](../rule/README.md) |
