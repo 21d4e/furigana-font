@@ -1,6 +1,6 @@
 #!/bin/sh
 # Makes the table of the network-only font.  usage: sh gsub/net-only/make_table.sh [out.json]        (default: build/readings.json)
-# Inputs: gsub/net-only/README.md. About 2.5 hours and 8 GB of memory, most of it for the training. Every step keeps its result in
+# Inputs: gsub/net-only/README.md. About 1.25 hours on four processor cores and 8 GB of memory, most of it for the training. Every step keeps its result in
 # build/net-only/; a step whose result is there is not done again. To start anew, empty that folder. Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
 set -e
 cd "$(dirname "$0")/../.."

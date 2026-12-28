@@ -25,7 +25,7 @@ You need everything of [../data/README.md](../data/README.md), PyTorch, and the 
 sh gsub/net-only/make_table.sh
 ```
 
-This writes `build/readings.json`. It takes about 2.5 hours and 8 GB of memory, most of it for the training. An interrupted run goes on after the last finished step, and an interrupted training after its last finished epoch. Then:
+This writes `build/readings.json`. It takes about 1.25 hours on four processor cores and 8 GB of memory, most of it for the training (one hour). An interrupted run goes on after the last finished step, and an interrupted training after its last finished epoch. Then:
 
 ```bash
 sh gsub/net-only/build_font.sh
