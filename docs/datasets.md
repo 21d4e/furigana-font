@@ -13,6 +13,8 @@
 
 **2026-12-26 から、自作データの正本は非公開リポジトリ `21d4e/furigana-dataset`。** 読みの確認、修正、版とライセンスの管理は、別のプロジェクトに移す。こちらでは、そのリポジトリの版を取ってフォントを作る。確認の記録と、まだ見ていない場所の一覧（`review/unseen/`）もそこにある。
 
+**版の取り込み（2026-12-28）。** `furigana-dataset` は 10 版（怪しい読みの確認 10 回目まで）。`prototype/design/dataset_take.py` で、フォントを作るプログラムが読む名前（`labelled`、`wikipedia`、`cc`、`novel-taught`、`newcc`、`newwiki`）にそろえる。文と行の順が変わっていないことも確かめる。いまの 3 つのフォントの学習に使ったのは 3 版か 7 版で、10 版で作り直した試作は design-stateful.md の 73。
+
 `build/dataset/` にまとめた（書庫 `furigana-dataset-20261226-3.tar.xz`）。一覧、形、文の条件は [dataset_README.md](../prototype/design/dataset_README.md)。中身は `train/`（フォントに教えた文、確認済み）、`train-net/`（ネットだけに教えた文）、`test/`（試験用）、`other/`（使っていない語の一覧）と、確認で変えた読みの一覧 `changes.tsv`。作るのは `design/dataset_pack.py`、検査は `design/dataset_check.py`（結果は `dataset_check.out`）。
 
 - `train/` の 4 つは `build/clean7/` と 1 行ずつ同じ。いまのフォントに教えたのは、4、5 回目の確認を入れる前の `build/clean5/`。
