@@ -661,6 +661,10 @@ impl<'a> Analyzer<'a> {
                     allow_oov = q != surf.len() - 1;
                 }
             }
+            // Not Obama's in one: where 's is a word, the fallback adds the stem by itself.
+            if allow_oov && e - b >= 4 && t.slice(b, e).find('\'').is_some_and(|q| &t.slice(b, e)[q..] == "'s") {
+                allow_oov = !lat.begin_nodes[e as usize - 2].iter().any(|&x| lat.nodes[x as usize].end == e);
+            }
             if valid_node(bws, e) {
                 self.populate_unknown(&t, &mut lat, bws, b, e, allow_oov, &mut buf);
             }
