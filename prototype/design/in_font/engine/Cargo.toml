@@ -1,0 +1,23 @@
+[package]
+name = "mecari-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Stands in for analyzer/ in the Wasm font: a tiny quantized Transformer reads the kanji (same interface)"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "tiny-cli"
+path = "src/bin/cli.rs"
+required-features = ["std"]
+
+[features]
+std = []
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
