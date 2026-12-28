@@ -1,6 +1,7 @@
 """The mixed font's table with the states of the counting network and the Transformer (gsub/ml/to_table.py) in place of the FastGRNN's.
 As gsub/rule-ml/answers.py: the answers come from counting, and the networks' own answer weighs as much as PRIOR places.
 
+states.pkl may also be of residual_table.py: then the networks' answers depend on the reading of the rules.
 usage: answers2.py states.pkl counts.npz out.json running=places.npz:name ... test-name=places.npz:name ...      GSUB: the folder gsub
 PRIOR, PER_KANJI, DOUBT, HIDE_DOUBT: as there. MEND, FILL: how sure the networks must be for their answer to count where the rules show a reading / none.
 CARE: pairs of states never met get the networks' answer too, if they are surer than OVER (over a reading of the rules) or GIVE (where the rules
@@ -27,17 +28,19 @@ class Says(dict):
 
     def __init__(self, d):
         rows, sure, often = d["said"]
+        self.told = rows[:, 1] if "told" in d else np.zeros(len(rows), int)  # the reading of the rules an answer is for
+        rows = np.delete(rows, 1, 1) if "told" in d else rows
         self.top = d["cand"].shape[1]
         kana = np.array([str(x) for x in d["kana"]] + ["~"], object)
         one = np.array([x != "~" and "/" not in x for x in kana])  # readings of one kanji
         ok = one[d["cand"][rows[:, 0], rows[:, 3]]]
-        self.rows, self.sure, self.often = rows[ok], sure[ok], often[ok]
-        self.key = (self.rows[:, 0].astype(np.int64) << 14) | (self.rows[:, 1].astype(np.int64) << 7) | self.rows[:, 2]
+        self.rows, self.sure, self.often, self.told, self.apart = rows[ok], sure[ok], often[ok], self.told[ok].astype(np.int64), "told" in d
+        self.key = (self.rows[:, 0].astype(np.int64) << 19) | (self.told << 14) | (self.rows[:, 1].astype(np.int64) << 7) | self.rows[:, 2]
         o = np.argsort(self.key)
-        self.key, self.rows, self.sure, self.often = self.key[o], self.rows[o], self.sure[o], self.often[o]
+        self.key, self.rows, self.sure, self.often, self.told = self.key[o], self.rows[o], self.sure[o], self.often[o], self.told[o]
 
     def ask(self, k, r, a, b):
-        key = (k << 14) | (a << 7) | b
+        key = (k << 19) | ((r if self.apart else r * 0) << 14) | (a << 7) | b
         at = np.searchsorted(self.key, key).clip(max=len(self.key) - 1)
         hit = (self.key[at] == key) & (self.sure[at] > np.where(r == self.top, FILL, MEND))
         return np.where(hit, self.rows[at, 3], r)
@@ -64,6 +67,8 @@ def unmet(d, c, says, cells):
         have, part = (k[w] << 5 | j[w])[o], share[w][o]
         at = np.searchsorted(have, mine).clip(max=len(have) - 1)
         ok = (have[at] == mine) & (says.sure > (GIVE if r0 == top else OVER)) & (says.often * part[at] >= CARE)
+        if says.apart:
+            ok &= says.told == r0
         rows = says.rows[ok]
         cell = ((rows[:, 0].astype(np.int64) << 5 | r0) << 7 | rows[:, 1]) << 7 | rows[:, 2]
         rows = rows[~np.isin(cell, cells)]
