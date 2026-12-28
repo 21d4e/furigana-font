@@ -1,5 +1,5 @@
 """gsub/ml/finish.py with the places count_more.py counted (NO_RULES=1).  usage: finish_more.py table.pkl counts.npz more.npz:weight out.json running=... name=...
-GSUB: the folder gsub. PRIOR, SHOW, LONE, CARE: as there. CARE keeps the number of answers; the more is counted, the higher it can be."""
+GSUB: the folder gsub. PRIOR, SHOW, LONE, CARE: as there. WEIGH=name=weight,...: other weights than there. CARE keeps the number of answers; the more is counted, the higher it can be."""
 
 import os
 import pickle
@@ -18,6 +18,7 @@ if more != "-":
     m = dict(np.load(p))
     c |= m
     F.WEIGHTS |= {k[:-4]: float(w) for k in m if k.endswith(".key")}
+F.WEIGHTS |= {k: float(v) for k, v in (x.split("=") for x in os.environ.get("WEIGH", "").split(",") if x)}
 rows = F.rows_of(d, *F.decide(d, c))
 del d["said"]
 d["table"] = {k: F.tidy((v[0], v[1], rows[k]), d["groups"]) for k, v in d["table"].items() if k in rows}
