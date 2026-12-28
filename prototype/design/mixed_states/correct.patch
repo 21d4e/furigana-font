@@ -1,0 +1,27 @@
+diff --git a/gsub/rule-ml/correct.py b/gsub/rule-ml/correct.py
+index dca0320..ac8095a 100644
+--- a/gsub/rule-ml/correct.py
++++ b/gsub/rule-ml/correct.py
+@@ -327,12 +327,16 @@ def main(src, corrections, out):
+         for g in by[c][r]:
+             answers[a][g] = says
+     used, whom = [a for a in range(most) if answers[a]], {g for x in answers for g in x}
+-    st = ot.ChainContextSubst()
+-    st.Format, st.Coverage, st.BacktrackClassDef, st.InputClassDef = 2, todo.cover(whom), classes({}), classes(dict.fromkeys(whom, 1))
+-    st.LookAheadClassDef = classes({cells[0][a]: n + 1 for n, a in enumerate(used)})
+-    st.ChainSubClassSet = [None, class_set([rule(ot.ChainSubClassRule, [], [n + 1], call(todo.add(6, todo.by_glyph(answers[a]), mark_set=BOTH))) for n, a in enumerate(used)])]
+-    st.ChainSubClassSetCount = 2
+-    answer = todo.add(6, [st], mark_set=BOTH)
++    by_state = [todo.add(6, todo.by_glyph(answers[a]), mark_set=BOTH) for a in used]
++    parts, order = [], sorted(whom, key=todo.rank.get)
++    for some in (order[i : i + 9000] for i in range(0, len(order), 9000)):  # the lists of all glyphs would be too long for one subtable
++        st = ot.ChainContextSubst()
++        st.Format, st.Coverage, st.BacktrackClassDef, st.InputClassDef = 2, todo.cover(some), classes({}), classes(dict.fromkeys(some, 1))
++        st.LookAheadClassDef = classes({cells[0][a]: n + 1 for n, a in enumerate(used)})
++        st.ChainSubClassSet = [None, class_set([rule(ot.ChainSubClassRule, [], [n + 1], call(x)) for n, x in enumerate(by_state)])]
++        st.ChainSubClassSetCount = 2
++        parts.append(st)
++    answer = todo.add(6, parts, mark_set=BOTH)
+     rules = rclt.LookupListIndex[1:]
+     alone = len(rules) == 2  # nothing but SPREAD and PAIR
+     todo.list += [todo.list[i] for i in (rules if alone else rules[-1:])]
