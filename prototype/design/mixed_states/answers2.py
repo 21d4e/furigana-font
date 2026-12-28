@@ -6,7 +6,8 @@ usage: answers2.py states.pkl counts.npz out.json running=places.npz:name ... te
 PRIOR, PER_KANJI, DOUBT, HIDE_DOUBT: as there. MEND, FILL: how sure the networks must be for their answer to count where the rules show a reading / none.
 CARE: pairs of states never met get the networks' answer too, if they are surer than OVER (over a reading of the rules) or GIVE (where the rules
 show none), and if that is expected to matter in CARE places or more (0: never). Expected: how often the pair is, times how often the rules
-show this where the kanji has the reading the networks give."""
+show this where the kanji has the reading the networks give.
+MORE=more.npz:weight adds the places count_more.py counted."""
 
 import os
 import pickle
@@ -84,6 +85,11 @@ def main(path, counts, out, *rest):
     says = Says(d)
     with np.load(counts) as c:
         c = {k: c[k] for k in c.files}
+    if os.environ.get("MORE"):
+        path, w = os.environ["MORE"].rsplit(":", 1)
+        with np.load(path) as m:
+            c |= {k: m[k] for k in m.files}
+        A.WEIGHTS |= {k[:-4]: float(w) for k in c if k.startswith("more") and k.endswith(".key")}
     cells = np.unique(np.concatenate([c[s + ".key"] for s in A.WEIGHTS]) >> 5)
     k, r, a, b = cells >> 19, (cells >> 14) & 31, (cells >> 7) & 127, cells & 127
     net = says.ask(k, r, a, b)
