@@ -246,7 +246,10 @@ impl<'a> Analyzer<'a> {
     /// The best reading of one kanji and how sure it is, for comparing with the network as it was trained. win: characters, 0 = nothing there.
     pub fn one(&self, own: u32, near: &[u32]) -> (&'a str, u8, f32) {
         let id = |c: u32| if c == 0 { 0 } else { self.number(c) };
-        let me = u16_at(self.kanji, id(own));
+        let me = if id(own) > 1 { u16_at(self.kanji, id(own)) } else { 0xFFFF };
+        if me == 0xFFFF {
+            return ("", 1, 0.0); // a kanji it does not know
+        }
         let ids: Vec<usize> = core::iter::once(&own).chain(near).map(|&c| id(c)).collect();
         let (p, sure) = self.read(me, &ids, &mut Work::new(self));
         (self.kana(p as u32), self.span[p], sure)

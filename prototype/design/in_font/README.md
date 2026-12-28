@@ -17,3 +17,5 @@
 
 `claude/gsub-rules` のツリー（`TREE`。`ML` はその `gsub/ml`）と、その `build/`、学習用の `*.npz`（`PLACES`）が要る。
 重み・表・フォントは入れていない。
+
+人の読みとの比較（記録 70）：`people.py`（Mecari、Transformer、フォントを並べる）、`second.py`（Mecari の読みを Transformer で確かめる場合の計算）。どちらも `../other_text.py` の形のファイルを読む。
