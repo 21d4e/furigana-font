@@ -5,6 +5,9 @@ usage: S=scratch shapes.py name epochs [key=value ...]     (in a checkout of mai
        attn   a small Transformer for each side (LAYERS, HEADS, SIZE): the kanji and its 4 neighbours on that side; score = left + right
        count  no side networks: K hidden numbers, each a sum of one weight per neighbour (the counting glyph of "How a font can run code"),
               cut at 0; score = a weighted sum of them. The only shape here whose every step is an addition a font can do itself
+       join   a side's K numbers come from a small Transformer over the kanji and that side (as in attn), and are put together as in count:
+              max(0, left + right), then a weighted sum.  PLUS=1: the weights of count are added to them;
+              INIT=count.pt (environment): they start as those of a taught counting network, and the Transformer starts at 0
   MID=1       a third score, from the kanji and the nearest character on both sides at once: one more addition
   LR BATCH DROP WARM; BODY: another learning rate for the side networks; SHARE: part of the places used, for quick looks
 After every epoch the state is kept in name.keep, to go on from there after a stop.
@@ -48,13 +51,13 @@ class Grnn(nn.Module):
 class Attn(nn.Module):
     """before-norm Transformer; only the kanji's own place is read out"""
 
-    def __init__(self, o):
+    def __init__(self, o, wide=WIDE):
         super().__init__()
         d, self.heads = o["SIZE"], o["HEADS"]
         self.up, self.at = nn.Linear(EMB, d), nn.Parameter(torch.randn(W + 1, d) * 0.02)
         block = lambda: nn.ModuleDict(dict(n1=nn.LayerNorm(d), qkv=nn.Linear(d, 3 * d), o=nn.Linear(d, d), n2=nn.LayerNorm(d), a=nn.Linear(d, 2 * d), b=nn.Linear(2 * d, d)))  # noqa: E731
         self.blocks = nn.ModuleList(block() for _ in range(o["LAYERS"]))
-        self.norm, self.out = nn.LayerNorm(d), nn.Linear(d, WIDE)
+        self.norm, self.out = nn.LayerNorm(d), nn.Linear(d, wide)
 
     def forward(self, own, near):
         x = self.up(torch.cat([own[:, None], near], 1)) + self.at
@@ -66,7 +69,7 @@ class Attn(nn.Module):
             y = F.scaled_dot_product_attention(q, k, v).transpose(1, 2).reshape(n, -1, d)
             x = x + b["o"](y)
             x = x + b["b"](F.gelu(b["a"](b["n2"](x))))
-        return F.relu(self.out(self.norm(x[:, 0])))
+        return self.out(self.norm(x[:, 0]))
 
 
 class Net(nn.Module):
@@ -74,10 +77,15 @@ class Net(nn.Module):
         super().__init__()
         self.o, pairs = o, int(cand.max()) + 1
         self.register_buffer("cand", cand, persistent=False)
-        if o["KIND"] == "count":
+        if o["KIND"] in ("count", "join"):
             self.near = nn.Parameter(torch.randn(2 * W, len(cand), o["K"]) * 0.05)
             self.out, self.bias = nn.Embedding(pairs, o["K"]), nn.Embedding(pairs, 1)
             nn.init.normal_(self.out.weight, 0, 0.1)
+            if o["KIND"] == "join":
+                self.emb = nn.Embedding(len(cand), EMB)
+                self.sides = nn.ModuleList(Attn(o, o["K"]) for _ in range(2))
+                if not o["PLUS"]:
+                    self.near = None
             return
         self.emb = nn.Embedding(len(cand), EMB)
         self.sides = nn.ModuleList({"grnn": Grnn, "attn": Attn}[o["KIND"]](o) for _ in range(2))
@@ -85,9 +93,19 @@ class Net(nn.Module):
         if o["MID"]:
             self.both = nn.Sequential(nn.Linear(3 * EMB, WIDE), nn.ReLU(), nn.Linear(WIDE, WIDE), nn.ReLU())
 
+    def side(self, k, own, near):
+        """join: the K numbers of side k; near: nearest first"""
+        x = self.sides[k](self.emb(own), self.emb(near))
+        if self.o["PLUS"]:
+            x = x + sum(F.embedding(near[:, j], self.near[W - 1 - j if k == 0 else W + j]) for j in range(W))
+        return x
+
     def forward(self, win):
         c = self.cand[win[:, W]]
         q, no = c.clamp(min=0), c < 0
+        if self.o["KIND"] == "join":
+            h = self.side(0, win[:, W], win[:, W - 1 - torch.arange(W)]) + self.side(1, win[:, W], win[:, W + 1 :])
+            return ((self.out(q) @ F.relu(h)[:, :, None])[..., 0] + self.bias(q)[..., 0]).masked_fill(no, -1e9)
         if self.o["KIND"] == "count":
             at = torch.cat([win[:, :W], win[:, W + 1 :]], 1)
             h = F.relu(sum(F.embedding(at[:, j], self.near[j]) for j in range(2 * W)))
@@ -95,6 +113,8 @@ class Net(nn.Module):
         e = self.emb(win)
         own = e[:, W]
         f = [self.sides[0](own, e[:, W - 1 - torch.arange(W)]), self.sides[1](own, e[:, W + 1 :])]
+        if self.o["KIND"] == "attn":
+            f = [F.relu(x) for x in f]
         if self.o["MID"]:
             f.append(self.both(torch.cat([e[:, W - 1], own, e[:, W + 1]], 1)))
         s = 0
@@ -110,7 +130,7 @@ class Net(nn.Module):
 
 
 def options(args):
-    o = dict(KIND="grnn", MID=0, LAYERS=1, HEADS=4, SIZE=128, K=16, LR=0.006, BATCH=4096, DROP=0.0, SHARE=1.0, WARM=0.0, BODY=0.0)
+    o = dict(KIND="grnn", MID=0, LAYERS=1, HEADS=4, SIZE=128, K=16, PLUS=0, LR=0.006, BATCH=4096, DROP=0.0, SHARE=1.0, WARM=0.0, BODY=0.0)
     for x in args:
         k, v = x.split("=")
         o[k] = type(o[k])(v)
@@ -164,6 +184,11 @@ def main(name, epochs, *args):
     opt = torch.optim.Adam([dict(params=rest, lr=o["LR"]), dict(params=body, lr=o["BODY"] or o["LR"])] if body else rest, lr=o["LR"])
     warm = max(1, o["WARM"] * steps)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: min(1, (k + 1) / warm) * (1 - 0.95 * min(1, k / steps)))
+    if os.environ.get("INIT"):
+        known = torch.load(os.environ["INIT"], weights_only=True)["net"]
+        assert net.load_state_dict(known, strict=False).unexpected_keys == []
+        for side in getattr(net, "sides", []):
+            nn.init.zeros_(side.out.weight), nn.init.zeros_(side.out.bias)
     print(name, o, sum(p.numel() for p in net.parameters()) // 1000, "k weights; thresholds", *CUTS, flush=True)
     keep, first = f"{os.environ.get('KEEP', os.environ['S'] + '/shapes')}/{name}.keep", 0
     if os.path.exists(keep):

@@ -1,8 +1,9 @@
-"""The counting network (shapes.py, KIND=count) as the tables of the network-only font: what gsub/rnn/table.py does for the present network.
+"""The counting network (shapes.py, KIND=count or join) as the tables of the network-only font: what gsub/rnn/table.py does for the present network.
 
 usage: count_table.py numbering.npz net.pt out.pkl places.npz:name ...       (in a checkout of main; out.pkl goes to gsub/rnn/answers.py)
 
-What stands on the left of a kanji is K numbers, the same for every kanji; so is what stands on the right. Reading = weights of the kanji's
+What stands on the left of a kanji is K numbers (count: the same for every kanji; join: worked out by the Transformer for this kanji); so is
+what stands on the right. Reading = weights of the kanji's
 readings x max(0, left + right). Here the two sides cannot be scored apart, so a context is judged together with the contexts that most often
 stand on the other side. The rest is as in table.py: a context is kept if it says enough more than a shorter one, and contexts that lead to
 the same readings share a state. ROW PRICE RARE GROUPS MAXS: how fine the table is, as in table.py. The font holds (left state, right state) -> reading, and does no adding."""
@@ -18,7 +19,9 @@ import numpy as np
 import torch
 
 sys.path[:0] = ["gsub/rnn", "gsub/common"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import table as T
+from shapes import Net
 from forked import forked
 
 T.PRICE, T.GROUPS = float(os.environ.get("PRICE", T.PRICE)), int(os.environ.get("GROUPS", T.GROUPS))
@@ -44,9 +47,28 @@ def vectors(E, k, a, b):
     return x1[a] + x2[b] + x3[far] + x4[far]
 
 
-def group(E, k, seen):
+def by_network(net, k, own, a, b):
+    """join: the K numbers of side k of each kanji with these two characters"""
+    out = np.empty((len(own), net.o["K"]), np.float32)
+    with torch.no_grad():
+        for i in range(0, len(own), 16384):
+            x, y, z = (torch.from_numpy(np.asarray(v[i : i + 16384])).long() for v in (own, a, b))
+            far = (z > 0).long()  # beyond the second character: unknown, or nothing there
+            out[i : i + 16384] = net.side(k, x, torch.stack([y, z, far, far], 1)).numpy()
+    return out
+
+
+def adds(net, k, seen, kanji):
+    """join: what a character adds beside common kanji, as the nearest and as the next one"""
+    use, x = np.flatnonzero(seen > 0), np.zeros((len(seen), 2 * net.o["K"]), np.float32)
+    for q in kanji:
+        own, one = np.full(len(use), q), np.ones(len(use), np.int64)
+        x[use] += np.concatenate([by_network(net, k, own, use, one), by_network(net, k, own, one, use)], 1) / len(kanji)
+    return x
+
+
+def group(x, seen):
     """character -> group; as in table.py, but by what a character adds in either place"""
-    x = np.concatenate([E[W - 1], E[W - 2]] if k == 0 else [E[W], E[W + 1]], 1)
     w = np.sqrt(seen.astype(np.float64))
     use = np.flatnonzero(seen > 0)
     use = use[use > 1]
@@ -104,8 +126,16 @@ def main(numbering, model, out, *specs):
     t0, z = time.time(), np.load(numbering)
     torch.set_num_threads(1)
     cand, kana = z["cand"], [str(x)[1:] for x in z["kana"]]
-    d = torch.load(model, weights_only=True)["net"]
-    E, M, bias = d["near"].numpy(), d["out.weight"].numpy(), d["bias.weight"].numpy()[:, 0]
+    kept = torch.load(model, weights_only=True)
+    d, o = kept["net"], kept["o"]
+    M, bias, join = d["out.weight"].numpy(), d["bias.weight"].numpy()[:, 0], o["KIND"] == "join"
+    if join:
+        torch.set_num_threads(int(os.environ.get("PROCS") or 4))
+        net = Net(torch.from_numpy(cand).long(), o)
+        net.load_state_dict(d)
+        net.eval()
+    else:
+        E = d["near"].numpy()
     wins = []
     for s in specs:
         path, name = s.rsplit(":", 1)
@@ -114,7 +144,12 @@ def main(numbering, model, out, *specs):
     sides = [side_rows(wins, k) for k in (0, 1)]
     del wins
     count = lambda x, n: np.bincount(x, n, minlength=len(cand))  # noqa: E731
-    groups = [group(E, k, count(r[:, 1], n) + count(r[:, 2], n)) for k, (r, n) in enumerate(sides)]
+    seen = [count(r[:, 1], n) + count(r[:, 2], n) for r, n in sides]
+    common = np.argsort(-count(sides[0][0][:, 0], sides[0][1]))[:24]
+    parts = lambda k: adds(net, k, seen[k], common) if join else np.concatenate([E[W - 1], E[W - 2]] if k == 0 else [E[W], E[W + 1]], 1)  # noqa: E731
+    groups = [group(parts(k), seen[k]) for k in (0, 1)]
+    vecs = [by_network(net, k, *r.T) if join else None for k, (r, _) in enumerate(sides)]
+    torch.set_num_threads(1)
     at = [dict(zip(*(x.tolist() for x in np.unique(r[:, 0], return_index=True)))) for r, _ in sides]
     end = [dict(zip(a, [*list(a.values())[1:], len(r)])) for a, (r, _) in zip(at, sides)]
     order = sorted(set(at[0]) & set(at[1]), key=lambda k: -(end[0][k] - at[0][k]) * (end[1][k] - at[1][k]))
@@ -127,7 +162,7 @@ def main(numbering, model, out, *specs):
         rows, n, V = [], [], []
         for s, (r, c) in enumerate(sides):
             x = slice(at[s][k], end[s][k])
-            rows.append(r[x]), n.append(c[x]), V.append(vectors(E, s, r[x][:, 1], r[x][:, 2]))
+            rows.append(r[x]), n.append(c[x]), V.append(vecs[s][x] if join else vectors(E, s, r[x][:, 1], r[x][:, 2]))
         kept = []
         for s in (0, 1):
             o = np.argsort(-n[1 - s], kind="stable")[:OTHERS]
