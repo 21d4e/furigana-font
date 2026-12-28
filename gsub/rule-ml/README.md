@@ -22,7 +22,7 @@ You need everything of [../data/README.md](../data/README.md), a finished `build
 sh gsub/rule-ml/make_table.sh
 ```
 
-This writes `build/corrections.json`. It takes about 2 hours and 10 GB of memory, most of it for the font without the quarter. An interrupted run goes on where it stopped.
+This writes `build/corrections.json`. It takes about 2 hours and 10 GB of memory, most of it for the font without the quarter. An interrupted run goes on where it stopped. The scores it prints at the end are against sentences only Mecari has read, so use them only to see that nothing went wrong.
 
 ## Putting it into the font
 
