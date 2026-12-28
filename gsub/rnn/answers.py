@@ -6,7 +6,7 @@ usage: answers.py count table.pkl out.npz name=places.npz:name ...
 The network's states (what stands on the left, what stands on the right) stay. What a pair of states reads as comes from counting: the
 network's own answer weighs only as much as PRIOR places. An answer may also be to hide the ruby. An answer is kept if it saves errors,
 and by more than chance; a missing ruby costs BARE of a wrong one. "running": plain sentences, to find the state each kanji is in most often.
-On the other sets it prints how the readings change. ALONE=1: for the font without rules (../rnn-only).
+On the other sets it prints how the readings change.
 
 out.json: {"groups": for left and right {character: group}, "unknown": the group of all others, "often": how often each group stands there,
 "table": {kanji: {"left": side, "right": side, "states": [left, right], "answers": [[reading of the rules, left state, right state, reading], ...]}}}
@@ -32,11 +32,7 @@ RUNNING = ("cc", "wiki")  # sets of plain sentences
 PRIOR = 3
 BARE = 0.25  # so a reading is shown if it is right 75% of the time, as in learn.py
 DOUBT, HIDE_DOUBT = 1, 3  # standard errors by which an answer must save errors; the same for one that hides a reading
-UNMET = None  # least number of places expected of a pair of states never met in the texts for the network's own answer to be kept; None: never
 PER_KANJI = 10  # errors a kanji must save in 1,000 of its places, or it loses its table: looking it up takes time
-if os.environ.get("ALONE"):  # the sets of ../rnn-only/make_table.sh. Without the table a kanji has no ruby at all, so every kanji and every gain counts
-    WEIGHTS = {"cc": 1, "wiki": 1, "novels": 1, "tatoeba": 1, "words": 5, "names": 1, "real": 0.5, "han": 5, "newcc": 1, "newwiki": 1}
-    RUNNING, DOUBT, PER_KANJI, UNMET = ("newcc", "newwiki"), 0, 0, 1
 BASE = np.array([1 << 13, 1 << 5, 1 << 7, 1 << 7, 1 << 5], np.int64)  # room for: kanji, slot of the rules, left, right, right slot
 
 
@@ -124,19 +120,6 @@ def choose(d, c):
     for x, b, g in zip(cells[keep].tolist(), j[keep].tolist(), gain[keep].tolist()):
         rows[x >> 19].append((x >> 14 & 31, x >> 7 & 127, x & 127, b))
         saved[x >> 19] += g
-    if UNMET is not None:
-        left, near, every = defaultdict(float), defaultdict(float), defaultdict(float)  # how often a kanji is in a state of one side; how often it is met
-        for x, m in zip(cells.tolist(), T.tolist()):
-            left[x >> 19, x >> 7 & 127] += m
-            near[x >> 19, x & 127] += m
-            every[x >> 19] += m
-        met, added = set(cells.tolist()), 0
-        for x, answers in says.items():
-            for (y, u, v), slot in answers.items():
-                if left[x, u] * near[x, v] >= UNMET * every[x] and ((x << 5 | y) << 7 | u) << 7 | v not in met and every[x]:
-                    rows[x].append((y, u, v, slot))
-                    added += 1
-        print(f"{added} answers of the network for pairs of states never met")
     for s in RUNNING:
         for x, m in zip((c[s + ".key"] >> 24).tolist(), c[s + ".n"].tolist()):
             seen[x] += m

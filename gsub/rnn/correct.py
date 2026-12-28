@@ -11,7 +11,7 @@ New lookups, in the order they run:
              that is written first, and another over it if there is more text. A cell starts as state 0, so state 0 is not written.
   ANSWER     after all rules, SPREAD and PAIR too: the kanji with this reading before these two states -> with another reading
   PAIR       once more, as an answer may have taken the ruby from one of two kanji
-In a font without rules (../rnn-only) SPREAD and PAIR only run after ANSWER. In a font with rules SPREAD does not run again: the table hardly
+In a font without rules (../net-only) SPREAD and PAIR only run after ANSWER. In a font with rules SPREAD does not run again: the table hardly
 ever gives the reading of a whole word there (once in 900,000 kanji a part of one was left without the rest).
 Lookups run in the order of their numbers, so SIDE goes in front, and all other numbers move up.
 """
@@ -299,6 +299,9 @@ def main(src, corrections, out):
     rows, answers = defaultdict(dict), [defaultdict(list) for _ in range(most)]  # answers: by the left state
     for c, t in table.values():
         for r, a, b, to in t["answers"]:
+            if to == r:  # no ruby: only as an exception from a default
+                rows[c, r, a][b] = None
+                continue
             if not by[c].get(r) or not by[c].get(to):
                 lost += 1
                 continue
@@ -306,6 +309,14 @@ def main(src, corrections, out):
             rows[c, r, a][b] = targets[c].setdefault(g, len(targets[c]))
     write = [todo.single({g: t for c, ts in targets.items() for t, n in ts.items() if n == j for gs in by[c].values() for g in gs if g != t}) for j in range(max(map(len, targets.values())))]
     for (c, r, a), row in rows.items():
+        if -1 in row:  # the table names the default itself
+            says = [([], [cells[0][a], cells[1][b]], () if j is None else write[j]) for b, j in row.items() if b >= 0] + [([], [cells[0][a]], write[row[-1]])]
+            for g in by[c][r]:
+                answers[a][g] = says
+            continue
+        row = {b: j for b, j in row.items() if j is not None}
+        if not row:
+            continue
         most_often, times = Counter(row.values()).most_common(1)[0]
         rest = [b for b in range(d["table"][c]["states"][1]) if b not in row]
         if len(row) - times + len(rest) + 1 < len(row):  # shorter as "in all other states: this"

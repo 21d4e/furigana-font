@@ -6,7 +6,7 @@ For each name four columns:
   y     the slot of the right reading, -1 = the kanji has no slot for it
   rule  the slot of the reading the font shows; TOP = no ruby, TOP + 1 = a reading without a slot
   view  0 = the font was given the whole line, 1 = Chromium's runs
-ALONE=1: for the font without rules (../rnn-only). font.ttf is then the typeface; the font shows no ruby anywhere.
+ALONE=1: for the font without rules (../net-only). font.ttf is then the typeface; the font shows no ruby anywhere.
 """
 
 import os
