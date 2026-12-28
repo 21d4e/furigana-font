@@ -1,6 +1,7 @@
 """The networks of residual.py as states and answers: gsub/ml/to_table.py, but every decision also depends on what the rules read.
 
 usage: residual_table.py numbering.npz a.pt,b.pt out.pkl name=places.npz:name ...      ROW: as in to_table.py. PROCS: processes
+context=places.npz:name: only for the characters around a kanji, where it is not known what the rules read
 The number a network adds for a reading of the rules is one more column of its last weights, switched on by a context of the other side. So a
 context is judged beside the commonest pairs of (other context, reading of the rules). out.pkl: "said" has the rows kanji, reading of the rules,
 left, right, slot; "expected" counts places with that reading of the rules."""
@@ -42,7 +43,8 @@ def main(numbering, models, out, *specs):
         w, r = f[name + ".win"], f[name + ".rule"]
         ok = cand[w[:, 4], 0] >= 0
         wins.append(w[ok])
-        np.add.at(shown, (w[ok][:, 4], r[ok]), 1)
+        if not s.startswith("context="):
+            np.add.at(shown, (w[ok][:, 4], r[ok]), 1)
     sides = [B.side_rows(wins, k) for k in (0, 1)]
     del wins
     count = lambda x, n: np.bincount(x, n, minlength=len(cand))  # noqa: E731
@@ -55,9 +57,11 @@ def main(numbering, models, out, *specs):
     print(f"{time.time() - t0:.0f}s, {[len(r) for r, _ in sides]} contexts met", flush=True)
 
     def one(k):
-        slots, P = np.flatnonzero(cand[k] >= 0), shown[k] / shown[k].sum()
+        slots, P = np.flatnonzero(cand[k] >= 0), shown[k] / max(1, shown[k].sum())
         R = np.argsort(-P, kind="stable")[:MOST]
         R = R[P[R] > 0.01]
+        if not len(R):
+            return None
         P, nr = np.sqrt(P[R]) / np.sqrt(P[R]).sum(), len(R)  # square roots: the readings the rules rarely show are the ones to correct
         q = cand[k][slots]
         m, b, add = np.concatenate([M[q], told[q][:, R]], 1), bias[q], told[q][:, R]
