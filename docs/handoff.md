@@ -27,7 +27,7 @@
 
 構成の図は [architecture.md](architecture.md)（Markdown 用）と `prototype/design/architecture-rules/index.html`（同じ内容の詳しいページ）。初めての人向けの紹介ページは `docs/intro/index.html`。1 つのファイルの中で画面を切り替え、`#gsub` と `#wasm` でそれぞれの詳しい構成が開く。2026-12-26 に https://21d4e.github.io/furigana-font/ で公開した。`main` の `docs/intro/` が変わると `.github/workflows/pages.yml` が出し直す（直すときは、小さなプルリクエストで `main` に入れる）。`design/architecture/` は初期の試作の図。
 
-文の値は Mecari との比較、名前は辞書の読みとの比較。Wasm 版（Rust で書いた Mecari）は別に完成していて、`prototype/feasibility/wasm/mecari-rs/` にある。Wasm 対応の HarfBuzz でしか動かない。
+文の値は Mecari との比較、名前は辞書の読みとの比較。（2026-12-28 から、Mecari の読みは正解にしない。データセットの確認済みの読みで測る。direction.md の 15）Wasm 版（Rust で書いた Mecari）は別に完成していて、`prototype/feasibility/wasm/mecari-rs/` にある。Wasm 対応の HarfBuzz でしか動かない。
 
 試して見送ったもの（2026-12-26）：ネットの表を先に置き、規則は例外だけにする作り。長く学習しても既定と引き分けで、良いのは組む時間（半分）だけ（design-stateful.md の 59〜62、`prototype/design/net_first/`）。既定は変えていない。同じ学習から作ったネット単独版は、前の版よりルビなしが少ないので入れ替えた（62）。
 
