@@ -1,10 +1,10 @@
 #!/bin/sh
 # The font with numbered readings, the helper's table, the bookmarklet and the userscript.
-# usage: sh gsub/helper/build.sh [font.ttf]        (default: build/furigana-corrected.ttf; writes build/helper/)
+# usage: sh gsub/helper/build.sh [font.ttf]        (default: build/furigana-rule-ml.ttf; writes build/helper/)
 # About 5 minutes and 4 GB of memory. Build the table again whenever the font changes: the numbers belong to one font.
 set -e
 cd "$(dirname "$0")/../.."
-FONT=${1:-build/furigana-corrected.ttf}
+FONT=${1:-build/furigana-rule-ml.ttf}
 NAME="Furigana Trial"
 PY=.venv/bin/python
 O=build/helper

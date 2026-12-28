@@ -8,7 +8,7 @@ Safari hands the font whole lines and needs no helper. How to install it: [docs/
 
 ## How well it reads
 
-Share of the words that contain kanji, wrong ruby / no ruby, against readings by people, with the [network font](../rnn/README.md) in Chromium (computed):
+Share of the words that contain kanji, wrong ruby / no ruby, against readings by people, with the [mixed font](../rule-ml/README.md) in Chromium (computed):
 
 | | Without the helper | With the helper | Whole lines (Safari) |
 | --- | ---: | ---: | ---: |
@@ -32,7 +32,7 @@ You need a font with its `.names.json`, as `build_font.sh` of any version leaves
 sh gsub/helper/build.sh
 ```
 
-This takes the network font, `build/furigana-corrected.ttf`; give another font as the argument. It writes to `build/helper/` in about 5 minutes:
+This takes the mixed font, `build/furigana-rule-ml.ttf`; give another font as the argument. It writes to `build/helper/` in about 5 minutes:
 
 | File | Contents |
 | --- | --- |
@@ -48,7 +48,7 @@ This takes the network font, `build/furigana-corrected.ttf`; give another font a
 The numbers, the font without them, and the table on 2,000 sentences it was not made from (about a minute):
 
 ```bash
-.venv/bin/python gsub/helper/check/check_font.py build/helper/FuriganaTrial.ttf build/furigana-corrected.ttf build/helper/pairs.json build/labelled.jsonl:130000:132000
+.venv/bin/python gsub/helper/check/check_font.py build/helper/FuriganaTrial.ttf build/furigana-rule-ml.ttf build/helper/pairs.json build/labelled.jsonl:130000:132000
 ```
 
 The bookmarklet and the userscript in Chromium, once the font is installed:

@@ -1,10 +1,10 @@
-# Network font (`rnn`)
+# Mixed font (`rule-ml`)
 
 The [rules font](../rule/README.md) plus a table of corrections. **No RNN runs in the font, and the font does not do without the rules:** the rules read first, then the table, which was worked out with an RNN on your computer, corrects them. The font has only GSUB.
 
 The rules read each kanji from at most four characters around it, and the first rule that fits decides alone. A small neural network, trained on the places where the rules go wrong, sees four characters on each side. What it learned is written down as a table, and the table goes into the font.
 
-The [network-only font](../net-only/README.md) does do without the rules. It has a network of its own, but uses `numbering.py`, `places.py`, `correct.py` and parts of `table.py` and `answers.py` from here.
+The [machine-learning font](../ml/README.md) does do without the rules. It has a network of its own, but uses `numbering.py`, `places.py`, `correct.py` and parts of `table.py` and `answers.py` from here.
 
 ## How it works
 
@@ -36,7 +36,7 @@ $PY $R/review_apply.py $DB build/doubtful.json build/review.json $R/review_answe
 Then:
 
 ```bash
-sh gsub/rnn/make_table.sh
+sh gsub/rule-ml/make_table.sh
 ```
 
 This writes `build/corrections.json`. It takes about 3 hours and 7 GB of memory: most of it goes into the font without the quarter and into the training. An interrupted run goes on where it stopped.
@@ -44,10 +44,10 @@ This writes `build/corrections.json`. It takes about 3 hours and 7 GB of memory:
 ## Putting it into the font
 
 ```bash
-sh gsub/rnn/build_font.sh
+sh gsub/rule-ml/build_font.sh
 ```
 
-This writes `build/furigana-corrected.ttf` and `.woff2`, and checks on 1,000 sentences that the font does exactly what the table says. The same table gives the same font, except for the time stamp.
+This writes `build/furigana-rule-ml.ttf` and `.woff2`, and checks on 1,000 sentences that the font does exactly what the table says. The same table gives the same font, except for the time stamp.
 
 ## What can be repeated exactly
 
@@ -58,11 +58,13 @@ This writes `build/furigana-corrected.ttf` and `.woff2`, and checks on 1,000 sen
 | New web sentences, per kanji, wrong / no ruby | Whole lines | Chromium |
 | --- | ---: | ---: |
 | Rules font | 0.82 / 0.76% | 1.61 / 5.17% |
-| Network font of 2026-12-26 | 0.71 / 0.55% | 1.40 / 5.07% |
+| Mixed font of 2026-12-26 | 0.71 / 0.55% | 1.40 / 5.07% |
 | `make_table.sh`, 12 rounds of training | 0.77 / 0.67% | 1.39 / 5.30% |
 | The same with `EPOCHS=30` (half an hour more) | 0.76 / 0.62% | 1.40 / 5.27% |
 
 `START=net.pt` goes on from a trained network.
+
+So this font, too, can only be brought back exactly from its saved table: `sh gsub/rule-ml/build_font.sh build/furigana.ttf corrections.json`, with the rules font it was made for. Table and weights are kept outside this repository, because they are made from texts whose licenses are not settled.
 
 ## Files
 
@@ -76,7 +78,7 @@ This writes `build/furigana-corrected.ttf` and `.woff2`, and checks on 1,000 sen
 | `contexts.py` | What the network says about every context met |
 | `table.py` | Network → table |
 | `answers.py` | Counts the answers and writes `corrections.json`; its head describes the format |
-| `build_font.sh`, `correct.py` | Table + rules font → network font |
+| `build_font.sh`, `correct.py` | Table + rules font → mixed font |
 | `check/check_corrections.py` | The font against the table |
 
 **Do not publish the inputs or `corrections.json`** before the licenses in [docs/gsub-data.md](../../docs/gsub-data.md) (in Japanese) are settled: like the font, the table is derived from those texts.

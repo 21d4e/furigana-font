@@ -16,7 +16,7 @@ from collections import defaultdict
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables as ot
 
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../rnn"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../rule-ml"))
 from correct import records  # noqa: E402
 
 MOST = 255

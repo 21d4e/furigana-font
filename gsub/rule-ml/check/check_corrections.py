@@ -19,7 +19,7 @@ d = json.load(open(corrections, encoding="utf-8"))
 (one, _, have), two = reader(before), reader(after)[0]
 answers = {c: {(r, a, b): to for r, a, b, to in t["answers"]} for c, t in d["table"].items()}
 
-alone = all(r == BARE for rs in answers.values() for r, _, _ in rs)  # the font of ../net-only, without rules
+alone = all(r == BARE for rs in answers.values() for r, _, _ in rs)  # the font of ../ml, without rules
 
 
 def state(c, k, near):
