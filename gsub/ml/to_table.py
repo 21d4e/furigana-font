@@ -6,12 +6,14 @@ The scores of several networks are averaged. That is the same as one network wit
 has to know how many there are.
 
 A network turns each side of a kanji into numbers, and adds the two. The two sides cannot be scored apart, so a context is judged together with
-the OTHERS contexts that most often stand on the other side. The rest is as in ../rule-ml/table.py: a context is kept if it says enough more than a
-shorter one, and contexts that lead to the same readings share a state. The table sees two characters on each side; the places beyond them
-count as unknown characters.
+the OTHERS contexts that most often stand on the other side. Contexts of a side, from the least to the most special: nothing known; the group of
+the nearest character; that character; the groups of the two nearest; both characters. A context is kept if it says enough more than a shorter
+one, and contexts that lead to the same readings share a state (merge.py). The places beyond the two characters count as unknown characters.
 
-out.pkl is that of ../rule-ml/table.py without answers, and with "said": how sure the network is of its best reading for each pair of states
-(rows of kanji, left, right, slot of the reading; the chance; how many places are expected). finish.py makes the answers from it."""
+out.pkl: {"table": {kanji: (left, right, [], number of left states, number of right states)}, sides as in merge.py; "cand", "kana", "chars"
+(numbering.py); "groups": for each side character -> group (0 = nothing there, 1 = unknown); "often": how often each group stands beside a kanji;
+"said": how sure the networks are of their best reading for each pair of states (rows of kanji, left, right, slot of the reading; the chance; how
+many places are expected)}. The answers are made from it by finish.py for this font, and by ../rule-ml/answers.py for the mixed font."""
 
 import os
 
@@ -25,13 +27,12 @@ import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE + "/../rule-ml", HERE + "/../common"]
-import table as T
+import merge as T
 from forked import forked
 from train import W, load
 
-GROUPS, OTHERS = 64, 12
-T.MAXS = 120  # states of a side
-ROW = 1.0  # what a context must bring, as in ../rule-ml/table.py
+GROUPS, OTHERS = 64, 12  # groups of characters after which the networks' numbers are alike; contexts of the other side
+ROW = float(os.environ.get("ROW", 1))  # nats a context must bring the table nearer to the networks; more = fewer contexts, a smaller table
 SURE, FAIR = 0.75, 0.5  # contexts share a state if the network is alike in: reading, and sure, fairly sure or not sure of it
 
 

@@ -1,6 +1,7 @@
 """Trains one of the two networks whose answers become the table of the machine-learning font.
 
 usage: train.py folder count|transformer out.pt [epochs]        (folder: made by make_table.sh)
+FROM=net.pt goes on from that network. GENTLY=0.3: at so many times the usual rates.
 
 Both turn each side of a kanji, W characters, into K numbers. The two sides are added, sums below 0 become 0, and the score of a reading is a
 weighted sum of the rest. They differ in where the numbers of a side come from:
@@ -24,9 +25,12 @@ W, K, BATCH = 4, 128, 4096
 EMB, SIZE, HEADS = 64, 128, 4  # of the Transformer: numbers for a character, inside, and heads
 UNKNOWN = 1
 CUTS = (0.6, 0.67, 0.75, 0.82, 0.88)
-# places to learn from in an epoch; minus: only from whole lines, for names are never cut
-SETS = {"texts": {"tatoeba": 400000, "wiki": 700000, "cc": 600000, "novels": 400000, "newcc": 400000, "newwiki": 300000},
+# places to learn from in an epoch; minus: only from whole lines, for names are never cut. About half of those in sentences are from sentences
+# nobody has checked (more0 ... more3)
+SETS = {"texts": {"tatoeba": 300000, "wiki": 250000, "cc": 250000, "novels": 400000, "newcc": 150000, "newwiki": 100000},
+        **{f"more{i}": {f"more{i}": 337500} for i in range(4)},
         "words": {"words": 400000, "names": -200000, "real": -300000, "han": -150000}}  # fmt: skip
+GENTLY = float(os.environ.get("GENTLY", 1))
 
 
 class Net(nn.Module):
@@ -113,6 +117,8 @@ def main(folder, kind, out, epochs=16):
     torch.manual_seed(0)
     cand = torch.from_numpy(np.load(folder + "/numbering.npz")["cand"]).long()
     net, parts = KINDS[kind](cand), []
+    if os.environ.get("FROM"):
+        net.load_state_dict(torch.load(os.environ["FROM"], weights_only=True)["net"])
     for file, sets in SETS.items():
         f = np.load(f"{folder}/{file}.npz")
         for name, many in sets.items():
@@ -127,7 +133,7 @@ def main(folder, kind, out, epochs=16):
     steps = epochs * (size // BATCH)
     slow = [p for n, p in net.named_parameters() if n.startswith("sides.")]
     rest = [p for n, p in net.named_parameters() if not n.startswith("sides.")]
-    opt = torch.optim.Adam([{"params": rest, "lr": net.RATE}] + [{"params": slow, "lr": net.SIDE_RATE}] * bool(slow))
+    opt = torch.optim.Adam([{"params": rest, "lr": net.RATE * GENTLY}] + ([{"params": slow, "lr": net.SIDE_RATE * GENTLY}] if slow else []))
     warm = max(1, net.WARM * steps)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda k: min(1, (k + 1) / warm) * (1 - 0.95 * min(1, k / steps)))
     keep, first = out + ".keep", 0

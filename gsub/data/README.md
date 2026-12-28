@@ -1,6 +1,6 @@
 # Inputs of the GSUB font
 
-How to make the files that `gsub/rule/build_font.sh` reads. Run everything from the root of the repository; the results go to `build/`, which is not in Git.
+How to make the files that the programs of `gsub/` read. Run everything from the root of the repository; the results go to `build/`, which is not in Git.
 
 **Do not publish these files** without reading [docs/gsub-data.md](../../docs/gsub-data.md) (in Japanese): most hold other people's text.
 
@@ -11,6 +11,8 @@ How to make the files that `gsub/rule/build_font.sh` reads. Run everything from 
 | `number_table.json` | How numbers and counters change each other | 2 |
 | `words-all.jsonl`, `names-all.jsonl` | Dictionary words and names that Mecari reads as the dictionary does | 3 |
 | `jmnedict.jsonl` | Names with the readings people have | 5 |
+| `new-{cc,wikipedia}.jsonl` | Sentences the rules are not taught (mixed and machine-learning font) | 7 |
+| `more/{00…12}.jsonl.xz` | 2.7 million sentences nobody has checked (the same two fonts) | 8 |
 
 ## 1. Tools and base font
 
@@ -125,3 +127,29 @@ Rounds 2 and 3 correct places that an earlier font and a neural network disagree
 $PY $R/review2_apply.py $DB build/review2.json $R/review2_answers.json build/suspects.json $(files build/round1 build/round2)
 $PY $R/review3_apply.py $DB build/review3.json $R/review3_answers.json $(files build/round2 build/taught)
 ```
+
+**The fonts of 28 December 2026 come from later corrections.** After round 3 the sentences moved to a private data set, where more doubtful readings are checked. `take_dataset.py` brings its texts back into the files above. Its answers, not Mecari's, are what the fonts are taught and measured by.
+
+## 7. Sentences the rules are not taught
+
+The mixed font has to learn where the rules go wrong on text they have not seen.
+
+```bash
+OLD="build/web build/wiki build/wikipedia build/cc build/genre/news-pud build/genre/news-gsd"
+curl -sSfL -r 0-40000000 -o build/wiki40b-new.tfrecord https://storage.googleapis.com/tfds-data/datasets/wiki40b/ja/1.3.0/wiki40b-train.tfrecord-00005-of-00016
+for i in $(seq 0 11); do from=$((i * 3100000000 + 900000000)); curl -sSf -r $from-$((from + 9999999)) -o build/cc-new$i https://abeja-cc-ja.s3.ap-northeast-1.amazonaws.com/common_crawl_$i.jsonl; done
+$PY gsub/data/wiki_text.py build/wiki40b-new.tfrecord 63000 build/raw-wikipedia $OLD
+$PY gsub/data/wiki_text.py $(seq -f build/cc-new%g -s, 0 11) 63000 build/raw-cc $OLD
+for x in wikipedia cc; do $CLI build/raw-$x.txt > build/raw-$x.rs.jsonl; $PY gsub/data/other_text.py label $L $DB build/raw-$x; done
+$PY $R/review_apply.py $DB build/doubtful.json build/review.json $R/review_answers.json build/raw-wikipedia.jsonl=build/new-wikipedia.jsonl build/raw-cc.jsonl=build/new-cc.jsonl
+```
+
+## 8. Many more sentences
+
+The mixed and the machine-learning font also count how kanji are read in 2.7 million more sentences from the same two sources. Mecari reads them, and `carry_over.py` corrects them: where a word was mostly changed in the checked sentences, it is changed here too, first judged by the words beside it; where it was changed only sometimes, it is left out. Tried on checked sentences it had not seen, it brought the words that differ from the checked readings from 11,960 down to 5,100, and left out 4,892.
+
+```bash
+sh gsub/data/more_sentences.sh $DB
+```
+
+The font builders give the checked sentences 3 to 10 times the weight of these. The 2.7 million sentences used for the fonts were taken in two goes with slightly different slices, so a new run gives others of the same kind.

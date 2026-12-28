@@ -13,6 +13,7 @@ Readings as they stand in the tables:
 """
 
 import json
+import lzma
 from collections import Counter, defaultdict
 
 ANY = "*"
@@ -31,7 +32,7 @@ def is_han(c):
 def load(path, limit=None, skip=0):
     """[(text, labels)] of a file written by ask_demo.js or other_text.py; labels[i] is the reading of text[i], None if it is no kanji"""
     out = []
-    for n, line in enumerate(open(path, encoding="utf-8")):
+    for n, line in enumerate(lzma.open(path, "rt", encoding="utf-8") if path.endswith(".xz") else open(path, encoding="utf-8")):
         if n < skip:
             continue
         if limit is not None and len(out) >= limit:
