@@ -56,7 +56,7 @@
 | `words-all.jsonl` | JMdict、SudachiDict、Mozc の語 | 329,072 | Mecari にも読ませ、**辞書の読みと一致した語だけ**を学習 |
 | `names-all.jsonl` | SudachiDict、Mozc の地名・人名など | 270,775 | 同上 |
 | `jmnedict.jsonl` | JMnedict の名前 | 533,376 | **辞書の読みをそのまま**使い、規則の補正に使用。別に 13,368 件を試験用に分けた |
-| `place-names.jsonl` | Geolonia 住所データ（2026-08-05）の市区町村と町名 | 155,931 | 元の読みを漢字ごとに分けた。機械学習版が読み違える名前を、丸ごとフォントに書く |
+| `place-names.jsonl` | Geolonia 住所データ（2026-08-05）の市区町村と町名 | 156,076 | 元の読みを漢字ごとに分けた。機械学習版が読み違える名前を、丸ごとフォントに書く |
 | `web.jsonl` | KWDLC（ウェブの文） | 15,399 | 試験。人の読みと Mecari の読みの両方と比べる |
 | `wiki.jsonl` | Wikipedia Annotated Corpus | 10,316 | 同上 |
 | `genre/news-pud.jsonl` | UD_Japanese-PUD のニュース | 478 | 同上 |

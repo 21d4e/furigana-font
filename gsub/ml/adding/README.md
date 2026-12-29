@@ -19,12 +19,12 @@ The default model of the machine-learning font. **The font itself does a small s
 
 Points learn little from a name that is met once, and Japan has tens of thousands of place names. So names the points misread are written into the font as they are: 福生 is ふっさ, 福島市本町 is ふくしましもとまち. `whole_names.py` picks them when the font is built, from the names of `../../data/place_names.py` (address data of Geolonia, CC BY 4.0: **whoever passes the font on has to name the source**):
 
-- about 42,700 names of cities and towns: those the points misread, alone or in a sentence, and all cities and wards. Only names with one reading; not those written like a common word that is read otherwise, and not those that are mostly something else in the checked sentences.
-- about 28,900 more, among them 21,400 of city and town in a row, where the town alone could be read in several ways or is still misread, and longer names that hold a shorter one.
+- about 42,900 names of cities and towns: those the points misread, alone or in a sentence, and all cities and wards. Only names with one reading; not those written like a common word that is read otherwise, and not those that are mostly something else in the checked sentences.
+- about 29,000 more, among them 21,400 of city and town in a row, where the town alone could be read in several ways or is still misread, and longer names that hold a shorter one.
 - A name of two characters counts only where no other kanji touches it, except those that go with a place (市, 町, 駅 …).
 - The last character of 三春町 (みはるまち) is left to the points before 長, 立 and the like: 三春町長 is みはるちょうちょう.
 
-The base font has no glyphs for some characters, so 1,085 of 71,677 names are left out.
+The base font has no glyphs for some characters, so 1,085 of 71,879 names are left out.
 
 ## How the font adds
 

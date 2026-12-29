@@ -15,7 +15,7 @@ There are three fonts, kept apart:
 | File | `build/furigana.ttf` | `build/furigana-rule-ml.ttf` | `build/furigana-ml.ttf` |
 | Glyphs (the limit is 65,535) | 60,559 | 60,801 | 47,654 |
 | Kanji with readings | 3,277 | 3,277 | 3,275 |
-| WOFF2 | 4.97 MB | 6.56 MB | 5.85 MB |
+| WOFF2 | 4.97 MB | 6.56 MB | 5.83 MB |
 | Time to lay out text | 1 | about 1.2 | about 0.8 |
 
 The folders are named after what chooses the readings: `rule/` rules, `ml/` machine learning, `rule-ml/` both. **The neural networks run on your computer, never in a font.** The mixed font contains the rules too: to build it you need a rules font first, and the networks of the machine-learning font. When text is shown, no font needs another. The [introduction page](https://21d4e.github.io/furigana-font/) describes the mixed font.

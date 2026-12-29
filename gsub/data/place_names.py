@@ -56,6 +56,16 @@ def names(path):
                     if i != 1:
                         main[a].add(b)
             rows.append((r[1], reading(r[2]), r[5], reading(r[6]), re.sub(NUMBER, "", r[8]), reading(r[9])))
+    wards = defaultdict(set)  # 京都市西京区 is one name in the source: 京都市 and 西京区 on their own too
+    for _, _, c, r, *_ in rows:
+        if m := re.fullmatch("(.+?市)(.+区)", c):
+            wards[m[1]].add((m[2], r))
+    for c, x in wards.items():
+        n = os.path.commonprefix([r for _, r in x]).rindex("し") + 1
+        for w, r in x:
+            for t, y in ((c, r[:n]), (w, r[n:])):
+                gold[t].add(y)
+                main[t].add(y)
     for t in list(main):
         for r in sorted(main[t]):
             e = next((e for e in END.get(t[-1], ()) if r.endswith(e)), None)
