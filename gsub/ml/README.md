@@ -2,18 +2,18 @@
 
 The light one of the three GSUB fonts. It has no rules: every kanji starts without ruby, and tables worked out with machine learning give all readings. **No network runs in the font**; it runs on your computer while the tables are made.
 
-Against the [rules font](../rule/README.md) it lays text out in about 0.7 times the time and shows fewer wrong rubies, but it leaves more kanji without ruby and is weaker on names and on words that stand alone. Numbers: [docs/gsub-results.md](../../docs/gsub-results.md) (in Japanese).
+Against the [rules font](../rule/README.md) it lays text out in about 0.8 times the time and shows fewer wrong rubies, but it leaves more kanji without ruby and is weaker on names of people and on words that stand alone. Place names of Japan it reads best of the three, because it holds a list of them. Numbers: [docs/gsub-results.md](../../docs/gsub-results.md) (in Japanese).
 
 ## One folder for each model
 
 | Folder | How a reading is chosen | Wrong / no ruby, whole lines | The same in Chromium | WOFF2 | Unknown names, right / wrong |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [adding/](adding/README.md) **(the default)** | The font adds points of the left and the right side; common exceptions are written down | 0.7 / 3.8% | 2.1 / 11.6% | 5.37 MB | 32 / 11% |
+| [adding/](adding/README.md) **(the default)** | The font adds points of the left and the right side; common exceptions and 70,000 place names are written down | 0.7 / 3.6% | 2.1 / 11.5% | 5.85 MB | 33 / 12% |
 | [count-transformer/](count-transformer/README.md) | An answer for every pair of sides; contexts the two networks read alike are treated alike | 1.0 / 3.6% | 2.2 / 11.9% | 5.60 MB | 30 / 11% |
 | [vq/](vq/README.md) | The same, but which contexts are treated alike is learnt from the texts | 0.9 / 3.2% | 2.1 / 11.6% | 3.85 MB | 33 / 13% |
 | [fastgrnn/](fastgrnn/README.md) | A small RNN. Only instructions: the code is in an earlier commit | 1.2 / 5.3% | 2.2 / 13.2% | 5.72 MB | 28 / 13% |
 
-`adding` is the default because it makes the fewest mistakes in sentences and is not worse on place names (12.5% wrong of those it was not taught, `count-transformer` 12.6%, `vq` 14.3%). The other two lay text out about 1.8 times as fast. `vq` makes the smallest font and leaves the fewest kanji bare.
+`adding` is the default because it makes the fewest mistakes in sentences and knows by far the most place names. Of place names no model was taught, it reads 34.7% right and 13.5% wrong (`count-transformer` 31.6 / 12.6%, `vq` 33.2 / 14.3%). The other two lay text out about 2 times as fast. `vq` makes the smallest font and leaves the fewest kanji bare.
 
 Wrong and missing rubies are counted in the 1,499 sentences described in [../README.md](../README.md#how-well-it-reads). The `fastgrnn` font was also taught fewer and less corrected sentences, so not all of the difference is due to the model.
 
@@ -43,7 +43,7 @@ This writes `build/readings.pkl`. The first run takes about 5 hours on four proc
 sh gsub/ml/build_font.sh
 ```
 
-This writes `build/furigana-ml.ttf` and `.woff2` in about 5 minutes, and checks on thousands of sentences and names that the font does exactly what the table says.
+It also needs `build/place-names.jsonl` ([step 9](../data/README.md#9-place-names) of the inputs). This writes `build/furigana-ml.ttf` and `.woff2` in about 6 minutes, and checks on thousands of sentences and names that the font does exactly what the table says.
 
 For another model, name its table and a font of its own. The networks are not trained again:
 

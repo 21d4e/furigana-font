@@ -1,12 +1,13 @@
 """A font that adds: left scores + right scores by lookup table, the best reading wins, and common pairs of contexts are written out as exceptions.
 
-usage: make_font.py list readings.pkl out.json                 the readings each kanji needs, for ../common/bare_font.py
-       make_font.py font readings.pkl bare.ttf out.ttf
-readings.pkl: made by exceptions.py, from scores for six readings of each kanji
+usage: make_font.py list readings.pkl names.json out.json      the readings each kanji needs, for ../common/bare_font.py
+       make_font.py font readings.pkl names.json bare.ttf out.ttf
+readings.pkl: made by exceptions.py, from scores for six readings of each kanji; names.json: made by whole_names.py
 
 Behind a kanji stand six cells, L0 L1 L2 R0 R1 R2. A cell holds two scores: L1 those of the readings 2 and 3 as the left side sees them.
   EXPAND  the kanji -> the kanji and its cells, with the scores of the contexts it stands in most often
   SIDE    left, right: the longest context that fits writes its scores into the cells (as in rule-ml/correct.py, which writes a state)
+  NAMES   a name of the list -> its readings; a kanji that has one is left alone by all that follows, up to SPREAD
   EXCEPT  a kanji before six cells that are an exception -> its reading, or no ruby (then L0 becomes STOP)
   ADD     L0 before R0: four numbers -> the better of two readings, its sum, its lead; the same for 1 and 2. One table for all kanji
   MEET    cell 1 before cell 2 -> the better of the two; cell 0 before cell 1 the same
@@ -26,10 +27,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE + p for p in ("/../common", "/../../rule-ml", "/../../common")]
 import answers as A
 import finish as F
-from rules import BARE
+from rules import BARE, is_han
+from whole_names import AFTER, BEFORE, OKURIGANA
 
 t0 = time.time()
-what, readings, *rest = sys.argv[1:]
+what, readings, listed, *rest = sys.argv[1:]
 f = pickle.load(open(readings, "rb"))
 d = f["contexts"]
 cand, kana, chars, top = d["cand"], d["kana"], d["chars"], d["cand"].shape[1]
@@ -40,9 +42,18 @@ assert slots.shape[1] == 6
 says = defaultdict(list)  # kanji -> exceptions: left vector, right vector, slot
 for x, j in zip(f["but"].tolist(), f["say"].tolist()):
     says[x >> 36].append((x >> 18 & (1 << 18) - 1, x & (1 << 18) - 1, j))
+listed = json.load(open(listed, encoding="utf-8"))
+said = defaultdict(set)  # character -> readings the names need
+for t, v in listed.items():
+    for c, x in zip(t, v):
+        if x is not None:
+            said[c].add(x)
 wanted = {k: {j for j in slots[k].tolist() if j < top} | {j for *_, j in says[k] if j < top} for k in d["table"]}
 if what == "list":
-    table = {ch(k): {"answers": [[BARE, 0, 0, kana[cand[k][j]]] for j in sorted(js)]} for k, js in wanted.items() if js}
+    need = {ch(k): [kana[cand[k][j]] for j in sorted(js)] for k, js in wanted.items() if js}
+    for c in sorted(said):
+        need.setdefault(c, []).extend(sorted(said[c] - set(need.get(c, ()))))
+    table = {c: {"answers": [[BARE, 0, 0, x] for x in v]} for c, v in need.items()}
     json.dump({"table": table}, open(rest[0], "w", encoding="utf-8"), ensure_ascii=False)
     print(f"{len(table)} kanji, {sum(len(v['answers']) for v in table.values())} readings")
     sys.exit()
@@ -215,26 +226,33 @@ for side in (0, 1):
     todo.add(6, [st, todo.by_cover([], [kanji], [], C.call(alone))], C.SKIP_MARKS, at=1 + side)
 print(f"{time.time() - t0:.0f}s: {len(table)} kanji, {total} contexts, {len(puts)} + {len(beyond)} values written", flush=True)
 
-# ---- the readings of each kanji: lookup n writes the n-th; the first six are the slots, more only for exceptions
-number, lost = {}, 0
+# ---- the readings of each kanji: lookup n writes the n-th; the first six are the slots, more only for exceptions and names
+number, lost = {}, 0  # character -> reading -> lookup
 for k in table:
-    number[k] = {}
-    for n, j in enumerate(slots[k].tolist()):
-        if j < top:
-            number[k][j] = n
+    x = number[ch(k)] = {kana[cand[k][j]]: n for n, j in enumerate(slots[k].tolist()) if j < top}
     for *_, j in says[k]:
-        if j < top and j not in number[k]:
-            number[k][j] = max([5, *number[k].values()]) + 1
-bare = {k: sorted({glyph(k), *by[ch(k)][BARE]}) for k in table}
+        if j < top and kana[cand[k][j]] not in x:
+            x[kana[cand[k][j]]] = max([5, *x.values()]) + 1
+for c in sorted(said):
+    if ord(c) in cmap and c in by:
+        x = number.setdefault(c, {})
+        for y in sorted(said[c] - set(x)):
+            x[y] = max([5, *x.values()]) + 1
+bare = {c: sorted({cmap[ord(c)], *by[c][BARE]}) for c in number}
 reads = []
 for n in range(1 + max(n for x in number.values() for n in x.values())):
     m = {}
-    for k, x in number.items():
-        for j, i in x.items():
-            to = by[ch(k)].get(kana[cand[k][j]])
-            if i == n and to:
-                m |= dict.fromkeys(bare[k], to[0])
+    for c, x in number.items():
+        for y, i in x.items():
+            if i == n and by[c].get(y):
+                m |= dict.fromkeys(bare[c], by[c][y][0])
     reads.append(todo.single(m) if m else None)
+
+
+def writes(c, y):
+    """the lookup that gives the character this reading"""
+    return reads[number[c][y]] if c in number and y in number[c] and by[c].get(y) else None
+
 
 # ---- EXCEPT: by the first cell, so that no list of a kanji gets long
 split = defaultdict(lambda: defaultdict(list))
@@ -242,12 +260,12 @@ exceptions = 0
 for k in table:
     for a, b, j in says[k]:
         L, R = pairs(0, a), pairs(1, b)
-        w = put(0, -1) if j == top else reads[number[k][j]] if by[ch(k)].get(kana[cand[k][j]]) else None
+        w = put(0, -1) if j == top else writes(ch(k), kana[cand[k][j]])
         if w is None:
             lost += 1
             continue
         exceptions += 1
-        for g in bare[k]:
+        for g in bare[ch(k)]:
             split[L[0]][g].append(([], [cells[i][x] for i, x in enumerate(L + R)], w))
 inner = {x: todo.add(6, todo.by_glyph(r), mark_set=every_cell) for x, r in split.items()}
 whom, parts, used = sorted({g for r in split.values() for g in r}, key=todo.rank.get), [], sorted(inner)
@@ -263,7 +281,58 @@ for i in range(0, len(whom), 9000):
     st.ChainSubClassSet = [None, C.class_set([C.rule(ot.ChainSubClassRule, [], [n + 1], C.call(inner[x])) for n, x in enumerate(used)])]
     st.ChainSubClassSetCount = 2
     parts.append(st)
-steps = [todo.add(6, parts, mark_set=every_cell)]
+
+# ---- NAMES: chained rules with nothing around them, as those that keep short names apart from other kanji need the text around
+long, short, left_out = defaultdict(list), defaultdict(list), 0
+for t, v in listed.items():
+    gs, do = [cmap.get(ord(c)) for c in t], [(i, writes(c, x)) for i, (c, x) in enumerate(zip(t, v)) if x is not None]
+    if None in gs or None in [x for _, x in do]:
+        left_out += 1
+        continue
+    (long if len(t) > 2 else short)[gs[0]].append((gs[1:], [y for i, x in do for y in C.call(x, i)]))
+
+
+def by_name(rules):
+    """{first glyph: [(the others, records)]} -> subtables, the longest name first"""
+    parts, batch, size = [], {}, 0
+
+    def flush():
+        st = ot.ChainContextSubst()
+        st.Format, st.Coverage, st.ChainSubRuleSet = 1, todo.cover(batch), []
+        for g in sorted(batch, key=todo.rank.get):
+            rs = ot.ChainSubRuleSet()
+            rs.ChainSubRule = []
+            for others, do in batch[g]:
+                x = C.rule(ot.ChainSubRule, [], [], do)
+                x.Input, x.InputGlyphCount = others, len(others) + 1
+                rs.ChainSubRule.append(x)
+            rs.ChainSubRuleCount = len(rs.ChainSubRule)
+            st.ChainSubRuleSet.append(rs)
+        st.ChainSubRuleSetCount = len(st.ChainSubRuleSet)
+        parts.append(st)
+
+    for g in sorted(rules, key=todo.rank.get):
+        for others, do in sorted(rules[g], key=lambda x: -len(x[0])):
+            need = 10 + 2 * len(others) + 4 * len(do) + 8 * (g not in batch)
+            if size + need > 60000:
+                flush()
+                batch, size = {}, 0
+            batch.setdefault(g, []).append((others, do))
+            size += need
+    if batch:
+        flush()
+    return parts
+
+
+hans = {g for c, g in cmap.items() if is_han(chr(c))}
+behind = {cmap[ord(c)] for c in OKURIGANA if ord(c) in cmap}
+stops = [sorted(x, key=todo.rank.get) for x in (hans - {cmap.get(ord(c)) for c in BEFORE}, hans - {cmap.get(ord(c)) for c in AFTER} | behind)]
+firsts = sorted(short, key=todo.rank.get)
+apart = [todo.by_cover([stops[0]], [firsts], [], []), todo.by_cover([], [firsts], [every, stops[1]], [])] if firsts else []
+listing = [*by_name(long), *apart, *by_name(short)]
+steps = [todo.add(6, listing, C.SKIP_MARKS)] if listing else []
+print(f"{len(listed) - left_out} names, {left_out} left out, {len(listing)} subtables", flush=True)
+steps.append(todo.add(6, parts, mark_set=every_cell))
 
 
 def by_next(first, then, do, marks):
