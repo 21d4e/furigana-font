@@ -15,7 +15,9 @@
 
 **版の取り込み（2026-12-28）。** `furigana-dataset` は 10 版（怪しい読みの確認 10 回目まで）。`prototype/design/dataset_take.py` で、フォントを作るプログラムが読む名前（`labelled`、`wikipedia`、`cc`、`novel-taught`、`newcc`、`newwiki`）にそろえる。文と行の順が変わっていないことも確かめる。いまの 3 つのフォントの学習に使ったのは 3 版か 7 版で、10 版で作り直した候補は design-stateful.md の 74 と 75。
 
-**12 版（2026-12-29、まだ取り込んでいない）。** `furigana-dataset` のブランチ `claude/place-names`。地名 310 語を直し、全国の市区町村と町名の読みを `other/place-names/` に足した。11 版の PR 9 がマージされてから、続けて入れる。
+**12 版（2026-12-29、まだ取り込んでいない）。** `furigana-dataset` のブランチ `claude/place-names`。地名 310 語を直し、全国の市区町村と町名の読みを `other/place-names/` に足した。PR {
+  "message": "Server Error"
+}（11 版の PR 9 はマージ済み）。
 
 **読みの付いていない文も足した（2026-12-28、候補だけ）。** wiki40b と ABEJA CC JA のまだ使っていない部分から約 271 万文。Mecari で読み、データセットの直しを当てたもの。確認はしていないので、データセットには入れず、公開もしない。
 
