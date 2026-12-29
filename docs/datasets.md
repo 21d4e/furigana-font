@@ -17,7 +17,7 @@
 
 **12 版（2026-12-29、`furigana-dataset` の `main`、`03acb8a`）。フォントの学習にはまだ使っていない。** 地名 310 語を直し、全国の市区町村と町名の読みを足した（PR 10）。
 
-**自作と外部の区別。** `furigana-dataset` は自作のデータだけを置く所で、例外（Geolonia から作った地名の読み）は `external/` に分ける。Mecari のモデルは外す：読みは文と一緒に保存してあって要らず、公式から今も取れる（どちらも PR 11、マージ待ち）。ほかの公開データは入れず、同じリポジトリの `tools/get_furigana_data.py` で配布元から取る。保存先は自作が `own/`、外部が `dictionaries/`、`public-test/`、`tools/`、`sources/`。
+**自作と外部の区別。** `furigana-dataset` は自作のデータだけを置く所で、例外（Geolonia から作った地名の読み）は `external/` に分ける。Mecari のモデルは外す：読みは文と一緒に保存してあって要らず、公式から今も取れる（どちらも PR 11、`1d11bc3`）。ほかの公開データは入れず、同じリポジトリの `tools/get_furigana_data.py` で配布元から取る。保存先は自作が `own/`、外部が `dictionaries/`、`public-test/`、`tools/`、`sources/`。
 
 **読みの付いていない文も足した（2026-12-28、候補だけ）。** wiki40b と ABEJA CC JA のまだ使っていない部分から約 271 万文。Mecari で読み、データセットの直しを当てたもの。確認はしていないので、データセットには入れず、公開もしない。
 
