@@ -1,6 +1,6 @@
 # フォントの中で足し算をする試作
 
-「左の文脈の点数 + 右の文脈の点数」を、フォント（GSUB）の中で足し算表を引いて足し、いちばん高い読みを選ぶ。試作だけで、既定のフォントではない。結果は [design-stateful.md](../../../docs/design-stateful.md) の 82 と 83（教え直して成績を上げたもの）。
+「左の文脈の点数 + 右の文脈の点数」を、フォント（GSUB）の中で足し算表を引いて足し、いちばん高い読みを選ぶ。試作の記録。整理したコードは `claude/gsub-rules` の `gsub/ml/adding/` にあり、機械学習版の既定になった。結果は [design-stateful.md](../../../docs/design-stateful.md) の 82 と 83（教え直して成績を上げたもの）。
 
 順番（`gsub` は `claude/gsub-rules` の `gsub/`、材料は `gsub/ml/common/networks.sh` が作るもの）：
 
