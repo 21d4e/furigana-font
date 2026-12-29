@@ -15,6 +15,8 @@
 
 **版の取り込み（2026-12-28）。** `furigana-dataset` は 10 版（怪しい読みの確認 10 回目まで）。`prototype/design/dataset_take.py` で、フォントを作るプログラムが読む名前（`labelled`、`wikipedia`、`cc`、`novel-taught`、`newcc`、`newwiki`）にそろえる。文と行の順が変わっていないことも確かめる。いまの 3 つのフォントの学習に使ったのは 3 版か 7 版で、10 版で作り直した候補は design-stateful.md の 74 と 75。
 
+**12 版（2026-12-29、まだ取り込んでいない）。** `furigana-dataset` のブランチ `claude/place-names`。地名 310 語を直し、全国の市区町村と町名の読みを `other/place-names/` に足した。11 版の PR 9 がマージされてから、続けて入れる。
+
 **読みの付いていない文も足した（2026-12-28、候補だけ）。** wiki40b と ABEJA CC JA のまだ使っていない部分から約 271 万文。Mecari で読み、データセットの直しを当てたもの。確認はしていないので、データセットには入れず、公開もしない。
 
 `build/dataset/` にまとめた（書庫 `furigana-dataset-20261226-3.tar.xz`）。一覧、形、文の条件は [dataset_README.md](../prototype/design/dataset_README.md)。中身は `train/`（フォントに教えた文、確認済み）、`train-net/`（ネットだけに教えた文）、`test/`（試験用）、`other/`（使っていない語の一覧）と、確認で変えた読みの一覧 `changes.tsv`。作るのは `design/dataset_pack.py`、検査は `design/dataset_check.py`（結果は `dataset_check.out`）。
@@ -91,7 +93,7 @@
 | SudachiDict small | Apache-2.0。UniDic の部分は BSD | 著作権表示と条件の文を付ける | 公式 |
 | SudachiDict core / notcore | 上に加えて **NEologd の一部** | Apache-2.0 で配られているが、中身に **はてなキーワード**（権利ははてな）の表記と読みを含む | 公式。はてなの条件は未 |
 | Mozc の辞書 | IPAdic（NAIST）、ICOT、沖縄辞書、Google の BSD | 著作権表示と無保証の文を付ける | 公式（IPAdic と ICOT） |
-| Geolonia 住所データ（まだ使っていない。design-stateful.md の 86 の試作だけ） | **CC BY 4.0** | 出典（Geolonia、リンク、変更したこと）を書く。もとは国土交通省の位置参照情報と日本郵便の郵便番号データ | 公式（リポジトリの README） |
+| Geolonia 住所データ（機械学習版の地名の一覧。design-stateful.md の 87） | **CC BY 4.0** | 出典（Geolonia、リンク、変更したこと）を書く。もとは国土交通省の位置参照情報と日本郵便の郵便番号データ | 公式（リポジトリの README） |
 | ABEJA CC JA | Common Crawl の利用規約 | 文の権利は各ページの持ち主にある | 登録情報は公式、規約は未 |
 | KWDLC | ライセンスの記載なし | 文の権利者の許諾は得ていない、自然言語処理の研究のために公開、と明記 | 公式 |
 | Wikipedia Annotated Corpus | CC BY-SA 4.0 | 表示、同じライセンス | 公式 |
