@@ -27,7 +27,10 @@ for path in sys.argv[2:]:
         b.add_str(d["t"])
         b.guess_segment_properties()
         hb.shape(f, b, {})
-        got = [names.get(order[g.codepoint]) for g in b.glyph_infos if not order[g.codepoint].startswith(("t", "ruby", "vL.", "vR."))]
+        got = [None] * len(d["t"])  # by character: beside a kanji stand its ruby and glyphs that only carry numbers, which have no reading
+        for g in b.glyph_infos:
+            if (r := names.get(order[g.codepoint])) is not None:
+                got[g.cluster] = r
         bare = [r in (None, "?") for r in got]
         kana = "".join("" if r in (None, "~", "?") else r.split("/")[0] for r in got)
         k = "all bare" if all(bare) else "partly bare" if any(bare) else "right" if canon(kana) in {canon(g) for g in d["gold"]} else "wrong"
