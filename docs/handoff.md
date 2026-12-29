@@ -24,7 +24,7 @@
 
 **機械学習版は、状態の割り当てを学習した `vq-g` に替えた（2026-12-28、design-stateful.md の 77・78）。** 混合版（既定）は `m11` のまま（利用者の判断。候補 `vq-m` は使わない）。`gsub/ml/` はモデル別のフォルダ：`vq/`（既定）、`count-transformer/`（前の `gn-d`）、`fastgrnn/`（戻し方だけ）、`common/`。表とフォントは手元の `hand/vq/` と `hand/v10/`。
 
-**2026-12-28 に、3 つの版とも作り直したものに入れ替えた（利用者の了承。design-stateful.md の 75・76）。** 規則版 `rules`、混合版（既定）`m11`、機械学習版 `gn-d`（そのあと `vq-g` に替えた）。データセットの 10 版で学び、混合版と機械学習版は足した 271 万文も数えた。フォントの表・WOFF2・ネットは手元の `hand/v10/`、コードは `claude/gsub-rules`（まだ `main` に入れていない）。前の版は `hand/furigana-*.tar.xz` と `hand/furigana-rule-20261226.woff2` にあり、戻せる。この下の「既定は替えていない」という記述は、それぞれの試作の時点のもの。
+**2026-12-28 に、3 つの版とも作り直したものに入れ替えた（利用者の了承。design-stateful.md の 75・76）。** 規則版 `rules`、混合版（既定）`m11`、機械学習版 `gn-d`（そのあと `vq-g` に替えた）。データセットの 10 版で学び、混合版と機械学習版は足した 271 万文も数えた。フォントの表・WOFF2・ネットは手元の `hand/v10/`、コードは `main`（2026-12-29 に取り込んだ、21d4e/furigana-font#14、`ca1dfc2`。紹介ページも更新ずみ）。前の版は `hand/furigana-*.tar.xz` と `hand/furigana-rule-20261226.woff2` にあり、戻せる。この下の「既定は替えていない」という記述は、それぞれの試作の時点のもの。
 
 構成の図は [architecture.md](architecture.md)（Markdown 用）と `prototype/design/architecture-rules/index.html`（同じ内容の詳しいページ）。初めての人向けの紹介ページは `docs/intro/index.html`。1 つのファイルの中で画面を切り替え、`#gsub` と `#wasm` でそれぞれの詳しい構成が開く。2026-12-26 に https://21d4e.github.io/furigana-font/ で公開した。`main` の `docs/intro/` が変わると `.github/workflows/pages.yml` が出し直す（直すときは、小さなプルリクエストで `main` に入れる）。`design/architecture/` は初期の試作の図。
 
