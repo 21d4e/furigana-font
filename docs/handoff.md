@@ -95,7 +95,7 @@ direction.md の「決まっていること」のうち、特に間違えやす�
 | `furigana-net-candidate.woff2`（5.87 MB） | 今の既定のフォント（`a5`） | `4483574a5536` |
 | `furigana-net-data.tar.xz`（48 MB） | ネットの実験（37、41）のデータと規則の表 | `6b0bb6aa3359` |
 | `furigana-text-data.tar.xz`（21 MB） | ウェブ・ニュース・小説の文と語（試作の学習用と試験用）、web と wiki の人の読み | `7b81cd4b51bc` |
-| `furigana-dataset-20261226-3.tar.xz`（60 MB） | 自作のふりがなデータをまとめ直したもの。5 回目の確認まで反映。説明は中の `README.md`。ネット用の追加文が入っているのはこれだけ。読みを振った 12-17 の Mecari のモデルも、公式の配布が無くなったのでここに入れた。外部のデータと合わせて集めるスクリプト `get_furigana_data.py` は、利用者に直接渡した（公開しない） | `0fa09fb522b4` |
+| `furigana-dataset-20261226-3.tar.xz`（60 MB） | 自作のふりがなデータをまとめ直したもの。5 回目の確認まで反映。説明は中の `README.md`。ネット用の追加文が入っているのはこれだけ。読みを振った 12-17 の Mecari のモデルも入っている（公式から今も取れるので、要らない）。外部のデータと合わせて集めるスクリプト `get_furigana_data.py` は、利用者に直接渡した（公開しない） | `0fa09fb522b4` |
 
 どれも `prototype/` で展開する（`furigana-dataset-20261226-3.tar.xz` だけは `prototype/build/` で）。
 
