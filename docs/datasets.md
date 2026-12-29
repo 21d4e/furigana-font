@@ -91,6 +91,7 @@
 | SudachiDict small | Apache-2.0。UniDic の部分は BSD | 著作権表示と条件の文を付ける | 公式 |
 | SudachiDict core / notcore | 上に加えて **NEologd の一部** | Apache-2.0 で配られているが、中身に **はてなキーワード**（権利ははてな）の表記と読みを含む | 公式。はてなの条件は未 |
 | Mozc の辞書 | IPAdic（NAIST）、ICOT、沖縄辞書、Google の BSD | 著作権表示と無保証の文を付ける | 公式（IPAdic と ICOT） |
+| Geolonia 住所データ（まだ使っていない。design-stateful.md の 86 の試作だけ） | **CC BY 4.0** | 出典（Geolonia、リンク、変更したこと）を書く。もとは国土交通省の位置参照情報と日本郵便の郵便番号データ | 公式（リポジトリの README） |
 | ABEJA CC JA | Common Crawl の利用規約 | 文の権利は各ページの持ち主にある | 登録情報は公式、規約は未 |
 | KWDLC | ライセンスの記載なし | 文の権利者の許諾は得ていない、自然言語処理の研究のために公開、と明記 | 公式 |
 | Wikipedia Annotated Corpus | CC BY-SA 4.0 | 表示、同じライセンス | 公式 |
