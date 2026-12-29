@@ -1,13 +1,13 @@
-"""The finished table of the machine-learning font: the answers, from what the network says and from counting in the texts.
+"""The finished table of a machine-learning font: the answers, from what the network says and from counting in the texts.
 
-usage: finish.py table.pkl counts.npz out.json running=places.npz:name ... [test-name=places.npz:name ...]
-table.pkl: made by to_table.py; counts.npz: by ../rule-ml/answers.py count. "running": plain sentences, to find the state each kanji is in most often
+usage: finish.py table.pkl counts.npz[,counts.npz ...] out.json running=places.npz:name ... [test-name=places.npz:name ...]
+table.pkl, counts.npz: made by ../../rule-ml/answers.py count and ../count-transformer/to_table.py, or both by ../vq/states.py table.
+"running": plain sentences, to find the state each kanji is in most often
 
 A pair of states met T times, N times with reading j, to which the network gives the chance p: shown if (N + PRIOR p) / (T + PRIOR) > SHOW.
 A pair never met: shown if p > LONE. Every left state has a default, a reading or no ruby, and only pairs that differ from it are written.
 Pairs expected fewer than CARE times get the default whatever the network says: that keeps the table small.
-out.json is that of ../rule-ml/answers.py, but right state -1 stands for all others (the default), and an answer may be to show no ruby."""
-
+out.json is that of ../../rule-ml/answers.py, but right state -1 stands for all others (the default), and an answer may be to show no ruby."""
 
 import os
 import pickle
@@ -15,22 +15,22 @@ import sys
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE + "/../rule-ml", HERE + "/../common"]
+sys.path[:0] = [HERE + "/../../rule-ml", HERE + "/../../common"]
 import answers as A
 import numpy as np
 
-# how much a place of each set counts. The sets are made in make_table.sh
-WEIGHTS = {"cc": 1, "wiki": 1, "novels": 1, "tatoeba": 1, "words": 5, "names": 1, "real": 0.5, "han": 5, "newcc": 1, "newwiki": 1}
+# how much a place of each set counts. The sets are made in networks.sh. Checked sentences count more than the many others ("more..."), as in answers.py
+WEIGHTS = {"cc": 3, "wiki": 3, "novels": 3, "tatoeba": 3, "words": 5, "names": 1, "real": 0.5, "han": 5, "newcc": 3, "newwiki": 3}
 PRIOR, SHOW, LONE, CARE = (float(os.environ.get(k, v)) for k, v in (("PRIOR", 3), ("SHOW", 0.75), ("LONE", 0.75), ("CARE", 0.3)))
 
 
-def decide(d, c):
+def decide(d, c, weights):
     """-> pairs (kanji, slot of the rules, left, right as one number), what each shows (top = no ruby), how often it is expected"""
     top = d["cand"].shape[1]
     rows, sure, expected = d["said"]
     net = ((rows[:, 0].astype(np.int64) << 5 | top) << 7 | rows[:, 1]) << 7 | rows[:, 2]
-    keys = np.concatenate([c[s + ".key"] for s in WEIGHTS])
-    n = np.concatenate([c[s + ".n"] * w for s, w in WEIGHTS.items()])
+    keys = np.concatenate([c[s + ".key"] for s in weights])
+    n = np.concatenate([c[s + ".n"] * w for s, w in weights.items()])
     keys, inv = np.unique(keys, return_inverse=True)
     n, met = np.bincount(inv, n), np.unique(keys >> 5)
     N = np.zeros((len(met), top), np.float32)
@@ -113,8 +113,7 @@ def score(d, specs):
 if __name__ == "__main__":
     path, counts, out, *rest = sys.argv[1:]
     d = pickle.load(open(path, "rb"))
-    with np.load(counts) as c:
-        rows = rows_of(d, *decide(d, {k: c[k] for k in c.files}))
+    rows = rows_of(d, *decide(d, *A.read_counts(counts, WEIGHTS)))
     del d["said"]
     d["table"] = {k: tidy((v[0], v[1], rows[k]), d["groups"]) for k, v in d["table"].items() if k in rows}
     A.quiet(d, [x.split("=")[1] for x in rest if x.startswith("running=")])

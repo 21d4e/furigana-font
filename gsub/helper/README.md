@@ -15,7 +15,7 @@ Share of the words that contain kanji, wrong ruby / no ruby, against readings by
 | Web pages (KWDLC) | 2.3 / 6.8% | 1.9 / 1.8% | 1.7 / 1.1% |
 | News and blogs (GSD) | 2.7 / 6.8% | 2.2 / 2.0% | 2.1 / 1.5% |
 
-The other two fonts, and what was measured in a real Chromium: [docs/gsub-results.md](../../docs/gsub-results.md) (in Japanese).
+Measured with the mixed font of 26 December 2026; the present one has not been measured with the helper yet. The other two fonts, and what was measured in a real Chromium: [docs/gsub-results.md](../../docs/gsub-results.md) (in Japanese).
 
 ## How it works
 

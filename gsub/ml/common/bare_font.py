@@ -1,4 +1,4 @@
-"""A font in which no kanji has ruby yet, with a glyph for every reading the table can give. ../rule-ml/correct.py then puts the table in.
+"""A font in which no kanji has ruby yet, with a glyph for every reading the table can give. ../../rule-ml/correct.py then puts the table in.
 
 usage: bare_font.py base.ttf table.json numbers.json out.ttf        (numbers.json: as for make_font.py)
 Of the lookups of make_font.py only these are here: EXPAND, SPREAD (the ruby of a whole word) and PAIR (two kanji: both with ruby or none).
@@ -9,7 +9,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "../common"), os.path.join(HERE, "../rule"), os.path.join(HERE, "../../ruby")]
+sys.path[:0] = [os.path.join(HERE, "../../common"), os.path.join(HERE, "../../rule"), os.path.join(HERE, "../../../ruby")]
 import make_font as mf
 import number_machine as nm
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
