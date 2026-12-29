@@ -15,7 +15,9 @@
 
 **版の取り込み（2026-12-28）。** `furigana-dataset` は 10 版（怪しい読みの確認 10 回目まで）。`prototype/design/dataset_take.py` で、フォントを作るプログラムが読む名前（`labelled`、`wikipedia`、`cc`、`novel-taught`、`newcc`、`newwiki`）にそろえる。文と行の順が変わっていないことも確かめる。いまの 3 つのフォントの学習に使ったのは 3 版か 7 版で、10 版で作り直した候補は design-stateful.md の 74 と 75。
 
-**12 版（2026-12-29、`furigana-dataset` の `main`、`03acb8a`）。フォントの学習にはまだ使っていない。** 地名 310 語を直し、全国の市区町村と町名の読みを `other/place-names/` に足した。PR 10。
+**12 版（2026-12-29、`furigana-dataset` の `main`、`03acb8a`）。フォントの学習にはまだ使っていない。** 地名 310 語を直し、全国の市区町村と町名の読みを足した（PR 10）。
+
+**自作と外部の区別。** `furigana-dataset` は自作のデータだけを置く所で、例外の 2 つ（Geolonia から作った地名の読みと、公式の配布が無くなった Mecari のモデル）は `external/` に分ける（PR 11、マージ待ち。それまでは `other/place-names/` と一番上にある）。ほかの公開データは入れず、同じリポジトリの `tools/get_furigana_data.py` で配布元から取る。保存先は自作が `own/`、外部が `dictionaries/`、`public-test/`、`tools/`、`sources/`。
 
 **読みの付いていない文も足した（2026-12-28、候補だけ）。** wiki40b と ABEJA CC JA のまだ使っていない部分から約 271 万文。Mecari で読み、データセットの直しを当てたもの。確認はしていないので、データセットには入れず、公開もしない。
 
