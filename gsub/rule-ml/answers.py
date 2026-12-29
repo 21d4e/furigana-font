@@ -3,15 +3,16 @@
 usage: answers.py count states.pkl out.npz name=places.npz:name|squeezed.npz ...
        answers.py write states.pkl counts.npz[,counts.npz ...] out.json running=places.npz:name ... [test-name=places.npz:name ...]
 
-states.pkl: of ../ml/to_table.py, which turns what stands on the left and what stands on the right into a state each. What a pair of states
-reads as comes from counting: the networks' own answer weighs only as much as PRIOR places. An answer may also be to hide the ruby. An answer
+states.pkl: of ../ml/count-transformer/to_table.py, which turns what stands on the left and what stands on the right into a state each. What a
+pair of states reads as comes from counting: the networks' own answer weighs only as much as PRIOR places. An answer may also be to hide the ruby. An answer
 is kept if it saves errors, and by more than chance; a missing ruby costs BARE of a wrong one. A pair never met gets the networks' answer if
 they are sure enough. "running": plain sentences, to find the state each kanji is in most often. On the other sets it prints how the readings
-change. squeezed.npz: of squeeze.py. With ALONE=1 (places.py) no reading of the rules is counted, for ../ml/finish.py.
+change. squeezed.npz: of squeeze.py. With ALONE=1 (places.py) no reading of the rules is counted, for ../ml/common/finish.py.
 
 out.json: {"groups": for left and right {character: group}, "unknown": the group of all others, "often": how often each group stands there,
 "table": {kanji: {"left": side, "right": side, "states": [left, right], "answers": [[reading of the rules, left state, right state, reading], ...]}}}
-A side is as in ../ml/merge.py, with characters for their numbers: "x2": {"nearest next": state} (two characters, no space), "g2": {"3,17": state}.
+A side is as in ../ml/common/merge.py, with characters for their numbers: "x2": {"nearest next": state} (two characters, no space), "g2":
+{"3,17": state}.
 """
 
 import json

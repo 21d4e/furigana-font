@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes the table of corrections for a font of gsub/rule/build_font.sh.  usage: sh gsub/rule-ml/make_table.sh [font.ttf] [out.json]
 # font.ttf: build/furigana.ttf; out.json: build/corrections.json. Inputs: gsub/data/README.md.
-# The networks are those of the machine-learning font: run gsub/ml/make_table.sh first. About 2 hours and 10 GB of memory, most of it for the
+# The networks are those of the machine-learning font: run gsub/ml/common/networks.sh first. About 2 hours and 10 GB of memory, most of it for the
 # rules of the font without the quarter. Every step keeps its result in build/rule-ml/; a step whose result is there is not done again. To start
 # anew (new texts, new font), empty that folder. Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
 set -e
@@ -14,7 +14,7 @@ for f in "$FONT" $T/labelled.jsonl $T/wikipedia.jsonl $T/cc.jsonl $T/novel-taugh
   [ -s "$f" ] || { echo "missing: $f (see gsub/data/README.md)" >&2; exit 1; }
 done
 for f in $M/numbering.npz $M/texts.npz $M/words.npz $M/count.pt $M/transformer.pt build/more/00.jsonl.xz; do
-  [ -s $f ] || { echo "missing: $f (run gsub/ml/make_table.sh first)" >&2; exit 1; }
+  [ -s $f ] || { echo "missing: $f (run gsub/ml/common/networks.sh first)" >&2; exit 1; }
 done
 $NET -c "import torch" || { echo "PyTorch is missing: uv pip install --python .venv/bin/python torch" >&2; exit 1; }
 mkdir -p $H
@@ -51,7 +51,7 @@ more() { for f in $N/q*.npz; do i=$(basename $f .npz); i=${i#q}; echo more${i#0}
 
 # the states, from the mean of the networks' scores. ROW: fewer contexts than in the machine-learning font, for here the rules read most places
 X=$M/texts.npz; W=$M/words.npz
-[ -s $N/states.pkl ] || ROW=5 $NET gsub/ml/to_table.py $M/numbering.npz $M/count.pt,$M/transformer.pt $N/states.pkl $X:tatoeba $X:wiki $X:cc $X:novels $X:newcc $X:newwiki $W:words $W:names $W:real $W:han
+[ -s $N/states.pkl ] || ROW=5 $NET gsub/ml/count-transformer/to_table.py $M/numbering.npz $M/count.pt,$M/transformer.pt $N/states.pkl $X:tatoeba $X:wiki $X:cc $X:novels $X:newcc $X:newwiki $W:words $W:names $W:real $W:han
 
 # the answers
 [ -s $N/counts.npz ] || $PY $C/answers.py count $N/states.pkl $N/counts.npz cc=$N/new.npz:cc wiki=$N/new.npz:wiki words=$N/known.npz:words names=$N/known.npz:names tatoeba=$N/unseen.npz:tatoeba \

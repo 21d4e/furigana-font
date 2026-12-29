@@ -1,12 +1,12 @@
-"""Trains one of the two networks whose answers become the table of the machine-learning font.
+"""Trains one of the two networks from whose answers the tables of ../count-transformer and ../vq are made.
 
-usage: train.py folder count|transformer out.pt [epochs]        (folder: made by make_table.sh)
+usage: train.py folder count|transformer out.pt [epochs]        (folder: made by networks.sh)
 FROM=net.pt goes on from that network. GENTLY=0.3: at so many times the usual rates.
 
 Both turn each side of a kanji, W characters, into K numbers. The two sides are added, sums below 0 become 0, and the score of a reading is a
 weighted sum of the rest. They differ in where the numbers of a side come from:
   count        every character adds its own weights, one set for each place. (The idea of adding by counting is from "A font can run code" by
-               Arman Khan; here nothing is added in the font: to_table.py writes the answers down.)
+               Arman Khan; here nothing is added in the font: the answers are written down in a table.)
   transformer  a small Transformer reads the kanji and the characters of that side
 
 After every epoch the state is kept in out.pt.keep, and a stopped training goes on from there. Printed: wrong / bare, averaged over three

@@ -4,19 +4,19 @@ The [rules font](../rule/README.md) plus a table of corrections. **No neural net
 
 The rules read each kanji from at most four characters around it, and the first rule that fits decides alone. The table knows better in many places, because it is counted from far more text: what stands on the left and on the right of a kanji, together with the reading of the rules, gives the reading to show.
 
-It shares the two neural networks of the [machine-learning font](../ml/README.md), which run only on your computer. That font does without the rules.
+It shares two neural networks with the [machine-learning font](../ml/README.md); they run only on your computer. That font does without the rules.
 
 ## How it works
 
 1. **Where the rules err.** A font that was not taught a quarter of the texts reads that quarter, and the finished font reads sentences no font was taught (`hold_out.py`, `places.py`).
-2. **The states** (`../ml/to_table.py`). The networks say which contexts lead to the same readings. Those share a *state*: the one or two characters on the left become one of up to 121 states, those on the right as well.
+2. **The states** (`../ml/count-transformer/to_table.py`). The networks say which contexts lead to the same readings. Those share a *state*: the one or two characters on the left become one of up to 121 states, those on the right as well.
 3. **The answers** (`answers.py`). A table says *(reading of the rules, left state, right state) → another reading*. It is counted in the texts, and the networks' own answer weighs only as much as three places. An answer stays only if it saves errors by more than chance. It may also hide a ruby. Pairs of states never met get the networks' answer where they are very sure.
 4. **What counts how much.** Sentences whose readings a person has checked weigh 5 to 10 times as much as the 2.7 million others, so where the two differ the checked ones win.
 5. **The font** (`correct.py`): two more invisible cells behind the kanji that have a table hold the states.
 
 ## Making the table
 
-You need everything of [../data/README.md](../data/README.md), a finished `build/furigana.ttf`, PyTorch, and the networks, which `sh gsub/ml/make_table.sh` leaves in `build/ml/` ([ml/README.md](../ml/README.md#building)). Then:
+You need everything of [../data/README.md](../data/README.md), a finished `build/furigana.ttf`, PyTorch, and the networks, which `sh gsub/ml/common/networks.sh` leaves in `build/ml/` ([ml/README.md](../ml/README.md#building)). Then:
 
 ```bash
 sh gsub/rule-ml/make_table.sh

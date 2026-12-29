@@ -1,4 +1,5 @@
-"""Two steps of to_table.py: contexts that decide alike share a state, and the states are written down with as few contexts as possible.
+"""Two steps on the way from the networks to a table (contexts.py): contexts that decide alike share a state, and the states are
+written down with as few contexts as possible.
 
 A side of the table: {"x2": {(nearest, next): state}, "g2": {(group, group): state}, "x1": {nearest: (state when nothing stands beyond, state)},
 "g1": {group: the same}, "own": (state when nothing stands on this side, state when no row fits)}. The most special row that fits speaks."""

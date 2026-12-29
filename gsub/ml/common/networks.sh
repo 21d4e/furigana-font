@@ -1,10 +1,10 @@
 #!/bin/sh
-# Makes the table of the machine-learning font.  usage: sh gsub/ml/make_table.sh [out.json]        (default: build/readings.json)
-# Inputs: gsub/data/README.md. About 5 hours on four processor cores and 10 GB of memory, most of it for the training. Every step keeps its result in
-# build/ml/; a step whose result is there is not done again. To start anew, empty that folder. Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
+# What every model here starts from: the kanji of the texts with their surroundings, and the two networks trained on them.  usage: sh gsub/ml/common/networks.sh
+# The make_table.sh of a model runs this by itself. Inputs: gsub/data/README.md. About 5 hours on four processor cores and 10 GB of memory, most of
+# it for the training. Every step keeps its result in build/ml/; a step whose result is there is not done again. To start anew, empty that folder.
+# Needs PyTorch; PY_NET: a Python that has it, if .venv has not.
 set -e
-cd "$(dirname "$0")/../.."
-OUT=${1:-build/readings.json}
+cd "$(dirname "$0")/../../.."
 export PROCS=${PROCS-2} PYTHONHASHSEED=0 ALONE=1
 PY=.venv/bin/python; NET=${PY_NET:-$PY}; C=gsub/rule-ml; T=build/taught; N=build/ml; BASE=build/SawarabiMincho-Regular.ttf
 for f in $BASE $T/labelled.jsonl $T/wikipedia.jsonl $T/cc.jsonl $T/novel-taught.jsonl build/words-all.jsonl build/names-all.jsonl build/jmnedict.jsonl build/sudachi.jsonl \
@@ -34,13 +34,6 @@ for f in build/more/*.jsonl.xz; do
   if [ $k -lt 4 ]; then mv $N/part.npz $N/more$k.npz; else rm $N/part.npz; fi
   mv $N/q$i.part.npz $N/q$i.npz
 done
-more() { for f in $N/q*.npz; do i=$(basename $f .npz); i=${i#q}; echo more${i#0}=$f; done; }
 
 # the two networks. *.pt.keep: the state after every epoch; a stopped training goes on from there
-X=$N/texts.npz; W=$N/words.npz; O=gsub/ml
-for k in count transformer; do [ -s $N/$k.pt ] || $NET -u $O/train.py $N $k $N/$k.pt; done
-
-# the table, from the mean of their scores
-[ -s $N/table.pkl ] || $NET $O/to_table.py $N/numbering.npz $N/count.pt,$N/transformer.pt $N/table.pkl $X:tatoeba $X:wiki $X:cc $X:novels $X:newcc $X:newwiki $W:words $W:names $W:real $W:han
-[ -s $N/counts.npz ] || $PY $C/answers.py count $N/table.pkl $N/counts.npz cc=$X:cc wiki=$X:wiki novels=$X:novels tatoeba=$X:tatoeba words=$W:words names=$W:names real=$W:real han=$W:han newcc=$X:newcc newwiki=$X:newwiki $(more)
-$PY $O/finish.py $N/table.pkl $N/counts.npz "$OUT" running=$X:newcc cc=$N/dev.npz:cc wiki=$N/dev.npz:wiki tatoeba=$N/dev.npz:tatoeba
+for k in count transformer; do [ -s $N/$k.pt ] || $NET -u gsub/ml/common/train.py $N $k $N/$k.pt; done
