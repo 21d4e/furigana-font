@@ -1,6 +1,6 @@
 """Does a font of make_font.py say what its table says? Every kanji of every text is reckoned here again and compared.
 
-usage: check_font.py readings.pkl font.ttf texts.jsonl[:first n lines] ...    (the font before ../../common/ruby_layout.py)
+usage: check_font.py readings.pkl names.json font.ttf texts.jsonl[:first n lines] ...    (the font before ../../common/ruby_layout.py)
 
 SPREAD and PAIR, which come after the choice of the readings, are left out, and so are texts with characters the font lacks.
 """
@@ -19,8 +19,11 @@ from fontTools.ttLib import TTFont
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)) + p for p in ("/../../rule-ml", "/../../common")]
 import answers as A
 from rules import BARE, is_han
+from whole_names import find
 
-readings, path, *texts = sys.argv[1:]
+readings, listed, path, *texts = sys.argv[1:]
+listed = json.load(open(listed, encoding="utf-8"))
+longest = max(map(len, listed), default=0)
 f = pickle.load(open(readings, "rb"))
 d = f["contexts"]
 cand, kana, char = d["cand"], d["kana"], {c: i + 2 for i, c in enumerate(d["chars"])}
@@ -81,8 +84,10 @@ for t in lines:
     first = {}
     for c, g in read(t):
         first.setdefault(c, order[g])
+    told = {i + j: r for i, n in find(listed, longest, t) for j, r in enumerate(listed[n]) if r is not None}
+    out["of names"] += len(told)
     for i, c in enumerate(t):
-        if is_han(c) and (w := reckon(t, i)) is not None:
+        if is_han(c) and (w := told.get(i, reckon(t, i))) is not None:
             r = says.get(first.get(i), "")
             r = "" if r == BARE or r == "~" and w != "~" else r
             out["same" if r == w else "different"] += 1

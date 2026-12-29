@@ -1,7 +1,7 @@
 # GSUB 版のデータとライセンス
 
 フォント作りと試験に使ったデータの一覧。読みがなを誰が振ったか、元のデータのライセンスは何か、配布の前に何を決めるか。
-ライセンスは 2026-12-24、ほかは 2026-12-28 時点。データは Git に入れていない（`build/`）。作り方は [gsub/data/README.md](../gsub/data/README.md)。
+ライセンスは 2026-12-24（住所データは 12-29）、ほかは 2026-12-28 時点。データは Git に入れていない（`build/`）。作り方は [gsub/data/README.md](../gsub/data/README.md)。
 
 ライセンスの読み方はこのプロジェクトでの整理で、法律の助言ではない。
 
@@ -56,6 +56,7 @@
 | `words-all.jsonl` | JMdict、SudachiDict、Mozc の語 | 329,072 | Mecari にも読ませ、**辞書の読みと一致した語だけ**を学習 |
 | `names-all.jsonl` | SudachiDict、Mozc の地名・人名など | 270,775 | 同上 |
 | `jmnedict.jsonl` | JMnedict の名前 | 533,376 | **辞書の読みをそのまま**使い、規則の補正に使用。別に 13,368 件を試験用に分けた |
+| `place-names.jsonl` | Geolonia 住所データ（2026-08-05）の市区町村と町名 | 156,076 | 元の読みを漢字ごとに分けた。機械学習版が読み違える名前を、丸ごとフォントに書く |
 | `web.jsonl` | KWDLC（ウェブの文） | 15,399 | 試験。人の読みと Mecari の読みの両方と比べる |
 | `wiki.jsonl` | Wikipedia Annotated Corpus | 10,316 | 同上 |
 | `genre/news-pud.jsonl` | UD_Japanese-PUD のニュース | 478 | 同上 |
@@ -82,6 +83,7 @@
 | JMdict、JMnedict、KANJIDIC2（jamdict-data 1.5、JMnedict は 2020-05-29 版） | **CC BY-SA 3.0**（同梱の文。いまの版は 4.0 とされる） | 表示、EDRDG へのリンク、同じライセンスでの配布。ファイルから作ったデータにも及ぶと書かれている。商用は可で、使うソフト自体はオープンソースでなくてよい | 公式の写し（4.0 は検索） |
 | SudachiDict small | Apache-2.0。UniDic の部分は BSD | 著作権表示と条件の文を付ける | 公式 |
 | SudachiDict core / notcore | 上に加えて **NEologd の一部** | Apache-2.0 で配られているが、中身に **はてなキーワード**（権利ははてな）の表記と読みを含む | 公式。はてなの条件は未 |
+| Geolonia 住所データ | CC BY 4.0 | 出典の表示。元は国土交通省の位置参照情報と日本郵便の郵便番号データ | 公式（2026-12-29） |
 | Mozc の辞書 | IPAdic（NAIST）、ICOT、沖縄辞書、Google の BSD | 著作権表示と無保証の文を付ける | 公式（IPAdic と ICOT） |
 | ABEJA CC JA | Common Crawl の利用規約 | 文の権利は各ページの持ち主にある | 登録情報は公式、規約は未 |
 | KWDLC | ライセンスの記載なし | 文の権利者の許諾は得ていない、自然言語処理の研究のために公開、と明記 | 公式 |

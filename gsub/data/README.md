@@ -13,6 +13,7 @@ How to make the files that the programs of `gsub/` read. Run everything from the
 | `jmnedict.jsonl` | Names with the readings people have | 5 |
 | `new-{cc,wikipedia}.jsonl` | Sentences the rules are not taught (mixed and machine-learning font) | 7 |
 | `more/{00…12}.jsonl.xz` | 2.7 million sentences nobody has checked (the same two fonts) | 8 |
+| `place-names.jsonl` | Cities and towns of Japan with their readings (machine-learning font) | 9 |
 
 ## 1. Tools and base font
 
@@ -153,3 +154,12 @@ sh gsub/data/more_sentences.sh $DB
 ```
 
 The font builders give the checked sentences 3 to 10 times the weight of these. The 2.7 million sentences used for the fonts were taken in two goes with slightly different slices, so a new run gives others of the same kind.
+
+## 9. Place names
+
+For the default model of the machine-learning font. The [address data of Geolonia](https://github.com/geolonia/japanese-addresses) (CC BY 4.0) has the reading of every city and town. `place_names.py` cuts the readings into those of single kanji and keeps one town name in five that is part of no taught name for testing (`place-names-test.json`). [place-corrections.tsv](place-corrections.tsv) lists names the source misreads.
+
+```bash
+curl -sSfL -o build/addresses.csv https://raw.githubusercontent.com/geolonia/japanese-addresses/384a5b5/data/latest.csv
+$PY gsub/data/place_names.py build/addresses.csv $DB $L build build/place-names.jsonl build/place-names-test.json gsub/data/place-corrections.tsv
+```
