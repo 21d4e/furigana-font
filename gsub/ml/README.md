@@ -8,9 +8,11 @@ Against the [rules font](../rule/README.md) it lays text out in about 0.4 times 
 
 | Folder | How the table is made | Wrong / no ruby, whole lines | The same in Chromium | WOFF2 | Unknown names, right / wrong |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [vq/](vq/README.md) **(the default)** | Two networks; which contexts are treated alike is learnt from the texts | 0.9 / 3.2% | 2.1 / 11.6% | 3.85 MB | 33 / 13% |
-| [count-transformer/](count-transformer/README.md) | The same two networks; contexts the networks read alike are treated alike | 1.0 / 3.6% | 2.2 / 11.9% | 5.60 MB | 30 / 11% |
+| [count-transformer/](count-transformer/README.md) **(the default)** | Two networks; contexts the networks read alike are treated alike | 1.0 / 3.6% | 2.2 / 11.9% | 5.60 MB | 30 / 11% |
+| [vq/](vq/README.md) | The same two networks; which contexts are treated alike is learnt from the texts | 0.9 / 3.2% | 2.1 / 11.6% | 3.85 MB | 33 / 13% |
 | [fastgrnn/](fastgrnn/README.md) | A small RNN. Only instructions: the code is in an earlier commit | 1.2 / 5.3% | 2.2 / 13.2% | 5.72 MB | 28 / 13% |
+
+`count-transformer` is the default because it reads fewer names wrong: of place names it was not taught, 12.6% against 14.3% with `vq`. `vq` makes a smaller font and leaves fewer kanji bare.
 
 Wrong and missing rubies are counted in the 1,499 sentences described in [../README.md](../README.md#how-well-it-reads). The `fastgrnn` font was also taught fewer and less corrected sentences, so not all of the difference is due to the model.
 
@@ -27,7 +29,7 @@ There is no step for numbers: 3本 is read like any other pair of characters.
 You need everything of [../data/README.md](../data/README.md) and PyTorch (`uv pip install --python .venv/bin/python torch`). A rules font is not needed. From the root of the repository:
 
 ```bash
-sh gsub/ml/vq/make_table.sh
+sh gsub/ml/count-transformer/make_table.sh
 ```
 
 This writes `build/readings.json`. The first run takes about 5 hours on four processor cores and 10 GB of memory, most of it for training the two networks. An interrupted run goes on after the last finished step, and an interrupted training after its last finished epoch. Then:
@@ -41,11 +43,11 @@ This writes `build/furigana-ml.ttf` and `.woff2` in about 4 minutes, and checks 
 For the other model, name its table and a font of its own. The networks are not trained again:
 
 ```bash
-sh gsub/ml/count-transformer/make_table.sh
+sh gsub/ml/vq/make_table.sh
 ```
 
 ```bash
-sh gsub/ml/build_font.sh build/readings-count-transformer.json build/furigana-ml-count-transformer.ttf
+sh gsub/ml/build_font.sh build/readings-vq.json build/furigana-ml-vq.ttf
 ```
 
 The networks of the fonts measured in [docs/gsub-results.md](../../docs/gsub-results.md) were trained in three steps: 16 rounds from nothing without the 2.7 million sentences, then with them, 6 rounds (the counting network 4) at 0.3 times the learning rate, then 3 rounds on further corrected readings at 0.15 times (`FROM` and `GENTLY` of `train.py`). `networks.sh` trains 16 rounds from nothing with all sentences instead. That single run has not been tried to the end. From the saved networks, `count-transformer/make_table.sh` made the table of its font again, byte for byte; about `vq`, see [its page](vq/README.md#what-can-be-repeated-exactly). Another machine or PyTorch version will give slightly different weights, so expect equal quality, not an identical file.
@@ -54,7 +56,7 @@ The networks of the fonts measured in [docs/gsub-results.md](../../docs/gsub-res
 
 | File | Contents |
 | --- | --- |
-| `vq/make_table.sh`, `count-transformer/make_table.sh` | Texts → networks → table of that model |
+| `count-transformer/make_table.sh`, `vq/make_table.sh` | Texts → networks → table of that model |
 | `build_font.sh` | Table of any model → font |
 | `common/networks.sh` | Texts → places → the two trained networks. The places are made by programs of [rule-ml/](../rule-ml/README.md#files) |
 | `common/train.py` | The two networks and their training |

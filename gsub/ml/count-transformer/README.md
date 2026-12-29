@@ -1,6 +1,6 @@
 # Machine-learning font, model `count-transformer`
 
-The table comes from two small neural networks, a counting network and a Transformer. The model [vq/](../vq/README.md) starts from here and is the default; the [mixed font](../../rule-ml/README.md) uses the networks and states made here. How to build: [../README.md](../README.md#building).
+The default model of the machine-learning font. The table comes from two small neural networks, a counting network and a Transformer. The model [vq/](../vq/README.md) starts from here; the [mixed font](../../rule-ml/README.md) uses the networks and states made here. How to build: [../README.md](../README.md#building).
 
 1. **The networks** (`../common/train.py`) look at four characters on each side of a kanji, and turn each side into 128 numbers. The two sides are added, sums below 0 become 0, and the score of a reading is a weighted sum of the rest. There are two such networks, trained apart, and the mean of their scores counts:
    - In the *counting network* each character adds its own weights, one set for each place. The idea comes from [A font can run code](https://arman.wtf/writing/a-font-can-run-code) by Arman Khan, where a font adds by counting glyphs. Letting our font do these sums itself gave the right answers, but took 7 to 17 ms for one line.

@@ -1,9 +1,9 @@
 #!/bin/sh
-# Makes the table of the model count-transformer.  usage: sh gsub/ml/count-transformer/make_table.sh [out.json]   (default: build/readings-count-transformer.json)
+# Makes the table of the model count-transformer.  usage: sh gsub/ml/count-transformer/make_table.sh [out.json]   (default: build/readings.json)
 # About 10 minutes once the networks are there (gsub/ml/common/networks.sh, which this runs first, takes hours). Results of the steps: build/ml/count-transformer/
 set -e
 cd "$(dirname "$0")/../../.."
-OUT=${1:-build/readings-count-transformer.json}
+OUT=${1:-build/readings.json}
 export PROCS=${PROCS-2} PYTHONHASHSEED=0 ALONE=1
 PY=.venv/bin/python; NET=${PY_NET:-$PY}; N=build/ml; X=$N/texts.npz; W=$N/words.npz; O=$N/count-transformer
 sh gsub/ml/common/networks.sh

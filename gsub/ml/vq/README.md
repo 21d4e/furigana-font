@@ -1,6 +1,6 @@
 # Machine-learning font, model `vq`
 
-The default model of the machine-learning font. The networks are those of [count-transformer/](../count-transformer/README.md), and so are the lookups in the font. What differs is **which contexts share a state: that is learnt from how the texts read**, not taken from what the networks answer. How to build: [../README.md](../README.md#building).
+A smaller alternative to [count-transformer/](../count-transformer/README.md), the default. The networks are the same, and so are the lookups in the font. What differs is **which contexts share a state: that is learnt from how the texts read**, not taken from what the networks answer. How to build: [../README.md](../README.md#building).
 
 VQ stands for vector quantization: many different things are replaced by the nearest of a few numbered examples. Here the things are contexts, such as "nothing on the left, 日 on the right", and the numbers are the states.
 
@@ -23,7 +23,7 @@ They were chosen on sentences kept for this, not on the final test.
 ## Against `count-transformer`
 
 - **Better:** a table a quarter of the size (217,794 answers instead of 934,420), so the font is 3.85 instead of 5.60 MB; slightly fewer missing rubies; more words that stand alone are read right.
-- **Worse:** unknown names are read wrong more often, 12.7 instead of 10.7% (and right more often, 33.1 instead of 30.1%).
+- **Worse:** unknown names are read wrong more often, 12.7 instead of 10.7% (and right more often, 33.1 instead of 30.1%). For place names alone: 14.3 instead of 12.6% wrong, 33.2 instead of 31.6% right. That is why it is not the default.
 
 Training the networks together with the states, which is what VQ usually means, was tried too. It was worse than `count-transformer`, so it is not here.
 
