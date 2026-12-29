@@ -4,6 +4,7 @@ added.npz: made by fit.py (floats; shown if surer than 0.75, 0.67) or by round.p
 Sentences: wrong / bare; web and news: readings by people. Names, words: right / wrong / some or all bare."""
 
 import json
+import os
 import pickle
 import sys
 from collections import Counter, defaultdict
@@ -83,11 +84,47 @@ def whole(path):
     return ask
 
 
+def more_terms(path, cut, gain=None, use=99):
+    """terms.py: the scores of the contexts, and those of the codes of each neighbour the context does not name"""
+    f = {k: v for k, v in np.load(path).items()}
+    near, beyond = f["many"].tolist()
+
+    def ask(win, at):
+        k, ok = win[:, W], at[:, 0] >= 0
+        R = f["slots"].shape[1]
+        s = f["base"][k].astype(np.float32)
+        for i, side in ((0, "left"), (1, "right")):
+            st = f[f"first{i}"][k] + np.maximum(at[:, i], 0)
+            s += f[side][st]
+            for pos, codes in ((0, near), (1, beyond)):
+                a = win[:, W + (1 + pos) * (1 if i else -1)]
+                on = (a > 0) & ~f[f"names{i}"][st, pos]
+                for c in range(min(codes, use)):
+                    s += f[f"t{i}{pos}{c}"][f["place"][k] * 64 + f["codes"][i, pos, c][a]] * on[:, None]
+        s = np.where(np.arange(R) < np.minimum((cand[k] >= 0).sum(1), R)[:, None], s, -1e9)
+        s -= s.max(1, keepdims=True)
+        j = s.argmax(1)
+        g = np.where(ok & (1 / np.exp(s).sum(1) > cut), f["slots"][k, j], top)
+        if gain is not None:
+            m = f["save"] > gain
+            pairs, say = f["but"][m], f["say"][m]
+            pair = f["first0"][k] + at[:, 0] << 32 | f["first1"][k] + at[:, 1]
+            q = np.searchsorted(pairs, pair).clip(max=len(pairs) - 1)
+            g = np.where(ok & (pairs[q] == pair), say[q], g)
+        return g
+
+    return ask
+
+
 base = present()
 models = {"table now": lambda win, at: base(win)}
 for p in added:
     if "code0" in np.load(p).files:
         models[p.rsplit("/", 1)[-1][:-4]] = whole(p)
+    elif "but" in np.load(p).files and "many" in np.load(p).files:
+        for cut in map(float, os.environ.get("CUTS", "0.75").split()):
+            for gain in map(float, os.environ.get("GAINS", "1").split()):
+                models[f"{p.rsplit('/', 1)[-1][:-4]} >{cut:g} x{gain:g}"] = more_terms(p, cut, gain)
     else:
         for cut in (0.75, 0.67):
             models[f"{p.rsplit('/', 1)[-1][:-4]} > {cut}"] = floats(p, cut)

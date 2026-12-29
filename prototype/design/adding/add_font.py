@@ -29,13 +29,13 @@ import answers as A
 import finish as F
 from rules import BARE
 
-LEADS = 3
 t0 = time.time()
 d, f, z = pickle.load(open(ctx, "rb")), dict(np.load(scores)), np.load(numbering)
 cand, kana, chars, top = d["cand"], d["kana"], d["chars"], d["cand"].shape[1]
 ch = lambda i: chars[i - 2]  # noqa: E731
 slots, code, Q = f["slots"], [f["code0"].astype(int), f["code1"].astype(int)], int(max(f["code0"].max(), f["code1"].max())) + 1
-assert slots.shape[1] == 6 and int(f["lead"]) == LEADS - 1
+LEADS = int(f["lead"]) + 1  # a lead is counted up to what is enough
+assert slots.shape[1] == 6
 says = defaultdict(list)  # kanji -> exceptions: left vector, right vector, slot
 for x, j in zip(f["but"].tolist(), f["say"].tolist()):
     says[x >> 36].append((x >> 18 & (1 << 18) - 1, x & (1 << 18) - 1, j))
