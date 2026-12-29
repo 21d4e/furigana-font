@@ -1,9 +1,9 @@
 #!/bin/sh
-# Makes the table of the model vq.  usage: sh gsub/ml/vq/make_table.sh [out.json]        (default: build/readings.json)
+# Makes the table of the model vq.  usage: sh gsub/ml/vq/make_table.sh [out.json]        (default: build/readings-vq.json)
 # About 7 minutes once the networks are there (gsub/ml/common/networks.sh, which this runs first, takes hours). Results of the steps: build/ml/vq/
 set -e
 cd "$(dirname "$0")/../../.."
-OUT=${1:-build/readings.json}
+OUT=${1:-build/readings-vq.json}
 export PROCS=${PROCS-2} PYTHONHASHSEED=0 ALONE=1
 PY=.venv/bin/python; NET=${PY_NET:-$PY}; N=build/ml; X=$N/texts.npz; W=$N/words.npz; O=$N/vq
 sh gsub/ml/common/networks.sh

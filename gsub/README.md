@@ -9,14 +9,14 @@ There are three fonts, kept apart:
 | | Rules font | Mixed font | Machine-learning font |
 | --- | --- | --- | --- |
 | Folder | [rule/](rule/README.md) | [rule-ml/](rule-ml/README.md) | [ml/](ml/README.md) |
-| How readings are chosen | About 630,000 rules | The same rules, then a table of corrections worked out with two small neural networks and much more text | Only a table worked out with the same two networks. One folder for each way to make it |
-| Good for | The simplest to build and to understand | **The best readings; use this one if in doubt** | Speed, and few wrong rubies; more kanji stay without ruby |
+| How readings are chosen | About 630,000 rules | The same rules, then a table of corrections worked out with two small neural networks and much more text | Only points worked out with the same two networks, which the font adds up. One folder for each way to do it |
+| Good for | The simplest to build and to understand | **The best readings; use this one if in doubt** | The fewest wrong rubies in sentences, and speed; more kanji stay without ruby |
 | Made by | `rule/build_font.sh` | `rule-ml/build_font.sh`, from a rules font and the table | `ml/build_font.sh`, from the table of one of its models |
 | File | `build/furigana.ttf` | `build/furigana-rule-ml.ttf` | `build/furigana-ml.ttf` |
-| Glyphs (the limit is 65,535) | 60,559 | 60,801 | 43,273 |
+| Glyphs (the limit is 65,535) | 60,559 | 60,801 | 43,134 |
 | Kanji with readings | 3,277 | 3,277 | 3,275 |
-| WOFF2 | 4.97 MB | 6.56 MB | 3.85 MB |
-| Time to lay out text | 1 | about 1.2 | about 0.4 |
+| WOFF2 | 4.97 MB | 6.56 MB | 5.37 MB |
+| Time to lay out text | 1 | about 1.2 | about 0.7 |
 
 The folders are named after what chooses the readings: `rule/` rules, `ml/` machine learning, `rule-ml/` both. **The neural networks run on your computer, never in a font.** The mixed font contains the rules too: to build it you need a rules font first, and the networks of the machine-learning font. When text is shown, no font needs another. The [introduction page](https://21d4e.github.io/furigana-font/) describes the mixed font.
 
@@ -25,7 +25,7 @@ The folders are named after what chooses the readings: `rule/` rules, `ml/` mach
 1. **On your computer:** Mecari ([analyzer/](../analyzer/README.md)) reads about 480,000 sentences, and doubtful readings are checked and corrected. From these readings, rules of the form "this kanji between these characters → this reading" are learned. A rule sees at most three characters on each side, four in all. Rules expected to be right less than 75% of the time show no ruby.
 2. **In the font:** every kanji has one glyph per reading. Ten GSUB lookups choose between them: four carry numbers to the counters after them (3本 さんぼん), two hold the rules, and four place the ruby.
 3. **Mixed font:** two neural networks, which run only while the font is made, sort what stands beside a kanji into states. Which reading goes with which states is counted in 2.7 million more sentences, and becomes a table in the font that corrects the rules. Four more lookups read it.
-4. **Machine-learning font:** the same networks and sentences, without the rules. Which contexts share a state is learnt from the sentences ([ml/vq/](ml/vq/README.md)). The font has its table, but no rules and no steps for numbers.
+4. **Machine-learning font:** the same networks and sentences, without the rules. The two sides of a kanji give points to its readings, and the font adds them up. It has no rules and no steps for numbers.
 
 Details and diagrams: [docs/gsub-architecture.md](../docs/gsub-architecture.md) (in Japanese).
 
@@ -35,10 +35,10 @@ Details and diagrams: [docs/gsub-architecture.md](../docs/gsub-architecture.md) 
 
 | | Rules font | Mixed font | Machine-learning font |
 | --- | ---: | ---: | ---: |
-| The browser hands over whole lines (Safari) | 1.7 / 2.0% | 1.3 / 1.7% | 0.9 / 3.2% |
+| The browser hands over whole lines (Safari) | 1.7 / 2.0% | 1.3 / 1.7% | 0.7 / 3.8% |
 | Chromium, which hands over kanji and kana separately | 3.2 / 8.5% | 2.6 / 9.7% | 2.1 / 11.6% |
 
-The corrections of the mixed font hide a few more rubies in Chromium. The machine-learning font reads 86% of common words right when they stand alone, the others 97 to 98%.
+The corrections of the mixed font hide a few more rubies in Chromium. The machine-learning font reads 87% of common words right when they stand alone, the others 97 to 98%.
 
 Optional, for Chromium only: [helper/](helper/README.md), a bookmarklet or userscript that looks at the kana around a kanji and tells the font which reading to show. With it the mixed font of 26 December showed 1.9 / 1.8% instead of 2.3 / 6.8% on web pages; the present one has not been measured with it. The fonts work without it.
 
@@ -99,7 +99,8 @@ sh gsub/check/check_font.sh build/before.ttf build/furigana.ttf
 | Check | Measures |
 | --- | --- |
 | `rule/check/check_rules.py` | The rules font against its rules |
-| `rule-ml/check/check_corrections.py` | The mixed font and the machine-learning font against their tables |
+| `rule-ml/check/check_corrections.py` | The mixed font, and the machine-learning font of `ml/count-transformer/` or `ml/vq/`, against their tables |
+| `ml/adding/check_font.py` | The machine-learning font of `ml/adding/` against its sums |
 | `check/check_font.sh` | Two fonts side by side: names, words, ruby, Chromium and speed |
 | `check/score_text.py` | The font and the teacher against readings by people |
 | `check/compare_texts.py`, `lone_split.py` | Several fonts on the same texts; where two fonts differ |
