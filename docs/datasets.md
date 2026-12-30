@@ -15,9 +15,9 @@
 
 **版の取り込み（2026-12-28）。** `furigana-dataset` は 10 版（怪しい読みの確認 10 回目まで）。`prototype/design/dataset_take.py` で、フォントを作るプログラムが読む名前（`labelled`、`wikipedia`、`cc`、`novel-taught`、`newcc`、`newwiki`）にそろえる。文と行の順が変わっていないことも確かめる。いまの 3 つのフォントの学習に使ったのは 3 版か 7 版で、10 版で作り直した候補は design-stateful.md の 74 と 75。
 
-**12 版（2026-12-29、`furigana-dataset` の `main`、`03acb8a`）。フォントの学習にはまだ使っていない。** 地名 310 語を直し、全国の市区町村と町名の読みを足した（PR 10）。
+**12 版（2026-12-29、`03acb8a`）。フォントの学習にはまだ使っていない。** 地名 310 語を直し、全国の市区町村と町名の読みを足した（PR 10）。
 
-**13 版（2026-12-30、PR 12、マージ待ち）。** 辞書と読みが食い違う語から、明らかな読み違い 16 語、123 か所（`train/` 104、`train-net/` 19）を直した（年振り ねんふり → ねんぶり など）。変えたのは読みだけ。フォントの学習にはまだ使っていない。[design-stateful.md](design-stateful.md) の 88。
+**13 版（2026-12-30、`furigana-dataset` の `main`、`a9f5af7`、PR 12）。** 辞書と読みが食い違う語から、明らかな読み違い 16 語、123 か所（`train/` 104、`train-net/` 19）を直した（年振り ねんふり → ねんぶり など）。変えたのは読みだけ。フォントの学習にはまだ使っていない。[design-stateful.md](design-stateful.md) の 88。
 
 **自作と外部の区別。** `furigana-dataset` は自作のデータだけを置く所で、例外（Geolonia から作った地名の読み）は `external/` に分ける。Mecari のモデルは外す：読みは文と一緒に保存してあって要らず、公式から今も取れる（どちらも PR 11、`1d11bc3`）。ほかの公開データは入れず、同じリポジトリの `tools/get_furigana_data.py` で配布元から取る。保存先は自作が `own/`、外部が `dictionaries/`、`public-test/`、`tools/`、`sources/`。
 
