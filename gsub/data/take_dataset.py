@@ -1,7 +1,7 @@
 """The teaching text of the private data set behind the fonts, in the form and under the names the programs here read.
 
 usage: take_dataset.py dataset-folder old-folder out-folder      old-folder: the texts used until now, for what must not have changed
-dataset-folder: a checkout, or only its train/ and train-net/. The test lines behind the teaching lines (labelled.jsonl from line 130,001 on, the
+dataset-folder: a checkout, or only its train/. The test lines behind the teaching lines (labelled.jsonl from line 130,001 on, the
 dev lines of new-cc and new-wikipedia) are taken from old-folder as they are. Lines the data set has emptied stay, as empty lines, so that line numbers hold."""
 
 import json
@@ -9,7 +9,7 @@ import sys
 from collections import Counter
 
 NAMES = {"labelled": ("train/tatoeba", 130000), "wikipedia": ("train/wikipedia", None), "cc": ("train/web", None), "novel-taught": ("train/novels", None),
-         "new-cc": ("train-net/web", 60000), "new-wikipedia": ("train-net/wikipedia", 53500)}  # fmt: skip
+         "new-cc": ("train/web-2", 60000), "new-wikipedia": ("train/wikipedia-2", 53500)}  # fmt: skip
 
 if __name__ == "__main__":
     new, old, out = sys.argv[1:]
