@@ -21,7 +21,7 @@
 
 **自作と外部の区別。** `furigana-dataset` は自作のデータだけを置く所で、例外（Geolonia から作った地名の読み）は `external/` に分ける。Mecari のモデルは外す：読みは文と一緒に保存してあって要らず、公式から今も取れる（どちらも PR 11、`1d11bc3`）。ほかの公開データは入れず、同じリポジトリの `tools/get_furigana_data.py` で配布元から取る。保存先は自作が `own/`、外部が `dictionaries/`、`public-test/`、`tools/`、`sources/`。
 
-**読みの付いていない文も足した（2026-12-28、候補だけ）。** wiki40b と ABEJA CC JA のまだ使っていない部分から約 266 万文（以前の記録の「271 万」は多すぎた。保存した行を数えると 2,664,344）。Mecari で読み、データセットの直しを当てたもの。確認はしていないので正解には使わず、公開もしない。今のフォントに使った形（10 版の直しを当てたもの）を、データセットの `unreviewed/` に分けて保存する（PR 13、2026-12-30、マージ待ち）。
+**読みの付いていない文も足した（2026-12-28、候補だけ）。** wiki40b と ABEJA CC JA のまだ使っていない部分から約 266 万文（以前の記録の「271 万」は多すぎた。保存した行を数えると 2,664,344）。Mecari で読み、データセットの直しを当てたもの。確認はしていないので正解には使わず、公開もしない。今のフォントに使った形（10 版の直しを当てたもの）を、データセットの `unreviewed/` に分けて保存する（PR 13、2026-12-30、`main` の `ddf6f74`）。
 
 `build/dataset/` にまとめた（書庫 `furigana-dataset-20261226-3.tar.xz`）。一覧、形、文の条件は [dataset_README.md](../prototype/design/dataset_README.md)。中身は `train/`（フォントに教えた文、確認済み）、`train-net/`（ネットだけに教えた文）、`test/`（試験用）、`other/`（使っていない語の一覧）と、確認で変えた読みの一覧 `changes.tsv`。作るのは `design/dataset_pack.py`、検査は `design/dataset_check.py`（結果は `dataset_check.out`）。
 
