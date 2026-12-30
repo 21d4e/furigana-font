@@ -12,7 +12,7 @@ for r in list(csv.reader(open('/dev/shm/ext/latest.csv',encoding='utf-8')))[1:]:
 L=max(map(len,T)); rx=re.compile('|'.join(sorted(map(re.escape,T),key=len,reverse=True)))
 from collections import Counter
 bad=defaultdict(list); n=ok=0
-for f in ('train/tatoeba','train/wikipedia','train/web','train/novels','train-net/web','train-net/wikipedia'):
+for f in ('train/tatoeba','train/wikipedia','train/web','train/novels','train/web-2','train/wikipedia-2'):
     for no,line in enumerate(open(D+f+'.jsonl',encoding='utf-8')):
         x=json.loads(line); t=x['t']
         if not any(c in t for c in '市区町村'): continue

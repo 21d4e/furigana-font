@@ -8,7 +8,7 @@ for t,g,k in json.load(open('/dev/shm/pl/test.json')):
     if k=='city' and len(t)>=3 and t[-1] in '都道府県市区町村郡': G[t]|=set(g)
 G={t:{canon(x) for x in g} for t,g in G.items()}; L=max(map(len,G)); han=lambda c:'一'<=c<='鿿' or c in '々〇'
 bad=defaultdict(list); ok=n=0
-for f in ('train/tatoeba','train/wikipedia','train/web','train/novels','train-net/web','train-net/wikipedia'):
+for f in ('train/tatoeba','train/wikipedia','train/web','train/novels','train/web-2','train/wikipedia-2'):
     for no,line in enumerate(open(D+f+'.jsonl',encoding='utf-8')):
         d=json.loads(line); t=d['t']
         if not any(c in t for c in '都道府県市区町村郡'): continue

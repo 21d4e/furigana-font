@@ -1,5 +1,5 @@
 """A development set whose right answers are the data set's own, not Mecari's: every tenth sentence of the two texts the rules were never taught
-(train-net/ of the data set, here newcc and newwiki) is set aside; the rest stays for teaching.
+(web-2 and wikipedia-2 of the data set, here newcc and newwiki) is set aside; the rest stays for teaching.
 
 usage: hold_answers.py folder out-folder      folder: of dataset_take.py -> out-folder/{ccdev,wikidev,cctaught,wikitaught}.jsonl
 Sentences are chosen by their text, so that a sentence met twice stays on one side."""
