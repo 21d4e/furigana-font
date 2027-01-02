@@ -46,7 +46,7 @@ def reckon(t, i):
     if j is None:
         s = f["code0"][a].astype(int) + f["code1"][b]
         o = np.sort(s)
-        j = int(f["slots"][k, s.argmax()]) if o[-1] - o[-2] >= f["lead"] else top
+        j = int(f["slots"][k, s.argmax()]) if o[-1] - o[-2] >= f["lead"] or k in f.get("always", []) else top
     return "" if j == top else kana[cand[k, j]]
 
 

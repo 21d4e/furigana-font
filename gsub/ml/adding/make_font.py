@@ -11,7 +11,7 @@ Behind a kanji stand six cells, L0 L1 L2 R0 R1 R2. A cell holds two scores: L1 t
   EXCEPT  a kanji before six cells that are an exception -> its reading, or no ruby (then L0 becomes STOP)
   ADD     L0 before R0: four numbers -> the better of two readings, its sum, its lead; the same for 1 and 2. One table for all kanji
   MEET    cell 1 before cell 2 -> the better of the two; cell 0 before cell 1 the same
-  WRITE   a kanji without ruby before a best with enough lead -> that reading
+  WRITE   a kanji without ruby before a best with enough lead -> that reading; the kanji of ALWAYS (../../common/rules.py) before any best
   SPREAD, PAIR  as in the rules font
 """
 
@@ -363,12 +363,12 @@ for i in (1, 0):  # from the right: the best of cells 1 and 2 comes to stand in 
         do[n + 1] = todo.single({best[a]: best[b] for a, b in m.items() if a != b})
     steps.append(by_next([best[x] for x in near], {best[x]: n + 1 for n, x in enumerate(far)}, do, mark_set([best[x] for x in near + far])))
 # ---- WRITE
-sure = {g: i + 1 for (i, _, x), g in best.items() if x == LEADS - 1}
-steps.append(
-    by_next(
-        sorted({g for gs in bare.values() for g in gs}), sure, {n + 1: reads[n] for n in range(6) if reads[n] is not None}, mark_set([*best.values(), STOP])
-    )
-)
+some, stand = {n + 1: reads[n] for n in range(6) if reads[n] is not None}, mark_set([*best.values(), STOP])
+always = {ch(k) for k in f.get("always", []) if k in table}
+for who, enough in ((set(bare), LEADS - 1), (always, 0)):
+    if who:
+        gs = sorted({g for c in who for g in bare[c]})
+        steps.append(by_next(gs, {g: i + 1 for (i, _, x), g in best.items() if x >= enough}, some, stand))
 
 last = [todo.list[i] for i in rules[1:]]
 for n, i in enumerate(rules[1:]):  # lookups run in the order of their numbers: these two move to the end, and something small stays in their place

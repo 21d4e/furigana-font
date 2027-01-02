@@ -3,7 +3,8 @@
 usage: exceptions.py contexts.pkl counts.npz,... whole.npz out.pkl [gain]
 
 As in ../common/finish.py: a pair met T times, N times with reading j, to which the sum gives the chance p, shows j if (N + PRIOR p) / (T + PRIOR)
-> SHOW. gain: how many errors (no ruby counts a quarter) an exception must save in the counted texts.
+> SHOW. The kanji of ALWAYS (../../common/rules.py) show their likeliest reading whatever its chance.
+gain: how many errors (no ruby counts a quarter) an exception must save in the counted texts.
 """
 
 import os
@@ -18,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE + p for p in ("/../common", "/../../rule-ml", "/../../common")]
 import answers as A
 from finish import WEIGHTS
+from rules import ALWAYS
 
 GAIN, PRIOR, SHOW, top = float(rest[0]) if rest else 1, 3, 0.75, 24
 d, f = pickle.load(open(ctx, "rb")), dict(np.load(rounded))
@@ -35,17 +37,19 @@ N[row, key & 31] = n
 k, a, b = pair >> 36, pair >> 18 & (1 << 18) - 1, pair & (1 << 18) - 1
 s = f["code0"][a].astype(np.int64) + f["code1"][b]
 o = np.sort(s, 1)
-said = np.where(o[:, -1] - o[:, -2] >= f["lead"], f["slots"][k, s.argmax(1)], top)
+always = np.array([i + 2 for i, x in enumerate(d["chars"]) if x in ALWAYS], np.int64)
+any_lead = np.isin(k, always)
+said = np.where((o[:, -1] - o[:, -2] >= f["lead"]) | any_lead, f["slots"][k, s.argmax(1)], top)
 p = np.exp((s - o[:, -1:]) * float(f["step"]))
 p /= p.sum(1, keepdims=True)
 T, post = N.sum(1), N.copy()
 np.add.at(post, (np.arange(len(pair))[:, None], f["slots"][k]), PRIOR * p)
 post[:, top] = 0
 j = post.argmax(1)
-best = np.where(post.max(1) > SHOW * (T + PRIOR), j, top)
+best = np.where((post.max(1) > SHOW * (T + PRIOR)) | any_lead, j, top)
 cost = lambda x: np.where(x == top, T / 4, T - N[np.arange(len(x)), x])  # noqa: E731
 keep = (best != said) & (cost(said) - cost(best) >= GAIN)
-f |= {"but": pair[keep], "say": best[keep]}
+f |= {"but": pair[keep], "say": best[keep], "always": always}
 
 # the vectors that stand most often on each side of a kanji: the font starts from them
 often = [defaultdict(lambda: defaultdict(int)) for _ in "LR"]

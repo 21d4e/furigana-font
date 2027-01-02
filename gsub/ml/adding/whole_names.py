@@ -80,7 +80,7 @@ class Scores:
             a, b = self.vectors(0, k, w[:, 1], w[:, 0]), self.vectors(1, k, w[:, 3], w[:, 4])
             s = f["code0"][a].astype(np.int16) + f["code1"][b]
             o = np.sort(s, 1)
-            show = np.where(o[:, -1] - o[:, -2] >= f["lead"], f["slots"][k, s.argmax(1)], self.top)
+            show = np.where((o[:, -1] - o[:, -2] >= f["lead"]) | np.isin(k, f.get("always", [])), f["slots"][k, s.argmax(1)], self.top)
             pair = (k << 18 | a) << 18 | b
             p = np.searchsorted(f["but"], pair).clip(max=len(f["but"]) - 1)
             show = np.where(f["but"][p] == pair, f["say"][p], show)

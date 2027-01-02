@@ -18,6 +18,7 @@ from collections import Counter, defaultdict
 
 ANY = "*"
 BARE = "?"
+ALWAYS = "描"  # shows its likeliest reading however unsure that is: 描く is かく or えがく, and either is understood
 # (kind, characters to the left, to the right): "c" = any kanji, "s" = the characters themselves. Later = higher priority.
 TEMPLATES = [("c", 1, 0), ("c", 0, 1), ("c", 1, 1), ("s", 1, 0), ("s", 0, 1), ("s", 1, 1),
              ("s", 2, 0), ("s", 0, 2), ("s", 2, 1), ("s", 1, 2), ("s", 3, 0), ("s", 0, 3), ("s", 2, 2)]  # fmt: skip

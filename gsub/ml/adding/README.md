@@ -12,7 +12,7 @@ The default model of the machine-learning font. **The font itself does a small s
 2. **Counting** (`count.py`): how every kanji is read for each pair of contexts, in the same sentences and words as for the other models.
 3. **Learning** (`learn.py`): points for six readings of each kanji (if it has more: the five most usual and "any other"), so that the sums give the counted readings. Where little was counted, the networks answer.
 4. **Learning again** (`refine.py`): contexts that know the neighbour only by its group learn once more, from 17 million different places of the texts one by one and 4 million places with a neighbour drawn at random. The points of all other contexts stay. **This step brought most of the gain.**
-5. **Whole numbers** (`whole_numbers.py`): points from 0 to 11. A reading is shown if it leads by 3.
+5. **Whole numbers** (`whole_numbers.py`): points from 0 to 11. A reading is shown if it leads by 3; for 描, whatever its lead (`ALWAYS` in `../../common/rules.py`).
 6. **Exceptions** (`exceptions.py`): 137,675 pairs for which counting says something else than the sum are written down with their answer. Everything the font needs then goes into one file, `build/readings.pkl`.
 
 ## Place names are kept whole
@@ -34,7 +34,7 @@ Behind each kanji stand six invisible glyphs of no width, three for each side. E
 2. If the text has a name of the list there, the kanji get its readings, and the steps 3 to 5 leave them alone. The longest name wins.
 3. If the six glyphs are an exception, its answer is taken.
 4. Else a glyph of the left before its partner on the right is replaced by the result: the better of the two readings, its sum and its lead. That is an addition table of 144 × 144 entries, the same for all kanji. Three of these results, compared with each other, leave the winner.
-5. The kanji gets the winner's ruby if the lead is enough.
+5. The kanji gets the winner's ruby if the lead is enough, or if it is 描.
 
 `check_font.py` does the same outside the font and compares every kanji; `../build_font.sh` runs it.
 

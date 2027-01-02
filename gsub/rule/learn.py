@@ -8,6 +8,7 @@ Sentences first (of the first file only the first 130,000 lines: the rest are fo
   3. complete  known compounds that show ruby on some kanji only (complete.py)
   4. names     names.jsonl, taught on top without touching what ordinary text gets (names.py)
   5. doubt     real_names.jsonl: readings that names prove wrong are hidden (doubt.py); then step 3 once more
+  6. show      the kanji of ALWAYS (rules.py) get back every reading that was hidden
 """
 
 import json
@@ -19,7 +20,7 @@ from complete import complete
 from crossfit import confirm, crossfit, scorer
 from doubt import doubt, reliance, widen
 from names import teach
-from rules import BARE, SENTENCES, is_han, load
+from rules import ALWAYS, BARE, SENTENCES, is_han, load
 from views import views
 
 HIDE = 0.75  # least score of a rule whose reading is shown: how often it is right in text it has not seen
@@ -42,6 +43,15 @@ def known_compounds(train, table):
     firm = complete(seen + views(rest), table, least=3, purity=0.7, sentences=range(len(seen)))
     put(table, firm)
     print(f"known compounds completed: {len(more)} rules; read as sentences do: {len(firm)} rules", flush=True)
+
+
+def show(table, model):
+    """the kanji of ALWAYS: a hidden rule says again what it was learnt to say; one that only ever hid goes, and a shorter one speaks"""
+    for kanji in ALWAYS:
+        if kanji in table and kanji in model:
+            (default, rules), (default_was, was) = table[kanji], model[kanji]
+            kept = {k: was.get(k, BARE) if r == BARE else r for k, r in rules.items()}
+            table[kanji] = [default_was if default == BARE else default, {k: r for k, r in kept.items() if r != BARE}]
 
 
 def main(out, names_path, real_path, first, *more):
@@ -79,6 +89,7 @@ def main(out, names_path, real_path, first, *more):
     print(f"real names: beside one kanji {dict(done)}; {len(doubted)} wide readings doubted, {len(returned)} rules bring known words back")
     del real, ordinary
     known_compounds(train, careful)  # 流行, 包丁: common words the correction hid
+    show(careful, model)
 
     with open(out, "w", encoding="utf-8") as f:  # {kanji: [default, [[template, left, right, reading], ...]]}
         json.dump({k: [d, [[t, a, b, r] for (t, (a, b)), r in rules.items()]] for k, (d, rules) in careful.items()}, f, ensure_ascii=False)
